@@ -4,7 +4,7 @@
 
 **Found a weakness in a board you use?** Tell its sysop. The sign-in page has a contact link if they have set one.
 
-**Found one in Longline BBS?** Tell whoever you got this copy from, privately, before publishing it. If you pass Longline on, put your own address here so people can reach you.
+**Found one in Longline BBS?** Please report it privately before publishing it: on [GitHub](https://github.com/longlinebbs/longline/security), press **Report a vulnerability**. If you pass Longline on, put your own address here so people can reach you.
 
 ## What to rely on
 

@@ -1,5 +1,10 @@
 # Changes
 
+## Next
+
+- The project is on GitHub, at github.com/longlinebbs/longline, with pictures on its front page.
+- `docs/INSTALL.md` says what SyncTERM needs to connect over SSH.
+
 ## 2.14.10
 
 - Guests can come in over Telnet and SSH: type `GUEST` at the username prompt. They may do what guests in a browser may, and no more. Under Your account they can open an account and keep what they won. It follows the same setting, **People may log in as a guest**.

@@ -1,10 +1,24 @@
 # Longline BBS
 
-A bulletin board system for Linux that many people can use at once. Members open it in a web browser, on a computer, tablet or smartphone, as pages or as a text terminal. Everyone sees the same board: the same chat, mail, forums, libraries, videos, polls, registry and games, at the same moment. SSH and Telnet are there too, for BBS terminal programs. Members can choose a new password by e-mail, and hear about replies on their phones.
+A bulletin board system for Linux, in the spirit of The Major BBS and Worldgroup. People call it from a web browser, over SSH or over Telnet, and they all share the same board: the same chat, mail, forums, files, polls and games, at the same moment.
 
-It needs Node.js 22.13 or newer and nothing else. There are no packages to install and no build step.
+| Kit is in a browser | Vera is in a terminal |
+| --- | --- |
+| ![The chat in a web browser](docs/images/chat-browser.png) | ![The same chat in an 80-column terminal](docs/images/chat-terminal.png) |
+
+**See one running:** [longlinebbs.tech](https://longlinebbs.tech). Press **Login as guest**, or `telnet longlinebbs.tech` and type `GUEST`. No account needed.
+
+- **Talk:** live chat, forums, private mail, polls, and news of replies by e-mail or on a phone
+- **Share:** file libraries, videos, and an ANSI art editor
+- **Play:** a casino, two MUDs, trivia, Drop Four and more, plus DOS and Linux door games
+- **Run it:** HTTPS, nightly backups, restore and updates, each with one command
+- **Free:** [MIT-0](LICENSE). No ads, no tracking, and no packages to install besides Node.js 22.13 or newer
+
+It is new, and the code was written with AI: one person directed and tested it, and Claude wrote it. Nobody outside the project has checked its security. [CREDITS.md](CREDITS.md) and [SECURITY.md](SECURITY.md) say more.
 
 ## Try it
+
+Download the newest version from [Releases](https://github.com/longlinebbs/longline/releases), or copy the project with `git clone https://github.com/longlinebbs/longline.git`. Then, in its folder:
 
 ```
 ./bin/longline demo
@@ -38,6 +52,12 @@ Or without installing anything:
 ./bin/longline start --http 0.0.0.0:8023
 ```
 
+![The main menu in a terminal](docs/images/menu-terminal.png)
+
+## Help and ideas
+
+Report a problem or suggest something under [Issues](https://github.com/longlinebbs/longline/issues), or leave a note on [the board](https://longlinebbs.tech).
+
 ## What is here
 
 | Folder | Contents |
@@ -49,8 +69,8 @@ Or without installing anything:
 | `test` | Run with `npm test`. |
 | `docs` | [Opening a public board](docs/PUBLIC.md), [installing](docs/INSTALL.md), [running the board](docs/SYSOP.md), [writing modules](docs/MODULES.md), [building areas for Ashreach](docs/ASHREACH.md), [design and comparison with Worldgroup](docs/DESIGN.md). |
 
-Longline BBS is under the [MIT No Attribution licence](LICENSE) (MIT-0). You can use, change, share and sell it, and you do not have to credit anyone or keep the notice. Two fonts inside it keep their own licences. [THIRD-PARTY.md](THIRD-PARTY.md) has the details.
+Longline BBS is under the [MIT No Attribution license](LICENSE) (MIT-0). You can use, change, share and sell it, and you do not have to credit anyone or keep the notice. Two fonts inside it keep their own licenses. [THIRD-PARTY.md](THIRD-PARTY.md) has the details.
 
-One person made it with Claude Opus 5.5, modelled on Worldgroup 3.x. [CREDITS.md](CREDITS.md) tells how, and who to thank.
+One person made it with Claude Opus 5.5, modeled on Worldgroup 3.x. [CREDITS.md](CREDITS.md) tells how, and who to thank.
 
 It comes with no warranty. If you open a board to the public, you are the one responsible for what happens on it.

@@ -91,7 +91,7 @@ A new board answers SSH on port 2222, wherever its pages can be reached. It show
 ssh -p 2222 bbs.example.org
 ```
 
-SSH asks for no password of its own. The board then asks for a username and password, as it does over Telnet. SyncTERM, PuTTY and Windows' own `ssh` all work.
+SSH asks for no password of its own. The board then asks for a username and password, as it does over Telnet. SyncTERM, PuTTY and Windows' own `ssh` all work. SyncTERM will not connect over SSH without a user ID: put any name, such as `guest`, in **Username** in its directory entry. The board takes no notice of it and asks for the real one.
 
 This is the board's own SSH, and has nothing to do with the one you use to run the server. It leads to the board's screens and nowhere else: no shell, no commands, no files and no forwarding. The first time somebody connects, their program shows a fingerprint. Yours is in the Console, under Checkup, for anyone who wants to compare. The keys are in the `ssh` folder of the board's data, and are part of the backups.
 
