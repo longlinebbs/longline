@@ -10,6 +10,7 @@ A bulletin board system for Linux, in the spirit of The Major BBS and Worldgroup
 
 - **Talk:** live chat, forums, private mail, polls, and news of replies by e-mail or on a phone
 - **Share:** file libraries, videos, and an ANSI art editor
+- **Look:** ordinary pages, an 80-column terminal, or a desktop with windows, friends and instant messages
 - **Play:** a casino, two MUDs, trivia, Drop Four and more, plus DOS and Linux door games
 - **Run it:** HTTPS, nightly backups, restore and updates, each with one command
 - **Free:** [MIT-0](LICENSE). No ads, no tracking, and no packages to install besides Node.js 22.13 or newer
@@ -54,6 +55,8 @@ Or without installing anything:
 
 ![The main menu in a terminal](docs/images/menu-terminal.png)
 
+![The desktop: chat, mail and friends in windows](docs/images/desktop.png)
+
 ## Help and ideas
 
 Report a problem or suggest something under [Issues](https://github.com/longlinebbs/longline/issues), or leave a note on [the board](https://longlinebbs.tech).
@@ -64,7 +67,7 @@ Report a problem or suggest something under [Issues](https://github.com/longline
 | --- | --- |
 | `bin`, `lib` | The server. It handles connections, sign-in, the database, the menu and the Console, and nothing else. |
 | `web` | The browser client. |
-| `modules` | Everything members can open, one folder each. Parts of the board: chat, mail, forums, polls, bounties, videos, ANSI art, libraries, registry, who is on, search, information pages, e-mail and notices, the co-sysop, doors, the browser terminal, the main menu page and the account page. Games: the casino (bingo, slots, poker, craps, roulette, blackjack), Candlemark and Ashreach (MUDs in pictures and text), Trivia (a live quiz), Undertow (a shared adventure), Drop Four, and The Wall. |
+| `modules` | Everything members can open, one folder each. Parts of the board: chat, mail, forums, polls, bounties, videos, ANSI art, libraries, registry, who is on, search, information pages, e-mail and notices, the co-sysop, doors, the browser terminal, the desktop, the main menu page and the account page. Games: the casino (bingo, slots, poker, craps, roulette, blackjack), Candlemark and Ashreach (MUDs in pictures and text), Trivia (a live quiz), Undertow (a shared adventure), Drop Four, and The Wall. |
 | `deploy` | The systemd units, and Caddy and nginx examples. |
 | `test` | Run with `npm test`. |
 | `docs` | [Opening a public board](docs/PUBLIC.md), [installing](docs/INSTALL.md), [running the board](docs/SYSOP.md), [writing modules](docs/MODULES.md), [building areas for Ashreach](docs/ASHREACH.md), [design and comparison with Worldgroup](docs/DESIGN.md). |

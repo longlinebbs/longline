@@ -1,5 +1,11 @@
 # Changes
 
+## 2.15.0
+
+- **Desktop comes with the board.** It shows the board in windows, like an online service of the 1990s, with a dial-up screen, friends, instant messages, keywords and fullscreen. It is in the main menu, and the sysop can turn it off under Modules. A board that added it as a module goes over to this one by itself, and keeps everybody's friends and the settings.
+- A private message could reach the wrong member. Written to Mary, and beginning with "Ann", it went to Mary Ann if she was on. Desktop now says who is meant apart from the words. In Chat, choosing a name writes `/w Mary: `, and a colon after a name ends it, in the terminal too.
+- These were wrong in the Desktop module, 1.0 to 1.2, and are right in the one that comes with the board: an unfinished letter could be lost without a question, and is now also kept in the browser until it is sent or thrown away; New mail could look empty when fifty newer letters had been read; a slow answer could show one folder's letters under another's name; and windows could be left out of reach on a smaller screen. What a member chooses for the desktop is no longer shared with others who use the same browser.
+
 ## 2.14.11
 
 Seven faults that another AI model, GPT-6.3 Astra, found by reading the program. Each was confirmed, and has a test now.

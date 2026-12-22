@@ -9,11 +9,11 @@ export const waiting = (uid, id) => !!get('SELECT 1 FROM mail WHERE id=? AND to_
 export const unread = uid => get('SELECT COUNT(*) n FROM mail WHERE to_id=? AND del_to=0 AND read_at=0', uid).n;
 const INET = /^[^\s@<>"]{1,64}@[^\s@<>"]+\.[a-z0-9-]{2,}$/i;
 
-export function list(l, { box = 'in', before = 0, q = '' } = {}) {
+export function list(l, { box = 'in', before = 0, q = '', only = '' } = {}) {
   const me = l.user.id, b = int(before) || Number.MAX_SAFE_INTEGER, like = `%${str(q, 60).replace(/[\\%_]/g, '\\$&')}%`;
   const rows = box === 'out'
     ? all(`SELECT MIN(id) id, batch, subject, at, MIN(read_at) read_at, GROUP_CONCAT(to_name, ', ') to_name, from_name FROM mail WHERE from_id=? AND del_from=0 AND (subject LIKE ? ESCAPE '\\' OR to_name LIKE ? ESCAPE '\\') GROUP BY batch HAVING MIN(id)<? ORDER BY id DESC LIMIT 50`, me, like, like, b)
-    : all(`SELECT id, batch, subject, at, read_at, from_name, to_name FROM mail WHERE to_id=? AND del_to=0 AND (subject LIKE ? ESCAPE '\\' OR from_name LIKE ? ESCAPE '\\') AND id<? ORDER BY id DESC LIMIT 50`, me, like, like, b);
+    : all(`SELECT id, batch, subject, at, read_at, from_name, to_name FROM mail WHERE to_id=? AND del_to=0 ${only === 'new' ? 'AND read_at=0' : only === 'old' ? 'AND read_at>0' : ''} AND (subject LIKE ? ESCAPE '\\' OR from_name LIKE ? ESCAPE '\\') AND id<? ORDER BY id DESC LIMIT 50`, me, like, like, b);
   for (const r of rows) r.att = uploads.count('mail', r.batch);
   return { rows, unread: unread(me), more: rows.length === 50 };
 }

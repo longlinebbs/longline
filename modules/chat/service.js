@@ -64,6 +64,8 @@ const target = (l, name, r) => { const u = userByName(name); if (u && r && [...r
 // "/w Mary Ann hi" — usernames may hold spaces, so match the longest online name first.
 function splitName(rest) {
   const names = [...new Set([...lines.values()].filter(x => x.user).map(x => x.user.name))].sort((a, b) => b.length - a.length);
+  // A colon ends the name, for when the words after it could belong to a longer one: /w Mary: Ann will be late.
+  const c = rest.indexOf(':'), whole = c > 0 && userByName(rest.slice(0, c).trim()); if (whole) return [whole.name, rest.slice(c + 1).trim()];
   const low = rest.toLowerCase(); const n = names.find(n => low === n.toLowerCase() || low.startsWith(n.toLowerCase() + ' '));
   if (n) return [n, rest.slice(n.length).trim()]; const [a, ...b] = rest.split(' '); return [a, b.join(' ')];
 }
@@ -76,6 +78,8 @@ export function whisper(l, to, msg) {
   tell(u.id, 'chat', d); if (u.id !== l.user.id) tell(l.user.id, 'chat', d);
   const a = linesOf(u.id).find(x => x.away); if (a) sys(l, `${u.name} is away: ${a.away}`);
 }
+// The same, from a page that knows who is meant. Nothing has to be guessed from the words.
+function whisperTo(l, { to, text }) { limit('chat:' + l.user.id, 12, 12000, 'Slow down a little.'); l.at(); need(str(to, 40), 'Say who it is for.'); return whisper(l, str(to, 40), text); }
 export function page(l, { to, text }) {
   limit('page:' + l.user.id, cfg('pages'), 60000, 'That is a lot of messages. Wait a minute.');
   const u = target(l, to); need(!u.settings.nopage || l.can('OPERATOR'), `${u.name} has quick messages turned off. Send mail instead.`); need(!ignores(u, l.user.name) || l.can('OPERATOR'), `${u.name} is not taking messages from you.`);
@@ -103,7 +107,7 @@ export function say(l, { text }) {
     case 'kick': { own(); const u = target(l, rest, r); need(!hasKey(u, 'OPERATOR'), 'You cannot remove an operator.'); r.invited.delete(u.id); for (const x of [...r.members]) if (x.user.id === u.id) { leave(x, true); x.event('kicked', { ch: r.name, by: l.user.name }); x.at('Main menu'); } return emit(r, 'sys', '', `${u.name} was removed by ${l.user.name}.`); }
     case 'mute': case 'unmute': { own(); const u = target(l, rest, r); r.muted[cmd.toLowerCase() === 'mute' ? 'add' : 'delete'](u.id); return emit(r, 'sys', '', `${u.name} was ${cmd.toLowerCase()}d by ${l.user.name}.`); }
     case 'actions': return sys(l, 'Actions: ' + Object.keys(actions()).map(a => '/' + a).join(' '));
-    case '?': case 'help': return sys(l, '/w name text whispers. /name text also whispers. /me does an action. /join opens or joins a channel. Also: /list /who /page /away /back /actions. Moderators: /topic /kick /mute /invite /close /open');
+    case '?': case 'help': return sys(l, '/w name text whispers. /name text also whispers. If the words could be part of a longer name, put a colon after the name: /w Mary: text. /me does an action. /join opens or joins a channel. Also: /list /who /page /away /back /actions. Moderators: /topic /kick /mute /invite /close /open');
   }
   const act = actions()[cmd.toLowerCase()];
   if (act) { if (!rest) return speak(l, 'act', act[1] + '.'); const u = target(l, rest); return speak(l, 'act', `${act[0]} ${u.name}.`); }
@@ -126,7 +130,7 @@ export function removeLine(l, { id }) {
   const m = get('SELECT * FROM chatlog WHERE id=?', int(id)); need(m, 'That message has already gone.'); const r = rooms.get(key(m.ch)); need(r && isMod(l, r), 'Only moderators can remove a message.', 403);
   run('DELETE FROM chatlog WHERE id=?', m.id); for (const x of r.members) x.event('chat-del', { id: m.id });
 }
-export const rpc = { 'list': list, 'join': join, 'leave': l => { leave(l); l.at('Main menu'); }, 'say': say, 'remove': removeLine, 'page': page, 'actions': () => Object.keys(actions()) };
+export const rpc = { 'list': list, 'join': join, 'leave': l => { leave(l); l.at('Main menu'); }, 'say': say, 'whisper': whisperTo, 'remove': removeLine, 'page': page, 'actions': () => Object.keys(actions()) };
 // Whispers wait for nobody, so they are never logged. Everything else is kept to the length the sysop chose.
 // Where people only see what is said while they are there, it goes an hour after it was said, once nobody who was there for it is left. The hour lets a report quote it.
 export function trim() {

@@ -185,6 +185,18 @@ What it reads goes to the company that runs the assistant. While it is connected
 
 Another assistant than Claude can connect if you add where it comes from under **Where an assistant may connect from**. It has only been tried with the official MCP client software.
 
+## The desktop
+
+**Desktop**, in the main menu, shows the whole board in windows, like an online service of the 1990s. It is the same board with the same people on it: a message sent from a window reaches somebody on Telnet, and the answer comes back to the window. It needs a browser and a wide screen. On a phone it suggests the ordinary pages. Over Telnet and SSH the same menu item opens the member's list of friends.
+
+- **Friends** shows who is on, with a sound when one comes or goes. Nobody is told that they are on somebody's list.
+- **Instant messages** are the same as whispers in Chat, so they follow the settings of Chat.
+- **Letters** that are not finished are kept in the member's own browser, without their files, and open again the next time. Signing off asks first, for people who share a computer.
+- **Fullscreen** is at the top right. Esc comes back.
+- **Help, How it works** lets a member open the desktop whenever they sign in, or leave out the dial-up screen.
+
+Under Modules, Desktop, you can turn off the dial-up screen for everybody, take the notice off the main menu page, and add **keywords**, one a line: `rules=page/rules` opens a page of this board, and `club=https://example.org` another website. Every menu item is a keyword already. If you do not want the desktop at all, turn the module off.
+
 ## Doors
 
 A door is a program that runs in a terminal: a classic BBS door game, or any other. Add one under Modules, Doors, with **Add a door**. Once it is on, it appears under **Doors** on the menu by itself, in the terminal and in the browser, where it opens in a terminal window. Its key is the first free letter of its title. Move or rename the menu item under Menus if you like; it stays where you put it. A door that is turned off is hidden, and one that is deleted leaves the menu.
