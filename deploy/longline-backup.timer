@@ -1,0 +1,10 @@
+[Unit]
+Description=Nightly copy of the Longline BBS database
+
+[Timer]
+OnCalendar=*-*-* 04:10:00
+RandomizedDelaySec=20m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

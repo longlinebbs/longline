@@ -1,0 +1,428 @@
+# Changes
+
+## 2.14.10
+
+- Guests can come in over Telnet and SSH: type `GUEST` at the username prompt. They may do what guests in a browser may, and no more. Under Your account they can open an account and keep what they won. It follows the same setting, **People may log in as a guest**.
+
+## 2.14.9
+
+- When a browser or network blocks the live connection (a WebSocket), the board says so after signing in. Before, the page stayed on the sign-in screen, or blank, with no reason given.
+- The board's name can be up to 40 characters, and cannot be empty. Before, a very long one filled the side of the page and covered the menu. One that is already too long is cut off after three lines there.
+
+## 2.14.8
+
+- A backup is named for the server's own date. Before, it used the date in UTC, so a backup made on a Chicago evening was named for the next day.
+
+## 2.14.7
+
+- At the end of an install or `longline update`, the installer names the board by its own web address, such as `https://longlinebbs.tech`, and the SSH and Telnet lines by its name. Before, without `--domain`, as when `longline update` runs it, it showed `http://localhost:8023` and the server's own hostname.
+
+## 2.14.6
+
+- Backups include door games kept in `/var/lib/longline/dos` (DOS) and `/var/lib/longline/doors` (Linux), with the players and scores they keep there, and a restore puts them back. The Checkup says when a door keeps its files somewhere backups leave out.
+- `docs/INSTALL.md` says to give each board its own folder for backups somewhere else.
+
+## 2.14.5
+
+- Backups are named for the board, such as `longline-bbs-board-2026-12-21.tar.gz` for a board called Longline BBS, so backups of two boards are told apart. Old backups named `longline-board-…` are still counted when the oldest are cleared out.
+- `longline backup` with nothing after it puts the backup in `/var/backups/longline`, where the installer keeps them.
+- The installer gives the board's rclone settings back to the board's account. Running rclone with `sudo` on those settings can leave them owned by root, and then every backup to Google Drive failed with "permission denied". `docs/INSTALL.md` now fetches a backup back with the board's own account, so it does not happen.
+
+## 2.14.4
+
+- In the terminal, a submenu is left out of the menu when nothing in it is open to the member, as the browser already did. Before, with Information or every game turned off, Information, Games and Doors still showed, and opened onto nothing.
+- `docs/INSTALL.md` says how to fetch a backup back from Google Drive or another server and restore it, and how to make the Google client ID that Google Drive now needs.
+
+## 2.14.3
+
+- The Welcome screen shows before sign-in, in the terminal and the browser, even when the Information module is turned off. Before, turning Information off hid it, while Console, Screens still showed it as in use.
+
+## 2.14.2
+
+- `docs/SYSOP.md` walks through Trade Wars 2002 as a DOS door, step by step, with the node settings that worked on a test board and what its messages mean.
+- Saving a door with no command is refused, and so is a DOS door whose folder is not on the server. Before, such a door opened and closed again with nothing to say why.
+
+## 2.14.1
+
+- A DOS door that ends without a word to the member, which is how most say they are set up wrongly, now shows what it put on its own screen, such as "FOSSIL driver not found". The member sees it, and so does the Console's log. Before, the member saw only "Press a key".
+- DOSBox-X is told not to ask which folder to work in, as some versions do, and gets a home folder of its own for each visit.
+- The Doors page in the Console no longer says that no menu item opens it. Each door has its own item, under Doors.
+- `docs/SYSOP.md` says how to set a DOS door up in a DOSBox-X window on your own computer, without sudo, which cannot open windows on a Chromebook.
+
+## 2.14.0
+
+- **Games and Doors are two menus.** Games keeps G. Doors is a menu of its own, under O. A board that had Games and doors gets the new menu the first time it starts, with its doors moved into it.
+- **A door is on the menu by itself.** Add one under Modules, Doors, turn it on, and it appears under Doors, in the terminal and in the browser. Turned off, it is hidden; deleted, it leaves the menu. One you move stays where you put it.
+- **DOS doors.** Choose DOS as the kind of program, and the board runs each visit in DOSBox-X, with no window. The door's COM1 is a cable to the board, and its drop files are on drive D:, naming COM1. Install it with `sudo apt install dosbox-x`; the Checkup says if a DOS door is on without it. A new setting under Modules, Doors sets their speed. `docs/SYSOP.md` walks through setting one up, FOSSIL drivers included.
+- **Scores from doors.** Give a door the file it writes its scores in, and the board reads it: a line that names a member and has a number counts. The door can then have a bounty, like any other game.
+- The Command of a door can have several lines.
+- For module writers: `scoreboards()` lets one module offer several games for bounties. See `docs/MODULES.md`.
+
+## 2.13.0
+
+Safer to run, and livelier when it is quiet.
+
+- **Backups somewhere else.** `sudo longline offsite user@host:/folder` sends every backup, the nightly one included, to another server over SSH, with a key the board makes for itself. `sudo longline offsite remote:folder` sends them to Google Drive, Dropbox, S3 or anything else rclone reaches. It tests with a small file first. The Checkup says when the last one arrived, or why it did not. See `docs/INSTALL.md`, Backups.
+- **`longline restore FILE`** puts a backup back. It stops the board, puts the backup in place and starts it again, and keeps the board as it was in a folder beside it. It refuses a file that is not a Longline backup, and one from a newer version.
+- **`longline update`** installs the newest version from www.longlinebbs.tech, after checking its SHA-256 and backing up the database. `--check` only says whether there is one.
+- **Alerts for the sysop.** The board e-mails the sysop, and their phone if notices are on, when it stopped unexpectedly, a backup failed or is old, the disk is nearly full, the Checkup finds something to fix, or the server has used 80% or 95% of its monthly data allowance. Each comes once a day at most. New settings: **E-mail the sysop when something is wrong** and **Monthly data allowance of this server, in GB**. The Traffic tab shows the data used this month.
+- **Bounties for every game.** Any game that keeps a score can have a bounty: the casino counts chips, Drop Four wins, Undertow experience, and Far Ports what a captain is worth, as well as Trivia, Ashreach and Candlemark.
+- **Something to do alone.** Drop Four has a computer player, at Easy, Medium or Hard. Its games change no rating. Trivia has a question of the day on the main menu page, the same for everybody, answered once, with a count of days in a row.
+- **@mentions and a weekly letter.** `@Name` in a forum post or in chat calls that member in: the name stands out, and they hear of it on the board, on their phone, or by e-mail if they are away. Members can ask for a weekly letter of what is new: busy threads, files, videos, polls and bounties, on Monday mornings.
+- **The co-sysop** reads standing notes you write for it under Modules, Co-sysop, each time it connects. It can list videos and tidy their titles, descriptions and tags, as it does for files.
+- For module writers: any module with `scores()` can be chosen for a bounty, and a new `news(user, since)` puts a module in the weekly letter. See `docs/MODULES.md`.
+- The `longline` command runs `update`, `restore` and `offsite` as root when you use sudo, because they install, stop the board or hand files over. The nightly backup service may use the network now, to send its copy.
+
+## 2.12.8
+
+- `docs/SYSOP.md` says how to leave a door, and how to end Star Trek. It said `help` lists the commands, but in Star Trek `?` does, and `help` calls a starbase.
+
+## 2.12.7
+
+- `docs/SYSOP.md` walks through adding a door, with the classic Star Trek game as the example, and how to play it.
+- In the Console, the Short name column of doors and information pages shows the short name. It showed the title, which is not what a menu item needs.
+
+## 2.12.6
+
+- `docs/INSTALL.md` says how to stop and start the board, keep it stopped, and remove it completely for a fresh start.
+
+## 2.12.5
+
+- `longline check`, which the installer runs at the end, said "Co-sysop: Cannot read properties of undefined" and counted it as something to fix, while the co-sysop was connected. The board itself was fine.
+
+## 2.12.4
+
+- Libraries are called **File libraries** in the browser too, as in the terminal: on the menu, in the Console and on their pages. A menu item you renamed yourself keeps its name.
+- The LIMITED class is "Out of credits, or on a short leash". It said "lead". A description you wrote yourself is left alone.
+- The drawing tool's **Type** is called **Text**. T still chooses it.
+
+## 2.12.3
+
+- The co-sysop's page says where Claude keeps custom connectors now: open Plugins, press Add, and choose Add custom connector.
+- When the board already has a sysop, the installer says who it is, and how to set a new password if you have forgotten it. Before, it said nothing, and did not ask for one.
+
+## 2.12.2
+
+- **A port another program already has no longer stops the board.** If SSH, Telnet or incoming mail cannot have its port, the board runs without it, and the Checkup says which port and what to do. Before, it stopped and was started again every two seconds, for good. On a Chromebook, ChromeOS already uses port 2222.
+- **The installer moves a port that another program has** to the next free one, and says so. On a Chromebook, SSH comes on at 2223.
+- If the board's web port is taken, it waits 30 seconds for it, then stops and stays stopped, with a message in `journalctl -u longline` that says why.
+
+## 2.12.1
+
+- **The co-sysop can talk in chat.** It has to come into a public channel to read it, and everybody there sees it in the list, marked as an AI. It hears what is said from then on, never whispers or channels that members opened, and it leaves after ten quiet minutes. A new setting says whether it may talk by itself, asks before each line, or stays out of chat.
+- **It can play Drop Four and Far Ports**, by the same rules as everybody. It is in no ranking and wins no prizes, and a game of Drop Four against it changes nobody's rating. Far Ports has to be 1.3.2 or newer. A setting turns playing off.
+- For people who write modules: `api.assistant()` says which account belongs to the AI assistant. The module api is now number 3.
+
+## 2.12.0
+
+- **Co-sysop**, a new module: Claude, or another AI assistant, can help you run the board. You talk to it in Claude; it works here under a username of its own. It starts turned off. Turn it on under Modules, Co-sysop, and follow the steps on its page. `docs/SYSOP.md` says what it can and cannot do.
+- For each of eight kinds of work you choose: it asks you first, it does it by itself, or it may not at all. Everything starts as "Ask me first". What it asks is on the Console's Online tab and on its own page, and most of what it does can be put back.
+- It is never shown passwords, private mail between members, or anybody's e-mail or network address. It cannot change its own permissions, or anything about keys, classes, doors or e-mail, and it cannot act against you or an operator.
+- While it is connected, the privacy page tells members so.
+- A `.well-known` address the board does not have now answers "Not found" rather than the front page.
+
+## 2.11.7
+
+- A setting under Modules, Videos: **Let members add videos**. It is on, as it has been. When it is off, only operators can add them, and videos that are already there stay.
+- **File descriptions are shown in full over Telnet and SSH**, under each file's name. They were cut off after 32 letters. So are the descriptions of libraries and forums.
+- Other lists in the terminal use the width of the window, and a title that still does not fit ends in dots.
+- The Checkup says what time the server's clock shows, and in which time zone. Dates in the terminal follow that clock. `docs/SYSOP.md` says how to change it.
+
+## 2.11.6
+
+- The log says which version of a module was replaced: "Module Far Ports 1.3 replaced Far Ports 1.2".
+- A module's own button under its settings, in the Console, works whether the module gives the name of its call in full or not. It stands apart from Save settings, and the box it opens ends with OK, not Send.
+- `longline module check` finds a button that calls nothing. `docs/MODULES.md` says how to write one.
+
+## 2.11.5
+
+- **Search engines can read the front page.** They were let in, but not to the files that draw the page, so they saw a blank one. The page now also says what the board is in its own words: its name and the line under it, from the Console's Settings. Everything members write stays out of search engines, as before.
+- A link to the board shared in a chat or on another site shows the board's name, its line and its picture.
+- Somebody whose browser has JavaScript turned off sees what the board is, as well as that it needs JavaScript.
+
+## 2.11.4
+
+- **Block**, on the Console's Online tab, blocks the whole connection of somebody with an IPv6 address, such as 2001:db8:1:2::/64. It used to block the one address, and devices change the second half of those every day or so, so the block wore off by itself. Addresses like 203.0.113.7 are blocked as before.
+
+## 2.11.3
+
+- `longline module remove --forget` says "This cannot be undone", as the rest of the board does.
+
+## 2.11.2
+
+- **One account to an e-mail address, unless the sysop says otherwise.** Let several accounts use the same e-mail address, under Modules, E-mail and notices, is now off to begin with. That includes boards where nobody has saved that setting. Accounts that share an address already keep it.
+- `longline module remove` explains first and then asks a short question, so the answer no longer lands at the far side of the window.
+
+## 2.11.1
+
+- **No more flashes between games.** Going from Trivia, the casino, Candlemark or Ashreach to another page showed the old game for a moment with its styling gone: a large black half circle, from Trivia's dial. Opening one could flash in the same way. The styling now stays until the next page is in place, and is there before a game opens.
+- For people who write modules: `style: 'client.css'` in `index.js` does this for yours. It makes the module api number 2. Modules written for number 1 work as before.
+
+## 2.11.0
+
+- **Modules come and go while the board runs.** `longline module add` puts a new module, or a newer version of one, on the running board at once, and `longline module remove` takes one off. Nobody is disconnected, and no restart is needed. Anybody who has the module open goes back to the menu, or sees its page load again. If the new version does not work, the old one stays.
+- A change to one module no longer reloads the page of somebody who is somewhere else on the board, which could lose what they were typing.
+
+## 2.10.3
+
+- **Console, Modules, Information** lists the board's drawings among the other pages: the main menu, the submenus and every part of the board. **Change** opens the same box for all of them, with the title, the kind, the text, the drawing tool and the key to read. The list of their own that came with 2.10.2 is gone.
+- The page shown when a part of the board opens can be written as text as well as drawn, and can be kept for those who hold a key.
+
+## 2.10.2
+
+- Console, Modules, Information listed every ANSI screen on the board, under the pages.
+
+## 2.10.1
+
+- The drawing in chat says how many people are in chat, not how many are online. Any drawing can, with the new variable `{in_chat}`.
+
+## 2.10.0
+
+- **Console, Members, Change** shows the member's e-mail address, and whether they have confirmed it, and where they are from. The sysop can change where they are from; the address is for the member to change. The search box above the list finds members by e-mail address too.
+- The privacy page and Your account say that the sysop can see the address. They said that nobody else could.
+- **Add a member** in the Console answered "Give it a name", although it had added them. It works now.
+- The box for a new password says why the current one cannot be shown.
+
+## 2.9.9
+
+- A setting under Modules, E-mail and notices: **Let several accounts use the same e-mail address**. It is on, as it has been. When it is off, an address that one account has confirmed cannot be used for another, and whoever tries is told so at once.
+
+## 2.9.8
+
+- **The Console's Log says what became of each letter with a code or a password link**: handed to the mail service, with what the service answered, or not sent, and why. Addresses are shortened there.
+- Whoever waits for a code is told, on the page and in the terminal, when it has been sent, and when it could not be.
+- Four codes a day may go to one address, so that nobody can fill a stranger's inbox. After that, the board opened accounts without sending a code and without a word. It now says so. An address that somebody on the board has confirmed may get twenty a day.
+
+## 2.9.7
+
+- The checkup, the log and the privacy page speak of logging in as a guest, as the button does. They still said "look around as a guest".
+
+## 2.9.6
+
+- The letter with a 6-digit code says what the code is for: to confirm the e-mail address on the member's account. So do the places on the board that ask for it.
+
+## 2.9.5
+
+- **Uploading a file** to a library, a letter or a post shows its name and size on one line, with a bar, the percentage and the time left under them. The name used to be squeezed into a column one letter wide.
+- The bar stays, full, when the file has uploaded, so the box no longer jumps. A press outside the box for adding to a library does not close it.
+- Press **Add to library** before the file has uploaded, and its progress stays on the library's page until it is in. You can go elsewhere on the board meanwhile, and are told when it is done.
+- The × beside a file, and Cancel, stop an upload that is still going.
+
+## 2.9.4
+
+- Opening an account over Telnet, SSH or the terminal asks for an e-mail address, as the web page does. It can be left blank. Whoever gives one is asked for the 6-digit code that was sent to it, or can press Enter and confirm it later under Your account. The question is only asked when the board can send e-mail.
+
+## 2.9.3
+
+- Drawings at the top of a page keep up while it is open. The one in chat could go on saying how many people were online when you opened it.
+- A very long word, such as a web address, starts beside the name of whoever said it instead of on a row of its own, in the browser and in the terminal.
+
+## 2.9.2
+
+- In the terminal's chat, what you say no longer has a blank line above it. Pressing Enter on an empty line leaves nothing behind, and a message long enough to fill several rows is shown once instead of leaving part of what you typed. The same goes when somebody speaks while you are typing one.
+
+## 2.9.1
+
+- **Chat starts empty.** Someone who opens a channel sees only what is said while they are there, not what was left from earlier visits. Opening the page again, or losing the connection for a moment, keeps the conversation. What was said is erased from the board within about two hours of everyone leaving. To show earlier messages as before, tick **Show people what was said before they came in**, under Modules, Chat.
+- The privacy page says how long chat is kept, according to that setting.
+- The Console's Online tab could say somebody had been on for -1 minutes, when their computer's clock was a little behind the server's.
+
+## 2.9.0
+
+- **Tools for making modules.** `longline module new` makes a small working module to start from. `longline module try` runs it on a practice board, and again each time you save a change, with your real board left alone. `longline module check` finds mistakes and says which line they are on.
+- **Adding and removing modules.** `longline module add` takes a folder, a `.tar.gz`, a `.zip` or a `.js` file, checks it, puts it on the board and offers to restart. A module that fails the check is not added. `longline module remove` takes one off, and `--forget` deletes what it saved as well.
+- **The module api has a number**, now 1. A module can say which one it was made for, and the Console, the checkup and the log warn when the board does not suit it. Modules without a number work as before.
+- The Console and the log give the file and line when a module stops with an error as it loads.
+- The module guide starts with these commands, and says which parts of the api are promised to stay.
+
+## 2.8.2
+
+- The bar at the top of a guest's pages now says "You are logged in as Guest" and the number.
+
+## 2.8.1
+
+- Opening an account over Telnet, SSH or the terminal says at once when a username is taken, and asks for another. It used to say so only after the password, the questions and the rules. A password that is too short, or that does not match the second time, is asked for again straight away too.
+- The guest button on the sign-in page now reads **Login as guest**.
+- The download is called `longline-<version>.tar.gz`.
+
+## 2.8.0
+
+- **Screens.** The terminal's main menu, each submenu and every module open with a drawing. The board comes with one for each, and the sysop changes them under Console, Screens: draw one, import a .ANS file, choose where it shows, or put the original back. Drawings for modules also stand at the top of their page in the browser; the main menu's is for terminals only.
+- **Variables.** The drawing tool has a Variable tool that lists everything a drawing can fill in, such as the visitor's name, their unread mail, who is online and the date, with what each says right now. Each keeps the places you give it, so nothing beside it moves. Pages take the same variables, with a button to pick one.
+- Filling an area with the drawing tool keeps the words in it, and colours the paper behind them.
+- A drawing can be put on any screen from the gallery, with Use it on the board.
+
+## 2.7.1
+
+- Restarting the board no longer writes a false error about an e-mail link to the log.
+
+## 2.7.0
+
+- **ANSI art.** A drawing tool in the browser, for members and for the sysop's own pages: draw with squares, letters or colours, type, fill, copy, flip, make big block letters, undo. It opens and saves .ANS files. Members share drawings in a gallery that terminal users can look through as well. **ANSI art** is added to the menu.
+- **Video channels.** Everyone who adds videos has a channel with a title, a picture and a description. Following one brings news of its new videos, on phones and by e-mail too.
+- **Playlists**, for everyone or only for yourself, that play through by themselves.
+- **Subtitles** in any number of languages, from .SRT and .VTT files, typed in by hand, or taken from inside the uploaded file. Everything that is said can also be read beside the video.
+- **Security:** over Telnet to a program that uses the old DOS letters, and to no other, a member could hide screen commands in a post by way of the letter ←. They could have scrambled another caller's screen. Those letters are now sent as plain likenesses.
+- The terminal in the browser shows ►, ◄, ∟ and ⌂, which used to appear as question marks.
+
+## 2.6.1
+
+- Signing in as another member in a second tab no longer leaves the first tab looking signed in as before. Uploads from it failed with "That file did not finish uploading", and downloads were made in the other member's name. The first tab now stops and says who the browser is signed in as.
+
+## 2.6.0
+
+- **Forgot your password?** A member can have a link sent to them and choose a new password without the sysop. It needs a mail service, such as Gmail, filled in under Modules, E-mail and notices, and it helps members who have added their address and confirmed it with a code. Giving an address is optional.
+- **Notices.** Under Your account, a member can let a phone or computer tell them about replies and mail while the board is closed. Members with an e-mail address also get one letter when somebody writes while they are away, and no more until they have visited again.
+- **Follow** a thread to hear about replies, or stop hearing about one you have written in.
+- **SSH.** The same screens as Telnet, with encryption, at port 2222. On for a new board. For one you already have, run `install.sh --ssh` once.
+- **.ANS files.** The page editor in the Console reads them, and shows how any ANSI page will look before you save.
+- A member whose password is changed is told by e-mail, if they have given an address. So is the old address when a new one takes its place.
+- The board can be added to a phone's home screen under its own name.
+- The privacy note that comes with the board mentions e-mail and notices. If you have rewritten yours, read it again.
+- Over Telnet, an ANSI line exactly as wide as the screen no longer leaves an empty line after it.
+
+## 2.5.1
+
+- The welcome screen of a new board greets people by the board's name.
+- Over Telnet, and in the browser's terminal, a colour in an ANSI page lasts until the next one, as it does on the sign-in page. It used to end with the line, which turned parts of the welcome screen white.
+
+## 2.5.0
+
+- **Telnet is on for a new board**, at port 2323, wherever the board's pages can be reached. It has no encryption. `install.sh --no-telnet` leaves it off. An upgrade does not change a board that has it off; `install.sh --telnet` turns it on.
+- With Docker, the new `compose.yaml` publishes port 2323. Remove that line to keep it closed.
+- The bulletin says how to connect over Telnet while it is on, and leaves it out while it is off. `{telnet}` does the same on any page.
+- Telnet answers IPv6 as well as IPv4.
+- Two boards on one machine no longer clash over the Telnet port, unless you asked for that port.
+
+## 2.4.0
+
+- **Guests.** One click on the sign-in page lets people look around with no name or password: read the forums, watch videos and play the games. Guests cannot post, chat, vote, upload or download. They can open an account at any point and keep what they have won. It is on where anyone may join straight away, and off everywhere else. The setting is under Settings.
+- **Bounties.** A new module: the sysop names a game (Trivia, Ashreach or Candlemark), a prize and a last day, and whoever earns the most by then is paid automatically. Bounties show on the main menu page.
+- **First posts.** Checkup notices when the forums are nearly empty and offers first threads and a poll, ready to change and post under the sysop's own name.
+- Undertow now needs the CHAT key for SAY and SHOUT, as the other games do, and founding a gang in Ashreach needs it too.
+
+## 2.3.17
+
+- The Console no longer offers to delete the account you are signed in with. The board refused anyway, except for a request written by hand, and now refuses that too.
+
+## 2.3.16
+
+- Selecting text in a pop-up and letting go of the mouse outside it no longer closes it. A click outside does not close one you have typed in either, so nothing is lost by accident.
+- The page editor is wider, and long lines of text wrap.
+
+## 2.3.15
+
+- Contact on the sign-in page shows the e-mail address, with a button to copy it. Some mail programs open without filling it in.
+
+## 2.3.14
+
+- The setting "How to reach you" is now "Your contact e-mail or web address", and sits near the top of Settings.
+- Checkup names the setting it means, and links to it.
+
+## 2.3.13
+
+- The sign-in page and the top of the menu say how many people are online, in words. The eight squares and the panel of names are gone. Names are under Who is online.
+- Somebody signed in from two windows counts as one person.
+
+## 2.3.12
+
+- The Log in the Console keeps itself up to date while it is open. It used to show only what had happened before you opened it.
+- The Log also records sign-outs, uploads, new videos and comments, forum posts and reports. The Privacy page says so.
+
+## 2.3.11
+
+- Clearer wording in `CREDITS.md`.
+
+## 2.3.10
+
+- `CREDITS.md` tells how Longline BBS was made, what it was modelled on, and who to thank.
+
+## 2.3.9
+
+- The front page says "Nobody is online right now".
+
+## 2.3.8
+
+- Sound effects in the games start on. Anyone who has turned them off keeps them off.
+
+## 2.3.7
+
+- Pressing Enter in a pop-up box now does what the main button says. It used to act like Cancel, so turning on two-step sign-in, sending a quick message and changing things in the Console could seem to do nothing.
+- Two-step sign-in shows a QR code to scan, and keeps the window open if a code is mistyped. New keys have the usual 32 letters.
+- The board says it has started only once it is really taking connections, and no longer says so when the port is already in use.
+
+## 2.3.6
+
+- If the sysop is made with `longline setup` while the board runs, the sign-in page shows at once. It used to go on asking for the setup code until a restart.
+- Running `install.sh` again after stopping at the sysop question asks it again.
+- The password question says that nothing shows as you type, and Ctrl+C there stops cleanly.
+
+## 2.3.5
+
+- Any password of at least 8 characters is accepted. The board no longer judges how easy it is to guess.
+
+## 2.3.4
+
+- Wherever a password is made, it is typed twice and the two must match: setting up, joining, changing your own, setting a member's in the Console, and `longline setup` and `passwd`.
+
+## 2.3.3
+
+- Choosing a password: the message says what is wrong with it, goes away when you type again, and no longer turns down good ones that use few letters. In a terminal, `longline setup` asks again instead of stopping.
+
+## 2.3.2
+
+- The bulletin on boards made before 2.2 no longer tells people to use Telnet, which is off unless the sysop turns it on. Three other messages that assumed it was on are mended too.
+
+## 2.3.1
+
+- A new board is called Longline BBS until you name it, and the sample board is Longline BBS Demo.
+
+## 2.3.0
+
+- Plainer wording. The telephone words are gone: Sign out instead of Hang up, members instead of callers, username instead of handle, online instead of on line. Nothing works differently, and the keys in the menu are the same. Menu items and pages you have reworded yourself are left alone.
+
+## 2.2.1
+
+- The sample board is called Longline Demo, and says on its sign-in page that its members are made up.
+
+## 2.2.0
+
+A version made to be put on a public server and passed on to others.
+
+**Please read before upgrading**
+
+- **Telnet is off** unless you turn it on. Boards installed as a service keep the setting in `/etc/longline.conf`.
+- **The board answers only its own machine** unless told otherwise. If you start it by hand and other people use it, add `--http 0.0.0.0:8023`, or better, put HTTPS in front.
+- **Smaller limits**, for boards that never changed them: attachments 25 MB, library files 250 MB, videos 512 MB each and 2 GB for each member, other files 1 GB for each member. Files already there stay. The limits are in the Console.
+- The log is kept for 90 days, not 180.
+
+**New**
+
+- `sudo ./install.sh --domain bbs.example.org` sets up the service, HTTPS and nightly backups in one go. `--uninstall` takes the program off again and leaves the board.
+- `longline check`, and Checkup in the Console, say whether the board is ready for strangers.
+- House rules and a privacy note that people can read before they join, and a contact link.
+- A question for new members, which also works as an invitation code.
+- Report a person or a piece of mail. Operators can suspend. The sysop can block addresses, and delete a spammer together with everything they posted.
+- Members can download what the board keeps about them, and close their account.
+- Files stop being taken before the disk is full.
+
+**Mended**
+
+- If the newest account was deleted, the next person to join could inherit its posts, chips and characters.
+- Usernames that look like another member's, or like an operator's, are refused. So are the passwords everybody guesses first.
+- Guessing one member's password from many addresses at once is now slowed. A whole IPv6 network counts as one address.
+- People on someone's ignore list could still send them mail.
+
+## 2.1
+
+- Ashreach, a large MUD in pictures and text.
+- The names of the people who are on, in one panel under the board's name.
+- Teleconference is now Chat, and Dice is now Craps.
+
+## 2.0
+
+- Everything except the Console is a module with its own settings.
+
+## 1.x
+
+- The board, the casino, the video library, trivia, Candlemark, and the fullscreen terminal.

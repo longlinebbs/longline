@@ -1,0 +1,9 @@
+# The sign-in page may be listed, and these are the files that draw it. Everything else is for members.
+User-agent: *
+Allow: /$
+Allow: /*.js$
+Allow: /*.css$
+Allow: /fonts/
+Allow: /icon
+Allow: /api/front$
+Disallow: /

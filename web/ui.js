@@ -1,0 +1,100 @@
+// Small DOM helpers. Text always goes in as text nodes, so nothing a member writes can become markup.
+export function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k === 'class') el.className = v; else if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else if (k === 'value' || k === 'checked' || k === 'disabled' || k === 'selected' || k === 'indeterminate') el[k] = v; else if (k === 'style' && typeof v === 'object') for (const [a, b] of Object.entries(v)) el.style.setProperty(a, b); else el.setAttribute(k, v === true ? '' : v);
+  }
+  add(el, kids); if (tag === 'select' && props?.value !== undefined) el.value = props.value; return el;
+}
+export function add(el, kids) { for (const k of [].concat(kids).flat(Infinity)) if (k !== null && k !== undefined && k !== false) el.append(k instanceof Node ? k : String(k)); return el; }
+export const $ = (s, r = document) => r.querySelector(s);
+
+export function toast(text, kind = '', action) {
+  const box = $('#toasts'), t = h('div', { class: 'toast ' + kind }, h('span', {}, text), action && h('button', { class: 'btn', onclick: () => { t.remove(); action[1](); } }, action[0]), h('button', { class: 'x', 'aria-label': 'Dismiss', onclick: () => t.remove() }, '×'));
+  box.append(t); while (box.children.length > 5) box.firstChild.remove(); setTimeout(() => t.remove(), action ? 15000 : 7000);
+}
+// A dialog that resolves to the button pressed, or null when dismissed. Enter presses the first one given, and only that one.
+// `firm` is for one that would lose something if it closed by accident: a press outside it does nothing, and nor does a key or a press left over from what was open before.
+export function dialog(title, body, buttons, firm) {
+  return new Promise(ok => {
+    const d = h('dialog', { 'aria-label': title }); const opened = performance.now(), done = v => { if (firm && performance.now() - opened < 400) return; d.close(); d.remove(); ok(v); };
+    const f = h('form', { method: 'dialog', onsubmit: e => { e.preventDefault(); done(e.submitter?.value ?? buttons[0][1]); } }, h('h2', {}, title), body, h('div', { class: 'row end' }, [...buttons].reverse().map(([label, v, cls], i) => h('button', { class: 'btn ' + (cls ?? (i === buttons.length - 1 ? 'primary' : '')), value: v, formnovalidate: v === '', ...(i === buttons.length - 1 ? { type: 'submit' } : { type: 'button', onclick: () => done(v) }) }, label))));
+    d.append(f); d.addEventListener('cancel', e => { e.preventDefault(); done(null); }); 
+    // A press that starts and ends outside the box closes it. Dragging over text and letting go outside does not, and neither does anything once something has been typed.
+    let from = false, typed = !!firm; const outside = e => { const r = d.getBoundingClientRect(); return e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
+    d.addEventListener('input', () => { typed = true; }); d.addEventListener('pointerdown', e => { from = outside(e); }); d.addEventListener('click', e => { if (from && !typed && outside(e)) done(null); }); document.body.append(d); d.showModal();
+  });
+}
+// Wherever a password is made it is typed twice, so a slip of the finger cannot lock anyone out.
+export const MISMATCH = 'The two passwords do not match. Type them again.';
+export const confirmBox = (title, text, yes, danger = true) => dialog(title, h('p', {}, text), [[yes, 'yes', danger ? 'danger' : 'primary'], ['Cancel', '']]).then(v => v === 'yes');
+export async function promptBox(title, label, init = '', yes = 'Save') { const i = h('input', { value: init, required: true, autofocus: true }); const v = await dialog(title, h('label', { class: 'field' }, h('span', {}, label), i), [[yes, 'yes'], ['Cancel', '']]); return v === 'yes' ? i.value : null; }
+
+const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+export function ago(t) { if (!t) return 'never'; const s = (t - Date.now()) / 1000, a = Math.abs(s); if (a < 60) return 'just now'; for (const [u, n] of [['minute', 60], ['hour', 3600], ['day', 86400], ['week', 604800]]) if (a < { minute: 3600, hour: 86400, day: 604800, week: 2419200 }[u]) return rtf.format(Math.round(s / n), u); return new Date(t).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }); }
+export const stamp = t => h('time', { datetime: new Date(t).toISOString(), title: new Date(t).toLocaleString() }, ago(t));
+export const clock = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+export const size = n => n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)} KB` : n < 1073741824 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1073741824).toFixed(2)} GB`;
+export const plural = (n, w, p = w + 's') => `${Number(n).toLocaleString()} ${n === 1 ? w : p}`;
+export const links = { person: true, me: 0 }; // a name is a link while the registry is open; `me` is who this page is signed in as
+export const person = name => links.person ? h('a', { class: 'person', href: '#/registry/' + encodeURIComponent(name) }, name) : h('span', { class: 'person' }, name);
+
+/* ---------- message text: a few marks, drawn as elements ---------- */
+const INLINE = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(\*[^*\s][^*\n]*\*)|(https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]])/g;
+// @names stand out, and your own most of all. A name can have spaces, so yours is looked for whole.
+let marks = null, marked = '';
+let known = ''; // names with spaces are matched whole when they are known: yours, and those of people online
+const markRe = () => { const names = [links.myName, ...(links.names || [])].filter(n => n && (n === links.myName || /\s/.test(n))), key = names.join('\n'); if (marks && known === key) return marks; known = key; marked = links.myName || ''; const esc = n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), mine = names.length ? `(?:${[...new Set(names)].sort((a, b) => b.length - a.length).map(n => '@' + esc(n)).join('|')})(?![\\p{L}\\p{N}_])|` : '';
+  return marks = new RegExp(`${INLINE.source}|(?<![\\p{L}\\p{N}_])(${mine}@[\\p{L}\\p{N}_](?:[\\p{L}\\p{N}_.-]*[\\p{L}\\p{N}_])?)`, 'giu'); };
+export function inline(s) {
+  const out = []; let at = 0;
+  for (const m of s.matchAll(markRe())) { if (m.index > at) out.push(s.slice(at, m.index)); const t = m[0]; out.push(m[1] ? h('code', {}, t.slice(1, -1)) : m[2] ? h('strong', {}, t.slice(2, -2)) : m[3] ? h('em', {}, t.slice(1, -1)) : m[5] ? h('span', { class: marked && t.toLowerCase() === '@' + marked.toLowerCase() ? 'mention me' : 'mention' }, t) : h('a', { href: t, target: '_blank', rel: 'noopener noreferrer nofollow' }, t)); at = m.index + t.length; }
+  if (at < s.length) out.push(s.slice(at)); return out;
+}
+export function prose(text) {
+  const el = h('div', { class: 'prose' }), lines = String(text || '').split('\n'); let i = 0;
+  while (i < lines.length) {
+    const ln = lines[i];
+    if (/^```/.test(ln)) { const b = []; i++; while (i < lines.length && !/^```/.test(lines[i])) b.push(lines[i++]); i++; el.append(h('pre', {}, b.join('\n'))); continue; }
+    if (/^>/.test(ln)) { const b = []; while (i < lines.length && /^>/.test(lines[i])) b.push(lines[i++].replace(/^>\s?/, '')); const q = h('blockquote'); q.append(...prose(b.join('\n')).childNodes); el.append(q); continue; }
+    if (/^[-*]\s+/.test(ln)) { const b = []; while (i < lines.length && /^[-*]\s+/.test(lines[i])) b.push(h('li', {}, inline(lines[i++].replace(/^[-*]\s+/, '')))); el.append(h('ul', {}, b)); continue; }
+    if (!ln.trim()) { i++; continue; }
+    const p = h('p'); let first = true; while (i < lines.length && lines[i].trim() && !/^(```|>|[-*]\s)/.test(lines[i])) { if (!first) p.append(h('br')); add(p, inline(lines[i++])); first = false; } el.append(p);
+  } return el;
+}
+
+/* ---------- uploads and the message box ---------- */
+export function upload(file, onProgress, kind = '', signal) {
+  return new Promise((ok, no) => { const x = new XMLHttpRequest(); x.open('POST', `/api/upload?name=${encodeURIComponent(file.name)}${kind ? '&kind=' + kind : ''}${links.me ? '&as=' + links.me : ''}`); x.upload.onprogress = e => e.lengthComputable && onProgress?.(e.loaded / e.total); x.onload = () => { let d = {}; try { d = JSON.parse(x.responseText); } catch { /* not json */ } x.status === 200 ? ok(d) : no(new Error(d.error || 'The upload failed.')); }; x.onerror = () => no(new Error('The connection dropped during the upload. Try again.')); signal?.addEventListener('abort', () => { x.abort(); no(new Error('The upload was stopped.')); }); x.send(file); });
+}
+// How an upload is getting on, in words: 43%, 12 seconds left.
+const pace = say => { const began = performance.now(); return p => { const s = (performance.now() - began) / 1000, left = s / p - s; say.textContent = p >= 1 ? 'Finishing' : `${Math.floor(p * 100)}%${s > 2 && p > 0 ? `, ${left > 90 ? `${Math.round(left / 60)} minutes` : plural(Math.max(1, Math.round(left)), 'second')} left` : ''}`; }; };
+// Files being uploaded, one above the other: name and size, a bar, and how it is getting on. The bar stays when it is done, so nothing on the page jumps.
+export function fileTray() {
+  const files = [], list = h('ul', { class: 'tray' }), running = new Set(); let busy = 0;
+  const take = fs => [...fs].slice(0, 10 - files.length - busy).forEach(async f => {
+    const bar = h('progress', { max: 1, value: 0, 'aria-label': `Uploading ${f.name}` }), say = h('small', { role: 'status' }, 'Starting'), step = pace(say), ctl = new AbortController(); let r = null, off = false;
+    const li = h('li', {}, h('div', { class: 'row' }, h('span', { class: 'grow' }, h('b', {}, f.name), h('span', { class: 'quiet' }, ` ${size(f.size)}`)), h('button', { type: 'button', class: 'x', 'aria-label': 'Remove ' + f.name, title: 'Remove', onclick: () => { off = true; if (r) files.splice(files.indexOf(r), 1); else ctl.abort(); li.remove(); } }, '×')), bar, say);
+    list.append(li); busy++; running.add(ctl);
+    try { r = await upload(f, p => { bar.value = p; step(p); }, '', ctl.signal); if (off) return; files.push(r); bar.value = 1; bar.setAttribute('aria-label', `${f.name} is uploaded`); say.textContent = 'Uploaded'; } catch (e) { li.remove(); if (!off) toast(e.message, 'bad'); } finally { busy--; running.delete(ctl); }
+  });
+  const input = h('input', { type: 'file', multiple: true, class: 'hide', tabindex: -1, 'aria-hidden': 'true', onchange: e => { take(e.target.files); e.target.value = ''; } });
+  return { el: h('div', {}, list, input), button: h('button', { type: 'button', class: 'btn', onclick: () => input.click() }, 'Attach files'), take, get ids() { return files.map(f => f.id); }, get busy() { return busy > 0; }, stop() { list.querySelectorAll('.x').forEach(x => x.click()); } };
+}
+export function composer({ onsend, label = 'Post', placeholder = '', init = '', cancel, signature = '' }) {
+  const ta = h('textarea', { rows: 6, placeholder, 'aria-label': placeholder || 'Message' }), tray = fileTray(), btn = h('button', { class: 'btn primary', type: 'submit' }, label); ta.value = init;
+  const f = h('form', { class: 'composer', onsubmit: async e => { e.preventDefault(); if (tray.busy) return toast('Wait for the files to finish uploading.'); btn.disabled = true; try { await onsend(ta.value + (signature && ta.value.trim() ? `\n\n${signature}` : ''), tray.ids); } catch (x) { toast(x.message, 'bad'); } finally { btn.disabled = false; } } }, ta, tray.el, h('div', { class: 'row' }, btn, tray.button, cancel && h('button', { class: 'btn', type: 'button', onclick: cancel }, 'Cancel'), h('span', { class: 'quiet hint' }, '**bold**, *italic*, `code`, > quote. Ctrl+Enter sends.')));
+  ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); f.requestSubmit(); } }); ta.addEventListener('paste', e => { if (e.clipboardData?.files.length) { e.preventDefault(); tray.take(e.clipboardData.files); } }); f.addEventListener('dragover', e => e.preventDefault()); f.addEventListener('drop', e => { e.preventDefault(); tray.take(e.dataTransfer.files); });
+  f.box = ta; return f;
+}
+export const attachments = files => files?.length ? h('ul', { class: 'atts' }, files.map(f => /\.(png|jpe?g|gif|webp)$/i.test(f.name) ? h('li', { class: 'pic' }, h('a', { href: `/att/${f.id}`, target: '_blank' }, h('img', { src: `/att/${f.id}`, alt: f.name, loading: 'lazy' }))) : h('li', {}, h('a', { href: `/att/${f.id}?save` }, f.name), h('span', { class: 'quiet' }, ' ' + size(f.size))))) : null;
+export const field = (label, input, hint) => h('label', { class: 'field' }, h('span', {}, label), input, hint && h('small', {}, hint));
+export const check = (label, on, name) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!on, name }), h('span', {}, label));
+
+/* ---------- the parts of a page ---------- */
+export const go = to => { location.hash = to; };
+export const act = async (fn, done) => { try { const r = await fn(); if (typeof done === 'string') toast(done); else done?.(r); return r ?? true; } catch (e) { toast(e.message, 'bad'); } };
+export const head = (title, ...actions) => h('header', { class: 'head' }, h('h1', {}, title), actions.filter(Boolean).length ? h('div', { class: 'row' }, actions) : null);
+export const empty = (text, ...b) => h('div', { class: 'empty' }, h('p', {}, text), b);
+export const crumb = (href, label) => h('a', { class: 'crumb', href }, '‹ ', label);

@@ -1,0 +1,12 @@
+#!/bin/sh
+# Finds Node 22.13 or newer and starts the board's command line.
+here=$(dirname "$(readlink -f "$0")")
+for n in "$LONGLINE_NODE" "$here/../node/bin/node" node nodejs; do
+  [ -n "$n" ] && command -v "$n" >/dev/null 2>&1 || continue
+  if "$n" -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||(a===22&&b>=13)?0:1)' 2>/dev/null; then
+    exec "$n" --disable-warning=ExperimentalWarning "$here/../lib/cli.js" "$@"
+  fi
+done
+echo "Longline BBS needs Node.js 22.13 or newer, and this machine has none." >&2
+echo "sudo ./install.sh fetches it and sets the board up. See docs/INSTALL.md." >&2
+exit 1

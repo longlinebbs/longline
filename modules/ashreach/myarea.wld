@@ -1,0 +1,16 @@
+; A small example area. To try it, remove the ; before WORLD MYAREA.WLD in
+; ASHREACH.CFG and restart the server. BUILDING.TXT explains every line.
+; It hangs a tree house above the Old Orchard (room 126) in Hearthmere.
+A|20|The Tree House|1|3
+D|1000|A rope ladder sways in the plum leaves. Somebody has painted NO GROWN-UPS on the trapdoor above, and then, under it, smaller, EXCEPT GRAN.
+D|1001|One room, three walls and a telescope made from a rain pipe. You can see the whole town from here, and the whole town has agreed to pretend it cannot see you.
+D|1002|A wasp the size of a kitten, in charge of everything.
+D|1003|It fires acorns, hard.
+R|3000|20|Rope Ladder|O|1000|d:126,u:3001/door10
+R|3001|20|Tree House|O|1001|d:3000/door10
+; a way up from a room that is already in the world
+L|126|u:3000
+I|1500|acorn slingshot|1|0|64|4|900|2|2-7|104|0|0|0|2|0|0|acc+3|1003
+M|300|queen wasp|stings|2|30|22|0|14|2-4|1|60|0|A|152|10|0|1|1002|1500:300
+P|3001|300|1|300
+X|3001|use telescope/look telescope||flag:200,exp:25|Far off in the north, past the mountains, something is burning. It has been burning the whole time.

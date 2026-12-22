@@ -1,0 +1,19 @@
+[Unit]
+Description=Nightly copy of the Longline BBS database
+
+[Service]
+Type=oneshot
+User=longline
+Group=longline
+Environment=LONGLINE_DATA=/var/lib/longline
+# Accounts, mail, posts and settings. Take out --database to include uploaded files and videos, which can be large.
+# With "Also send backups to" set (sudo longline offsite), each one is copied there as well, so this may use the network.
+ExecStart=/opt/longline/bin/longline backup /var/backups/longline --database --keep 14
+UMask=0027
+Nice=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/longline /var/backups/longline
+ProtectHome=yes
+PrivateTmp=yes
+CapabilityBoundingSet=

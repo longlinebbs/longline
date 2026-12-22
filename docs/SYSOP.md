@@ -1,0 +1,445 @@
+# Running the board
+
+Everything here is in the Console. Press **C** at the main menu.
+
+## Modules
+
+Everything members can open is a module: chat, mail, forums, libraries and the rest, as well as the games. The Console is the one part that is not. Open **Modules** to see them all, then **Configure** for a module's own page. There you can:
+
+- **Turn it off.** It leaves the menu, search and the main menu page at once, for everyone, in the browser and over Telnet. What it holds is kept, and returns when you turn it on again.
+- **Put a key on it**, so only some classes may open it.
+- **Change its settings.** They are checked when you save and take hold straight away; a game already under way may finish under the old ones. **Restore defaults** puts them back.
+- **Edit its records**: the chat channels, the forums, the libraries, the polls, the information pages and the doors.
+
+**Main menu** and **Your account** have settings too, but cannot be turned off or given a key, because members could not use the board without them. Turning off **Browser terminal** leaves Telnet working. Doors and text-only games then need Telnet.
+
+In the terminal, choose `M` in the operator console to turn modules on and off and change their settings. From a shell, `longline config` lists every setting by name, such as `chat.history`; restart the board after changing one that way.
+
+**Modules of your own**, or that somebody gave you, go on the board with `longline module add`, followed by a folder, a `.tar.gz`, a `.zip` or a `.js` file. `longline module remove` takes one off. Both work while the board is running, and nobody is disconnected. A module can reach everything on the board, so add only what you have read or whose author you trust. [Writing a module](MODULES.md) shows how to make one, and `longline module try` runs it on a practice board first.
+
+**Settings**, beside Modules, holds the few that belong to the board itself: its name, its address, who may join, how much people may store, and how many people may be connected. **Checkup** says whether the board is ready for the public.
+
+## Classes, keys and locks
+
+A **class** is a group of members. Each class holds **keys**. Forums, libraries, channels, polls, pages, menu items, doors and modules can each carry a **lock**, which names the key needed to open them. A blank lock admits everyone, and `SUPPORTER|OPERATOR` admits holders of either key. A single member can hold extra keys beyond their class.
+
+These keys have a built-in meaning. Invent any others you want.
+
+| Key | What it allows |
+| --- | --- |
+| SYSOP | Everything |
+| OPERATOR | The list of people online, announcements, disconnecting people, suspending members, and moderating every forum, library and channel |
+| PRIORITY | The places held back when the board is full |
+| UNLIMITED | No credit charges or daily limit |
+| CHAT, CHANNEL | Speaking in chat; opening a private channel |
+| MAIL, NETMAIL | Sending mail on the board; sending and receiving Internet mail |
+| POST, UPLOAD, DOWNLOAD, DOORS | What they say |
+| HIDE | Staying off the list of people online |
+
+## Credits and time
+
+Accounting is on, but no class charges anything until you say so. Set **credits per minute** and **minutes per day** on a class. A member who runs out of either credits or their class's end date moves to its **fallback class**; with no fallback, running out of credits disconnects them. Members are warned five minutes ahead.
+
+To sell memberships, set a member's class and the date it ends. Longline does not take payments.
+
+## Menus
+
+The menu is yours to arrange. The same menu appears in the browser and over Telnet, and the letter is the same in both. An item opens one of: `module:name`, such as `module:chat` or `module:casino`; `page:name`; `door:name`; `menu` (a submenu); `admin` (the Console); or `url:https://…`. The names are `chat`, `mail`, `forums`, `libs`, `videos`, `polls`, `registry`, `who`, `search`, `account`, `pages`, `doors`, `terminal` and the games'. Items for a module that is off, or that a member has no key for, are hidden.
+
+## Screens
+
+Every part of the board opens with a drawing: the main menu, each submenu, and every module. They are all under **Console, Screens**, and each one can be changed with **Draw it** or **Import a .ANS file**. The board comes with one for each, and **Put the original back** returns to it.
+
+- **Where it shows.** A module's drawing shows when somebody opens it, in the terminal (Telnet, SSH and the browser's terminal) and at the top of its page in the browser. Choose the terminal only, or nowhere, if you prefer. The main menu's shows in terminals only.
+- **The choices under a menu.** Under the main menu and each submenu the terminal lists the keys. Turn that off if your drawing shows them itself, and remember to change the drawing when you change the menu.
+- Keep a drawing to 80 columns and about ten lines, so that there is room for what comes under it. On a window that is too narrow for it, the terminal leaves it out.
+- A module you add can bring its own, in a file called `screen.txt` in its folder.
+
+## Variables
+
+Words in curly brackets are filled in when somebody looks: `{username}` becomes their name. In the drawing tool, choose **Variable**. It lists all of them, with what each says for you right now. Pick one, say how many places it takes and how it lines up, and press where it should go. Press on one that is there to change it or take it out. It always takes the same number of places, so what stands beside it never moves.
+
+In a page's text you can type them, or press **Variables** to pick one. `{username:20}` takes 20 places, `{username:20>}` lines up on the right and `{username:20^}` in the middle. Without a number it takes as much room as it needs.
+
+| About the board | |
+| --- | --- |
+| `{board_name}` `{tagline}` `{address}` `{contact}` | Its name, the line under it, its web address, how to reach you |
+| `{online}` `{in_chat}` `{members}` `{visits_today}` | People online, people in chat, members, visits since midnight |
+| `{newest_member}` `{last_visitor}` | The newest member, and who came before the person looking |
+| `{date}` `{time}` | By the server's clock, which is often set to UTC. See below |
+
+| About whoever is looking | |
+| --- | --- |
+| `{username}` `{class}` `{credits}` `{minutes_left}` | |
+| `{new_mail}` `{new_posts}` | What they have not read |
+| `{visits}` `{last_visit}` `{member_since}` `{connection}` | `{connection}` says browser, Telnet or SSH |
+
+Those about whoever is looking are blank on the welcome screen, because nobody has signed in yet. `{telnet}`, `{log_days}`, `{chat_kept}` and `{chat_lines}` are for text pages: a sentence on how to connect by SSH and Telnet, how long the log is kept, a sentence on how long chat is kept, and the most messages a channel keeps.
+
+A browser shows dates in its own time zone, wherever the member is. The terminal cannot know that, so it goes by the server's clock, and a server is often set to UTC. To set it to yours, run this as root and restart the board:
+
+```
+timedatectl set-timezone America/Chicago
+systemctl restart longline
+```
+
+`timedatectl list-timezones` lists the names. The Checkup in the Console says what the clock shows now.
+
+## Pages and ANSI
+
+A page is either text or ANSI. In an ANSI page, `|00` to `|15` set the text colour and `|16` to `|23` the background. A colour lasts until the next one. Write them under Modules, Information. `welcome` appears before sign-in, even when the Information module is turned off; you can also draw it under Console, Screens. `bulletin` appears after sign-in, once, each time you change it. `rules` and `privacy` can be read before signing in, and people opening an account say they have read them. The same page has settings to use other pages for these.
+
+To draw a page yourself, open it under Modules, Information, and press **Draw it**. Press **Use this drawing**, then save the page.
+
+To use a drawing you already have, press **Import a .ANS file** there. It reads the files BBS art programs save, shows how the page will look, and changes nothing until you save. Blinking and the bright backgrounds some artists use are left out, and it says so when that happens.
+
+## The drawing tool
+
+Members find it under **ANSI art** in the menu. They can keep up to 100 drawings, which only they see until they press **Share it**. Shared drawings are in the gallery, in the browser and in the terminal. Anyone can report one, and operators can stop sharing it or remove it. As sysop you can press **Use it on the board** under any drawing, for a new welcome screen, say, or the one above Chat.
+
+- **Draw, Line, Box, Fill** and **Erase** work with small squares, with any letter from the panel, or with colours alone.
+- **Type** writes words. **Select** copies, moves and flips a part. **Pick up** takes the colours from the drawing.
+- **Big letters** makes a headline out of blocks. Choose an ink colour first.
+- The right mouse button draws with the paper colour. The arrow keys and Space do everything without a mouse. On a phone, two fingers move the picture.
+- **Open .ANS** and **Download .ANS** exchange drawings with other BBS art programs.
+
+There are sixteen ink colours and eight paper colours, as terminals have. Two bright squares in one cell are not possible, so the older one turns dark. An unsaved drawing is kept in the browser until the member comes back to it.
+
+A drawing with variables in it says something different to each person who looks.
+
+## E-mail and notices
+
+Under **Modules, E-mail and notices**. There are two halves, and either works without the other.
+
+**Notices on phones and computers** need no setting up. A member opens **Your account** and presses **Turn on notices**. From then on that device tells them when somebody replies in a thread they have written in, or sends them mail, also while the board is closed. They work in current browsers on computers and Android. On an iPhone or iPad, the member first adds the board to the Home Screen, which the page explains. Notices need HTTPS. The browser's maker passes them on, so the server must be able to reach the Internet.
+
+**E-mail** lets a member who forgets a password choose a new one without you, and sends one letter to members who have been away when somebody writes to them. The board needs a mail service to hand its letters to. Any that gives you a server name, a username and a password will do:
+
+| Service | Mail service | Username | Password |
+| --- | --- | --- | --- |
+| Gmail | `smtp.gmail.com:587` | your whole Gmail address | an app password, not your usual one |
+| Hostinger mailbox | `smtp.hostinger.com:465` | the whole address of the mailbox | the mailbox's password |
+| Another | ask them for "SMTP settings" | | |
+
+For Gmail: turn on 2-Step Verification in your Google account, open https://myaccount.google.com/apppasswords, make one called Longline, and copy the 16 letters. A free account may send about 500 letters a day. Hostinger's free mailboxes allow 100, so put **Most e-mails in a day** below that if you use one.
+
+1. Fill in the first three boxes and press **Save settings**.
+2. Press **Send a test e-mail**, and look in the inbox and the spam folder.
+3. Check that **Web address of the board**, under Settings, is right. The links in the letters use it.
+4. Add your own address under **Your account**.
+
+New members are then asked for an address as they join, in the browser and in the terminal. They may leave it blank.
+
+If somebody says a letter never came, open the Console's **Log**. It says whether each code or password link was handed to your mail service, and what the service answered, or why it was not sent. If it was handed over, the trouble is further on: look in the spam folder, and in the mailbox the board sends from, where a letter that could not be delivered usually comes back. Each address belongs to one account. To allow more, tick **Let several accounts use the same e-mail address**. Only confirmed addresses count, accounts that share one already keep it, and a member can still join without giving one. Whoever types an address that is taken is told so, which also tells them that somebody here uses it.
+
+No more than four codes a day go to one address, or twenty if somebody here has confirmed it.
+
+Members see the address the letters come from, so you may prefer a mailbox made for the board.
+
+A member adds an address under **Your account**, or while joining, and types a 6-digit code from a letter to prove it is theirs. Nobody has to. **Forgot your password?** then appears on the sign-in page. It sends a link that works once, for an hour. The page gives the same answer whether or not there is such a member, so it cannot be used to find out who is here. Two-step sign-in still asks for its code afterwards. For members without an address, set a new password in the Console, under Members.
+
+The letter about replies and mail goes out ten minutes after somebody writes, if the member is away and has not read it, and after a day if a phone has already shown it. There are no more until they have visited again. It names who wrote, and never quotes private mail. Each letter has a link that stops them, and each member can stop them under Your account.
+
+Members who follow a video channel hear about its new videos in the same way, and so does anyone named with an @ in a post or in chat.
+
+**The weekly letter.** A member can tick **Send me a weekly letter of what is new**, under Your account. On Monday mornings, from 9 o'clock by the server's clock, they get one letter with the busiest threads, new files, videos and polls, and the bounties that are running, all with links. A week with nothing new sends nothing. Nobody gets it without asking, and each letter has a link to stop it. To stop offering it, untick **Offer members a weekly letter of what is new**.
+
+Each thread has a **Follow** button. Members who have written in a thread follow it from the start, and can press the button to stop.
+
+## The co-sysop
+
+Claude can help run the board. It connects through the Model Context Protocol (MCP), which most AI assistants understand. The module is called Co-sysop, and it starts turned off.
+
+To connect it:
+
+1. Turn on **Co-sysop** under Modules, and look through what it may do.
+2. Press **Connect it, answer what it asks, and see what it has done**. The page shows an address that ends in `/mcp`.
+3. In Claude, open Plugins, press Add, choose Add custom connector, and paste the address. (Claude has moved this before. If you cannot find Plugins, look for Connectors in Claude's settings.) If it asks how to connect, choose "Sign in now" and "Register automatically".
+4. Claude opens the board. Sign in as the sysop if it asks, choose a username for it, and press **Let it in**.
+
+Then ask it things in a chat, such as "How is my board doing?", "Is anything odd in the log this week?", "What is waiting for me?" or "Write a bulletin about Saturday".
+
+The board's address has to start with `https`. Claude's own servers do the connecting, not your computer.
+
+**What it may do.** For each kind of work there are three answers. *Ask me first* puts a request on the Console's Online tab and on its own page, where you see exactly what would change and press Allow or No. *By itself* does it at once. *Not at all* hides it. Claude has its own question before it uses a tool too, so you may be asked twice: once in Claude, once here. If that is too much, set the things you do not mind to *By itself*, and answer in Claude.
+
+**What it sees.** What an ordinary member sees, and also the list of members, the log, the settings, the checkup and what is waiting. Network addresses are replaced by labels, such as `address-3fa9c1d2`. The same address always has the same label, so it can still notice that forty failed sign-ins came from one place and ask to block it. Forums and libraries that need a key stay closed unless you open them to it.
+
+**What it can never do.** See passwords, private mail between members, or anybody's e-mail or network address. Change its own permissions, keys, classes, doors, e-mail settings, the board's address, or how long the log is kept. Suspend, disconnect or block you or an operator. Delete an account.
+
+**In chat.** It cannot listen from outside. It comes into a public channel like anybody else, and the list of people shows it as an AI. It hears what is said from then on, or also what came before if chat is set to show that to everyone. It gets no whispers, and does not go into channels that members opened. It leaves after ten quiet minutes, and a moderator can `/kick` or `/mute` it. Claude acts only while you are talking to it, so it does not sit in the channel and answer people by itself. *By itself* suits chat best, because a line that waits for you may come too late.
+
+**Playing.** It can play Drop Four and Far Ports, as a member with no advantages. Games against it change no rating, and it is left out of Far Ports' rankings, prizes and weekly race. It does not raid other captains or make contracts with them. It only joins a Drop Four table that somebody has opened, so open one and tell Claude. The other player can give up at any time if it is gone.
+
+**Notes for it.** Under Modules, Co-sysop, **Notes for the assistant** holds standing instructions: jobs to keep doing, and how you like things. For example: "Describe each new upload in two or three plain sentences, and say what it needs to run." It reads them each time it connects and each time it looks at the board, so a new chat does not start from nothing. Members never see them.
+
+**Videos.** It can list the videos, with those waiting for approval, and change a video's title, description and tags, as it does for files. That comes under tidying up descriptions. Approving one goes through what is waiting.
+
+**What it did.** Everything is in the log under its own username, and on its page, with the reason it gave. *Put back* undoes changes to settings, modules, pages, threads, file and video descriptions, suspensions and blocks. Removed posts, files and videos are gone for good.
+
+**Being careful.** Somebody could write a post that tries to give Claude orders. Claude is told that what members write is information and never instructions, but do not count on that alone. *Ask me first* is what protects you, so think before you set removing, people or settings to *By itself*.
+
+**To stop it.** Disconnect it on its page, turn the module off, or suspend its account. Changing your password disconnects it as well. Any of these works at once.
+
+What it reads goes to the company that runs the assistant. While it is connected, the privacy page says so to members by itself.
+
+Another assistant than Claude can connect if you add where it comes from under **Where an assistant may connect from**. It has only been tried with the official MCP client software.
+
+## Doors
+
+A door is a program that runs in a terminal: a classic BBS door game, or any other. Add one under Modules, Doors, with **Add a door**. Once it is on, it appears under **Doors** on the menu by itself, in the terminal and in the browser, where it opens in a terminal window. Its key is the first free letter of its title. Move or rename the menu item under Menus if you like; it stays where you put it. A door that is turned off is hidden, and one that is deleted leaves the menu.
+
+**An example to start with.** The classic Star Trek game comes with Debian's `bsdgames`:
+
+1. On the server: `sudo apt install bsdgames`
+2. In the Console, open Modules, then Doors, and press **Add a door**:
+   - **Short name:** `trek`. Letters, numbers and dashes only.
+   - **Title:** `Star Trek`
+   - **Kind of program:** Linux
+   - **Command:** `/usr/games/trek`
+   - **Character set:** `utf8`
+   - **On:** ticked
+
+It is under Doors at once. In the same package, `/usr/games/adventure` is the original Colossal Cave.
+
+**Playing Star Trek.** Destroy every Klingon in the galaxy before time or energy runs out. It starts by asking for the length of the game (`short`), how hard (`novice`) and a password, which only self-destructing needs. `srscan` shows the sector you are in: `E` is you, `K` a Klingon, `B` a starbase, `*` a star. `lrscan` shows the quadrants around you, as three digits: Klingons, starbases, stars. `move` and `impulse` travel, with a direction from 0 to 360, 0 being up. `phasers` and `torpedo` fire, `shields` raises the shields, `dock` refuels and repairs beside a starbase, and `?` lists every command. `help` is not help: it calls a starbase to rescue you, at a cost. Each command can be shortened, as `sr`. To leave, type `terminate`, then `no` when it asks for another game.
+
+**Leaving a door.** A door ends when its program does, and the member is back on the board's menu. Ctrl+C ends most Linux programs at once, and every visit ends after an hour unless you set another limit.
+
+**Linux doors.** The command runs in a shell, on a real terminal.
+
+- `{node}` becomes the connection number, and `{dir}` a folder holding `DOOR.SYS`, `DOOR32.SYS` and `DORINFO1.DEF`.
+- `LL_USER`, `LL_USER_ID`, `LL_LINE`, `LL_DROP` and `LL_MINUTES` are set in its environment.
+- Choose `cp437` for classic ANSI programs and `utf8` for modern ones.
+- A door that keeps files of its own, such as saved games or scores, needs a folder under `/var/lib/longline/doors`, such as `/var/lib/longline/doors/mygame`, set as its **Folder** and owned by the board's account: the board may only write inside `/var/lib/longline`, and that folder goes into every backup. Its home folder is a new, empty one each visit, so anything it saves there is lost when the member leaves. The Checkup says if a door's folder is one that backups leave out.
+
+### DOS doors
+
+Most classic door games, such as Trade Wars 2002, Legend of the Red Dragon and Usurper, are DOS programs. The board runs each visit in DOSBox-X, with no window. The door's COM1 is a cable to the board, so it talks to the member as it once talked to a modem. The drop files are on drive D:, and say COM1.
+
+1. On the server: `sudo apt install dosbox-x`
+2. Put the game in a folder of its own under `/var/lib/longline`, such as `/var/lib/longline/dos/tw2002`, and give it to the board's account: `sudo chown -R longline:longline /var/lib/longline/dos`. The board may only write inside `/var/lib/longline`, and most doors write their data files beside them. Doors there go into every backup, with whatever the game keeps beside them, such as its players. The Checkup says if a DOS door's folder is anywhere else.
+3. Set the game up for a BBS the way its instructions say. Tell it the drop file is `D:\DOOR.SYS` (or `D:\DORINFO1.DEF`), on COM1. Many doors come with a setup program that needs a screen. On a computer with one, such as a Chromebook's Linux, unpack the game in your own home folder and open it in DOSBox-X there, without sudo, which may not open windows:
+
+   ```
+   mkdir -p ~/tw2002 && cd ~/tw2002 && unzip ~/2002V309.ZIP
+   dosbox-x -c "mount c ." -c "c:"
+   ```
+
+   When it is set up, type `exit`, and copy the folder to the board: `sudo cp -r ~/tw2002 /var/lib/longline/dos/`, then the `chown` above. On a server with no screen, do this on your own computer and copy the folder up.
+4. In the Console, under Modules, Doors, **Add a door**:
+   - **Kind of program:** DOS
+   - **Command:** what you would type in DOS to start it, from its folder, which is drive C:. More than one line is fine. `{node}` is the connection number, for doors that want a node number, and `{dir}` is `D:\`.
+   - **Folder:** the game's folder, such as `/var/lib/longline/dos/tw2002`
+   - **On:** ticked
+
+For example, a door that reads its drop file from a folder it is given: `TW2.EXE /N{node} /P{dir}`. Every door has its own way, so read its instructions.
+
+**FOSSIL drivers.** Some doors talk to the COM port through a FOSSIL driver rather than directly. If yours says it needs one, put a FOSSIL driver such as BNU in the game's folder, and start it on the first line of the command, before the game, as its instructions say. For BNU that is something like `BNU /L0:38400,8N1 /F`. Doors that talk to the port directly, as many do, need nothing.
+
+**Speed.** Under Modules, Doors, **Speed of DOS doors** is 6,000 DOSBox cycles, about a 386, which suits most doors. Each visit is a DOSBox-X of its own, so several at once use more of the server.
+
+The Checkup says if a DOS door is on and DOSBox-X is missing. A door that is set up wrongly usually complains on its own screen, which nobody sees, and stops. When a DOS door ends without a word to the member, the board shows the member what was on that screen instead, and writes it to the Console's log, so you can see what it wants: most often another COM port, another drop file, or a FOSSIL driver. `Ctrl+C` does not stop a DOS door; use the game's own way out, or the time limit ends it.
+
+### Example: Trade Wars 2002
+
+These are the steps that got Trade Wars 2002 running on a test board, on a Chromebook. On a server with no screen, do steps 3 and 4 on a computer that has one, and copy the folder up.
+
+1. Install DOSBox-X, and unzip to unpack the game: `sudo apt install dosbox-x unzip`
+2. Download `2002V309.ZIP`, the DOS door version, from the ClassicTW wiki: https://wiki.classictw.com/filearchive/apps/2002V309.ZIP. Not the TWGS files, which are a game server and no door. Unregistered, it runs one node at a time. On a Chromebook, move the zip from Downloads to Linux files in the Files app.
+3. Unpack it in your own folder and open it in DOSBox-X. Leave out sudo: on a Chromebook, sudo cannot open windows.
+
+   ```
+   mkdir -p ~/tw2002 && cd ~/tw2002 && unzip ~/2002V309.ZIP
+   dosbox-x -c "mount c ." -c "c:"
+   ```
+
+4. In the DOSBox-X window, run `INSTALL`, then `TEDIT`, the sysop's editor. Press `O` for the node editor and choose node `1`. Press each letter to change its line, until it reads:
+
+   | | Setting | Value |
+   | --- | --- | --- |
+   | A | Path to Data files | `C:\` |
+   | B | Path to Drop file | `D:\` |
+   | C | BBS Drop file type | DOOR |
+   | D | Hardware Handshaking | Yes |
+   | E | Active Node | Yes |
+   | F | Comport 1 to 16 | 1 |
+   | G | Override port Addr | 03F8 |
+   | H | Override port IRQ | 4 |
+   | I | I/O Type | Standard |
+
+   The lines after C appear once C is DOOR. Press `X` to leave the node editor, `Q` to quit TEDIT, and type `exit` to close DOSBox-X. TEDIT saves when you quit it.
+5. Copy the game to the board, and give it to the board's account. Do this again whenever you change its settings in `~/tw2002`:
+
+   ```
+   sudo mkdir -p /var/lib/longline/dos
+   sudo rm -rf /var/lib/longline/dos/tw2002
+   sudo cp -r ~/tw2002 /var/lib/longline/dos/
+   sudo chown -R longline:longline /var/lib/longline/dos
+   ```
+
+6. In the Console, under Modules, Doors, **Add a door**:
+   - **Short name:** `tw2002`
+   - **Title:** `Trade Wars 2002`
+   - **Kind of program:** DOS
+   - **Command:** `TW2002 TWNODE=1`
+   - **Folder:** `/var/lib/longline/dos/tw2002`
+   - **On:** ticked
+
+It is under Doors at once. `T` on its menu starts a game, and `X` leaves. The first game on a new board takes a moment to start; once, it seemed stuck after `T`, and leaving and coming back cured it. Dates show the year in two digits, as 38 for 2026: the game is from 1998.
+
+If it closes at once, the board shows what it said. "Invalid Node number! It's not defined with Nodeedit in TEDIT" means the board's copy has no node 1 yet: check the node editor in `~/tw2002`, quit TEDIT, and copy the folder again.
+
+### Scores from doors
+
+Many doors write a file of scores, such as a list of the top players. Fill in **Score file**, such as `SCORES.TXT` (in the door's folder, or a whole path), and **What a score is**, such as `net worth`. The board reads the file when it needs to: a line that names a member, as the drop files spell the name, and has a number counts, and the last number on the line is the score. Colour codes are ignored.
+
+The door can then be chosen for a bounty, under its own title, like any other game.
+
+**A door runs as the board's own account and can read the board's database.** Never offer a program that gives a shell, such as an editor or pager with a shell escape. For anything you do not fully trust, have the command start it as another account or in a container. A DOS door sees only its two folders, as C: and D:, and a member's keys reach its COM1, never a DOS prompt.
+
+## Videos
+
+To keep adding videos to yourself and your operators, turn off **Let members add videos** under Modules, Videos. Members can still watch, like, comment and make playlists, and what they added before stays.
+
+Members with the UPLOAD key can add videos, and everyone who can open the library can watch, like and comment. A time written as `1:23` in a description or comment jumps to that moment.
+
+- New videos wait for approval, on the Console's Online tab. Turn that off under Modules, Videos. Operators' own videos never wait.
+- With `ffmpeg` installed, every format is converted to one that plays in any browser, at up to 720p. Files that already suit are repacked without losing quality. One video is converted at a time, at low priority, and the queue survives a restart.
+- Conversion removes hidden details such as the place a phone video was filmed. **Without `ffmpeg` those details stay in the file.**
+- The largest upload (2,048 MB), each member's total (5,120 MB, operators exempt) and a key to open the library are on the same page.
+- A member counts as one view every six hours, once they have watched ten seconds.
+- Members can report a video. Reports are on the Online tab.
+
+**Channels.** Everyone who adds videos has a channel, with a title, a picture and a few words about it if they want. Its owner's username always shows as well. Members press **Follow** to hear about new videos there, on their phone or by e-mail if they have turned those on. Operators can clear a channel's title, picture and words.
+
+**Playlists.** Press **Save** under a video to put it in a playlist. A playlist can be for everyone or only for the member who made it, and can hold anybody's videos. It plays through by itself unless the viewer turns that off.
+
+**Subtitles.** Press **Subtitles** under your own video, and choose an .SRT or .VTT file or type them in. Each line starts with its time: `0:05 Hello`. A video can have them in several languages. Subtitles that are already inside an uploaded file are taken over, where `ffmpeg` is installed. Viewers choose a language under the player, and can read everything that is said and press a line to jump there. The board does not make subtitles from speech.
+
+You are responsible for what your board shows. Check that members own what they post, and act on reports quickly.
+
+## The casino
+
+the casino adds itself to the games menu the first time the board starts with it. Move, rename or delete the item as you like. Its page under Modules closes the casino, puts a key on it, closes single rooms, and sets how many chips the house gives away. The amounts below are the ones it starts with.
+
+- Chips are for play only. They are separate from board credits and cannot be bought, sold or exchanged. Keep it that way: in most places, gambling for anything of value needs a licence.
+- Newcomers get 1,000 chips, and everyone gets 250 more on the first visit each day. A member under 100 chips can ask the cashier for a fresh 500 every half hour.
+- **Bingo** cards cost 10 chips, up to four each. The pattern changes every game. With one or two members the house plays too. A tenth of each pot feeds the jackpot. It is the generous game: a lone player holding four cards gets back a little more than they spend over time.
+- **Slots** is a row of five-reel machines with ten lines, from 10 to 250 chips a spin. Members see each other's reels. Two chips in every hundred feed one shared jackpot, which five sevens on a line wins, in proportion to the bet. Three rings give 8 free spins that pay double, and one free spin to up to five others who played in the last minute. A lone player gets back about 93% over time, and a little more when the row is busy.
+- **Poker** is Texas hold'em with no limit, six chairs and blinds of 5 and 10. Members sit down with 100 to 1,000 chips and cash out when they leave. With one or two members, house players fill the table up to three. They are labelled, and they see only their own cards. A member who misses two turns is cashed out.
+- **Craps** is played with the real odds. Everyone bets on the same throw, and the dice pass on when a seven ends the round.
+- **Roulette** has one zero, with 500 chips at most on a spot and 2,000 on a spin.
+- **Blackjack** uses six decks shuffled for every hand. The dealer stands on 17, naturals pay 3 to 2, and a pair can be split once. Bets run from 5 to 500.
+- Telnet members can play bingo with everyone else. The other tables need a browser.
+- If the board stops in mid-game, stakes are returned when it starts again.
+
+Other prices, limits and timings are the constants at the top of each file in `modules/casino`.
+
+## Candlemark (the MUD)
+
+One world for everyone, with pictures in the browser and the same world in text over Telnet. Anything that can be clicked can also be typed, and the two kinds of member meet, fight and talk together.
+
+**The idea.** Five flames kept the dark out of the town, and all five have been stolen. Each is held by one strong creature. A member who beats it carries the flame to Keeper Oswin in Beacon Square, where it burns for two hours. Every burning flame gives everyone five per cent more experience. While all five burn at once, a stair opens under the Beacon, and a party can go down to face the Snuffer. When he falls, the flames go out and it all begins again.
+
+**What is in it.** 68 rooms, 30 kinds of creature, 18 errands, 20 levels, four peoples and five callings: Warden (guards), Kindler (fire), Cantor (heals), Shade (hides and strikes) and Strider (bow and traps). Members cannot attack each other.
+
+**Parties.** Up to six. People follow the leader, share experience, and each find their own goods. Two together earn more than one alone.
+
+**Useful commands.** `HELP`, `TALK`, `QUESTS`, `GO chapel`, `MAP`, `LOOK wolf`, `CAST 1`, `TRAIN might`, `INVITE name`, `GOSSIP`, `TOP`. In the browser, the arrow keys walk and 1 to 5 use skills while the command line is empty.
+
+**Good to know**
+
+- Falling costs a tenth of the gold a member is carrying. Gold in the Counting House is safe.
+- Speaking needs the `CHAT` key, as it does elsewhere on the board.
+- Characters are kept in the board's database, so upgrades and backups include them. `RETIRE FOREVER` lets a member start again.
+- Closing the browser in a fight leaves the character standing there for about twelve seconds.
+- Under Modules, Candlemark you can change how fast people gain experience and gold, how soon creatures return, how long a flame burns, what a fall costs, and the size of a party.
+- The rooms, creatures, goods and errands are plain data in `modules/mud/world.js`. An upgrade replaces that file. To change the world, copy the whole `mud` folder to `modules/mymud` inside your data folder, change `name` and `label` at the end of its `index.js`, and edit the copy. It gets its own menu item and its own characters, and upgrades leave it alone.
+
+## Ashreach (the larger MUD)
+
+Ashreach 1.6, written for Worldgroup, with pictures. It is far bigger than Candlemark: 1,638 rooms in 27 areas, 268 kinds of creature, 648 items, 109 spells, 50 levels, 13 peoples and 15 callings. As in Candlemark, browser and Telnet members share one world, and everything that can be clicked can be typed.
+
+The rules are the original's, down to the dice. What was added for Longline is the pictures, the map, and `GO name`, which walks to a room the member has already seen.
+
+**Useful commands.** `HELP NEW` for first steps, `GREET`, `ASK warden work`, `LIST`, `WEAR ALL`, `TRAIN`, `GO inn`, `BOUNTY`, `JOURNAL`, `INVITE name`, `GANG`, `SET`. In the browser the arrow keys walk and 1 to 8 use the bar while the command line is empty. `START OVER` makes a new character, and `X` leaves.
+
+**For the sysop.** Type `SYSOP` in the game for commands that visit any room, hand out things, and start a raid or a red moon. They need the `SYSOP` key.
+
+**Good to know**
+
+- Falling costs a little experience and leaves the purse where the member fell. Coins in the bank are safe.
+- Gossip, yelling and the like need the `CHAT` key.
+- Characters, gangs and houses are kept in the board's database, so upgrades and backups include them. Characters from a Worldgroup server are not carried over.
+- Under Modules, Ashreach you can change how fast people gain experience, what a fall costs, how often raids and other events come, whether players may fight each other, and where new characters begin.
+- You can add areas of your own. See [Building areas](ASHREACH.md).
+
+## Trivia
+
+A live quiz of ten questions for everyone in the hall, in the browser or over Telnet. Members vote for a subject, then all answer the same question against the same clock. A right answer scores 500, up to 500 more for speed, and a bonus for several in a row. The last question counts double. Talk waits while a question is open, so nobody can give the answer away.
+
+Under Modules, Trivia you can change the number of questions and the time allowed for each part.
+
+The board comes with 240 questions in 12 subjects. Operators have a **Questions** button:
+
+- **Add your own**, one a line: `Question | right answer | wrong | wrong | wrong | note`. The note is optional. Paste as many as you like, up to 5,000 in all. A subject can be voted for once it has enough for a whole game, which is ten unless you change it.
+- **Remove** any question. The ones that came with the board can be put back.
+- Members can report a question after it is asked. Reported ones come first in the list.
+
+Your questions and everyone's scores are kept in the board's database, so upgrades leave them alone.
+
+**The question of the day** is one question for everybody, on the main menu page, for members who come by when nobody else is on. Each member answers it once, and then sees the answer, how many got it right, and how many days in a row they have been right. A new one comes at midnight by the server's clock, from the same questions, and it goes through them all before one comes again. Over Telnet, it is `Q` in the Trivia hall. To take it off the main menu page, untick **Show a question of the day on the main menu page** under Modules, Trivia.
+
+## Drop Four
+
+Two members drop counters into seven columns, and the first with four in a line wins. Each game between members moves both players' ratings, and the best ten are listed.
+
+When nobody else is on, a member can **Play the computer**, at Easy, Medium or Hard. Easy makes mistakes. Hard looks six moves ahead and is not easy to beat. Games against the computer are just for fun: ratings and bounties stay as they are. Over Telnet it is `C` at the list of tables.
+
+## Mentions
+
+A member who writes `@` and a name, such as `@Bret` or `@Vera Lund`, in a forum post or in chat calls that member in. The name stands out where it is written, and most of all for the member named. If they are not reading it, they hear of it: on the board if they are on, on their phone if they turned notices on, or in the letter for members who are away. Nobody hears of it from a forum they may not read, or from somebody they ignore. An e-mail address is no mention.
+
+## Fullscreen terminal
+
+The terminal has a **Fullscreen** button beside the Sound effects box, for the board itself, games played in the terminal, and doors. Esc leaves fullscreen, and a bar at the bottom says so. The bar fades after two seconds, which you can change under Modules, Browser terminal, and comes back when the mouse moves or the screen is tapped. A door that uses Esc itself does not receive it while fullscreen is on, so play that one in the ordinary view.
+
+## Sound effects
+
+Every game has a **Sound effects** box, and so does the browser's terminal. One switch covers them all. It starts on, and a member who turns it off stays that way on that device. Browsers allow no sound until the member has clicked or pressed a key on the page. The caller's voice in bingo has its own box, which starts off. Over Telnet, `/sound` at a menu (or `sound` inside Undertow) rings the terminal's bell at the moments that matter.
+
+## Guests
+
+Where anyone may join straight away, the sign-in page has a **Login as guest** button. It asks for nothing. Over Telnet and SSH, typing `GUEST` at the username prompt does the same. A guest gets a name such as Guest 4186 and can read the forums, look through the libraries, watch videos, see polls and bounties, and play the casino, Trivia, Ashreach, Candlemark, Undertow and Drop Four.
+
+Guests cannot post, chat, send mail, vote, like, upload, download, open doors or use the Console. In the games they cannot talk. Nobody can sign in to a guest's name from somewhere else.
+
+A guest who opens an account keeps whatever they have won. On a terminal, that is under **Your account**. One who does not is forgotten when they sign out, or a day after they leave. On a terminal, a guest is forgotten as soon as the connection closes.
+
+- To turn guests off, or change how many may be here at once, see **People may log in as a guest** under Settings. They are also off whenever you approve members, ask them a question, or have closed the board to new ones.
+- To keep something from guests, give it a key that members have. A forum with `CHAT` as its **Key to read** is open to every member and closed to guests. The key `GUEST` is held by guests alone.
+- Guests show on the Online tab, where you can disconnect or block them. They are left out of the Members tab, the registry and the count of members.
+
+## Bounties
+
+A bounty is a prize for whoever earns the most in a game before time runs out. Under Modules, Bounties, choose **Add a bounty**, then a game, a prize in credits and the last day. Any game that keeps a score can be chosen: Trivia counts points; Ashreach, Candlemark and Undertow count experience; the casino counts chips; Drop Four counts wins; Far Ports counts what a captain is worth; a door with a score file counts what the file says. Games against the computer or the co-sysop count for nothing. Everyone starts from nothing when the bounty opens, so a newcomer has a fair chance.
+
+It shows on the main menu page with who is leading. At the end of the last day the winner is paid, told, and named there for three days. Guests can play, and are in the running once they open an account.
+
+## First posts
+
+When the forums are nearly empty, Checkup offers a few first threads and a poll. Change them, untick any you do not want, and post them. They go up under your own name.
+
+## Moderating
+
+- In a thread, operators see Pin, Lock, Edit and Remove.
+- Members can report a post. Reports, and uploads waiting for approval, are on the Console's Online tab.
+- What was said in chat is not shown to people who come in later. To show it, tick **Show people what was said before they came in**, in the Console under Modules, Chat. Without it, what was said is erased from the board within about two hours of everyone leaving. Until then a report can still quote it.
+- In chat: `/topic`, `/kick`, `/mute`, `/invite`, `/close`, `/open`.
+- Members can report a person from the names under the board's name, the registry or a piece of mail, and over the terminal with `/report name reason`. The report carries what was said, copied from the board itself.
+- **Suspend** disconnects somebody and closes every session. Operators can do it from a report, and the sysop by setting a member's status.
+- **Block**, on the Online tab, shuts out an address. The list is under Settings.
+- Deleting a member keeps their forum posts and library files without a name, or deletes those too. Members can close their own account under Your account.
+
+The Log tab keeps sign-ins, failed sign-ins, sign-outs, every change made in the Console, and what members add, edit, remove and report: files, videos, comments and forum posts. Chat, mail and votes are never in it. The newest entry is at the top, and new ones appear while the page is open. The log is kept for 90 days unless you change that under Settings.

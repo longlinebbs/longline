@@ -1,0 +1,6 @@
+// Playing cards, shared by blackjack and poker.
+const SUIT = { S: ['♠', 'spades'], H: ['♥', 'hearts'], D: ['♦', 'diamonds'], C: ['♣', 'clubs'] }, RANK = { T: '10' }, WORD = { A: 'Ace', K: 'King', Q: 'Queen', J: 'Jack', T: '10' };
+export const face = (h, c) => c === null ? h('div', { class: 'bj-card back', 'data-c': 'x', role: 'img', 'aria-label': 'Face-down card' }) : h('div', { class: `bj-card ${'HD'.includes(c[1]) ? 'redsuit' : ''}`, 'data-c': c, role: 'img', 'aria-label': `${WORD[c[0]] || c[0]} of ${SUIT[c[1]][1]}` }, h('b', {}, RANK[c[0]] || c[0]), h('i', {}, SUIT[c[1]][0]), h('span', {}, SUIT[c[1]][0]));
+// Only cards that changed are replaced, so only new ones slide in. Returns how many were dealt and turned over.
+export function lay(h, el, cards) { let dealt = 0, turned = 0; cards.forEach((c, i) => { const old = el.children[i]; if (!old) { el.append(face(h, c)); dealt++; } else if (old.dataset.c !== (c ?? 'x')) { const f = face(h, c); f.classList.add('turn'); old.replaceWith(f); turned++; } }); while (el.children.length > cards.length) el.lastChild.remove(); return [dealt, turned]; }
+export const dealSound = (sound, dealt, turned) => { for (let i = 0; i < Math.min(dealt, 8); i++) setTimeout(() => sound.play('card'), i * 95); if (turned) setTimeout(() => sound.play('flip'), dealt * 95); };

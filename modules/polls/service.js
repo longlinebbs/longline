@@ -1,0 +1,27 @@
+// Polls: one vote each, with results as bars.
+import { all, get, run } from '../../lib/db.js';
+import { int, isGuest, need, now, text } from '../../lib/core.js';
+import { setting } from '../../lib/modules.js';
+const cfg = k => setting('polls', k);
+
+const poll = (l, id) => { const p = get('SELECT * FROM polls WHERE id=?', int(id)); need(p && l.can(p.lock), 'That poll is not open to you.', 404); return { ...p, questions: JSON.parse(p.questions) }; };
+export const polls = l => all('SELECT p.id,p.title,p.descr,p.open,p.at,p.lock,(SELECT COUNT(*) FROM ballots WHERE poll=p.id) votes,(SELECT 1 FROM ballots WHERE poll=p.id AND uid=?) done FROM polls p ORDER BY p.open DESC, p.id DESC', l.user.id).filter(p => l.can(p.lock)).map(p => cfg('counts') || l.can('SYSOP') ? p : { ...p, votes: null });
+export function pollGet(l, { id }) {
+  const p = poll(l, id); l.at('Polls'); const mine = get('SELECT answers FROM ballots WHERE poll=? AND uid=?', p.id, l.user.id), sysop = l.can('SYSOP'); let results = null;
+  if (((mine || !p.open) && p.show_results) || sysop) {
+    const bs = all('SELECT answers FROM ballots WHERE poll=?', p.id).map(b => JSON.parse(b.answers));
+    results = { votes: bs.length, q: p.questions.map((q, i) => q.kind === 'text' ? { n: bs.filter(b => b[i]).length, text: sysop ? bs.map(b => b[i]).filter(Boolean) : [] } : { counts: q.options.map((_, o) => bs.filter(b => [].concat(b[i] ?? []).includes(o)).length) }) };
+  }
+  return { id: p.id, title: p.title, descr: p.descr, open: p.open, questions: p.questions, mine: mine ? JSON.parse(mine.answers) : null, results };
+}
+export function vote(l, { id, answers }) {
+  need(!isGuest(l.user), 'Open an account to vote.', 403);
+  const p = poll(l, id); need(p.open, 'This poll has closed.'); need(!get('SELECT 1 FROM ballots WHERE poll=? AND uid=?', p.id, l.user.id), 'You have already voted in this poll.');
+  const out = p.questions.map((q, i) => {
+    const a = answers?.[i]; if (q.kind === 'text') return text(a, 2000);
+    const pick = [...new Set([].concat(a ?? []).map(Number))].filter(n => Number.isInteger(n) && n >= 0 && n < q.options.length); need(pick.length, `Answer “${q.text}”.`); return q.kind === 'multi' ? pick : pick[0];
+  });
+  run('INSERT INTO ballots(poll,uid,answers,at) VALUES(?,?,?,?)', p.id, l.user.id, JSON.stringify(out), now()); return pollGet(l, { id });
+}
+export const toVote = l => cfg('home') && !isGuest(l.user) ? polls(l).filter(p => p.open && !p.done) : [];
+export const rpc = { list: l => { l.at('Polls'); return polls(l); }, get: pollGet, vote };

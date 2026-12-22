@@ -1,0 +1,22 @@
+# The board with HTTPS in front:  DOMAIN=bbs.example.org docker compose up -d
+# Then read the setup code:       docker compose logs board
+services:
+  board:
+    build: .
+    restart: unless-stopped
+    environment:
+      LONGLINE_TRUST_PROXY: "1"
+    volumes: [board:/data]
+    ports: ["2222:2222", "2323:2323"] # SSH, and Telnet, which has no encryption. Remove either to keep it closed.
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+  web:
+    image: caddy:2
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMAIN:?Set DOMAIN to your domain name} --to board:8023
+    ports: ["80:80", "443:443"]
+    volumes: [caddy:/data]
+    depends_on: [board]
+volumes:
+  board:
+  caddy:

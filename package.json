@@ -1,0 +1,11 @@
+{
+  "name": "longline",
+  "version": "2.14.10",
+  "description": "A bulletin board (BBS) for Linux, for browsers and smartphones, with a real text terminal",
+  "type": "module",
+  "private": true,
+  "license": "MIT-0",
+  "engines": { "node": ">=22.13" },
+  "bin": { "longline": "bin/longline" },
+  "scripts": { "start": "bin/longline start", "demo": "bin/longline demo", "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js" }
+}

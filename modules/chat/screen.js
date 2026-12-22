@@ -1,0 +1,22 @@
+import { oops, pad, safe } from '../../lib/term/ui.js';
+import * as chat from './service.js';
+
+const chatLine = (d, mine) => { const s = safe(d.text), me = d.from !== mine && new RegExp(`@${mine.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}_])`, 'iu').test(d.text); return d.kind === 'say' ? `${d.from === mine ? '|15' : '|11'}${safe(d.from)}|07: ${me ? '|14' : ''}${s}` : d.kind === 'act' ? `|13${safe(d.from)} ${s}` : d.kind === 'whisper' ? `|14${safe(d.from)} whispers to ${d.to === mine ? 'you' : safe(d.to)}: |15${s}` : d.kind === 'join' || d.kind === 'part' ? `|08*** ${safe(d.from)} ${s}` : `|10*** ${s}`; };
+// What other members do, as lines of text above whatever this member is typing.
+export const hear = {
+  chat: (d, l) => l.inChat || d.kind === 'whisper' ? chatLine(d, l.user.name) : null,
+  page: d => `|14*** ${safe(d.from)} sent you a message from ${safe(d.where)}: |15${safe(d.text)}`,
+  presence: (d, l) => l.inChat ? `|07*** ${safe(d.name)} ${d.on ? 'is online' : 'went offline'}` : null,
+  kicked: d => `|12*** ${safe(d.by)} removed you from ${safe(d.ch)}.`,
+};
+// /w and the rest work at any menu, not only in a channel.
+export const slash = (l, s) => { if (!/^\/(w|whisper|page|away|back)\b/i.test(s)) return false; const was = l.inChat; l.inChat = true; try { chat.say(l, { text: s }); } finally { l.inChat = was; } return true; };
+export async function screen(l, t) {
+  l.inChat = true; t.say(); t.rule('Chat'); t.say('|07Just type to talk. |14/help|07 lists commands, |14/list|07 shows channels, |14X|07 leaves.');
+  const enter = d => { t.say(`|11You are in ${safe(d.ch)}.${d.topic ? '|07 ' + safe(d.topic) : ''}`); for (const h of d.history.slice(-12)) t.say(chatLine(h, l.user.name)); t.say(`|08Here: ${d.members.map(m => safe(m.name) + (m.ai ? ' (AI)' : '')).join(', ')}`); };
+  const prev = l.onEvent; l.onEvent = (ev, d) => ev === 'joined' ? enter(d) : prev(ev, d);
+  try {
+    enter(chat.join(l, {}));
+    for (;;) { const typed = await t.line('|08> ', { max: 1000 }), s = typed.trim(); if (/^(x|\/x|\/quit|\/leave)$/i.test(s)) break; if (!s) { t.unline('> ', typed); continue; } if (!l.channel && s[0] !== '/') { t.say('|12You are not in a channel. Type /join and a name.'); continue; } t.unline('> ', typed); try { chat.say(l, { text: s }); } catch (e) { oops(t, e); } t.drain(true); }
+  } finally { l.inChat = false; l.onEvent = prev; if (l.user) chat.leave(l); l.at('Main menu'); }
+}

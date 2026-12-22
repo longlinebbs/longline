@@ -1,0 +1,6 @@
+# HTTPS with a certificate that Caddy fetches and renews by itself.
+# The board needs LONGLINE_HTTP=127.0.0.1:8023 and LONGLINE_TRUST_PROXY=1. install.sh --domain sets all of this up.
+bbs.example.org {
+	encode gzip
+	reverse_proxy 127.0.0.1:8023
+}
