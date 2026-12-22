@@ -1,7 +1,16 @@
 # Changes
 
-## Next
+## 2.14.11
 
+Seven faults that another AI model, GPT-6.3 Astra, found by reading the program. Each was confirmed, and has a test now.
+
+- `longline restore` could put a backup in place while the board was running, if the board's control socket was missing. The board and `restore` now share a lock on the data folder, and `restore` changes nothing unless it has it. The system lets go of the lock when a program ends, even in a crash. Two boards can no longer run on one folder either.
+- A new thread could look already read, if the newest thread before it had been removed. Post and thread numbers are no longer used twice.
+- Internet mail that could not be sent kept hold of its files, so trying again failed. They are given back. When a mail server takes a whole letter and then says nothing, the board says that it may have arrived.
+- Deleting your own copy of a letter you had sent to yourself also took it out of Sent. The two are separate now.
+- New posts could be missed when 2,000 other threads were newer.
+- After the last reply in a thread was removed, the thread went on showing its author and time. Threads that are wrong already are put right.
+- A letter to an Internet address counted as two in the statistics.
 - The project is on GitHub, at github.com/longlinebbs/longline, with pictures on its front page.
 - `docs/INSTALL.md` says what SyncTERM needs to connect over SSH.
 

@@ -17,15 +17,17 @@ export function list(l, { box = 'in', before = 0, q = '' } = {}) {
   for (const r of rows) r.att = uploads.count('mail', r.batch);
   return { rows, unread: unread(me), more: rows.length === 50 };
 }
-export function read(l, { id }) {
-  const m = get('SELECT * FROM mail WHERE id=?', int(id)); const me = l.user.id;
-  need(m && ((m.to_id === me && !m.del_to) || (m.from_id === me && !m.del_from)), 'That message is gone.', 404);
-  if (m.to_id === me && !m.read_at) {
+// A letter to yourself is both received and sent, and those are two copies. `box` says which one is meant: 'in' or 'out'. Without it, the one received.
+const mine = (m, me, box) => m && (box !== 'out' && m.to_id === me && !m.del_to ? 'in' : box !== 'in' && m.from_id === me && !m.del_from ? 'out' : '');
+export function read(l, { id, box }) {
+  const m = get('SELECT * FROM mail WHERE id=?', int(id)), me = l.user.id, copy = mine(m, me, box);
+  need(copy, 'That message is gone.', 404);
+  if (copy === 'in' && !m.read_at) {
     m.read_at = now(); run('UPDATE mail SET read_at=? WHERE id=?', m.read_at, m.id);
-    if (m.receipt && m.from_id) tell(m.from_id, 'notice', { text: `${l.user.name} opened your mail “${m.subject}”.` });
+    if (m.receipt && m.from_id && m.from_id !== me) tell(m.from_id, 'notice', { text: `${l.user.name} opened your mail “${m.subject}”.` });
     tell(me, 'mail', { unread: unread(me) });
   }
-  return { id: m.id, batch: m.batch, from: m.from_name, to: m.from_id === me ? all('SELECT to_name,read_at FROM mail WHERE batch=?', m.batch) : [{ to_name: m.to_name }], subject: m.subject, body: m.body, at: m.at, mine: m.from_id === me, receipt: m.receipt, files: uploads.listFor('mail', m.batch) };
+  return { id: m.id, batch: m.batch, from: m.from_name, to: m.from_id === me ? all('SELECT to_name,read_at FROM mail WHERE batch=?', m.batch) : [{ to_name: m.to_name }], subject: m.subject, body: m.body, at: m.at, mine: copy === 'out', receipt: m.receipt, files: uploads.listFor('mail', m.batch) };
 }
 export function resolve(l, to) {
   const out = new Map(), ext = [];
@@ -55,21 +57,22 @@ export function deliver({ from_id = 0, from_name, to, subject, body, receipt = 0
   to.forEach(([id], i) => id && tell(id, 'mail', { unread: unread(id), from: from_name, subject, id: ids[i] })); to.forEach(([id], i) => id && bus.emit('wrote', id, { kind: 'mail', ref: ids[i], who: from_name, subject }));
   count('mail', to.length); return batch;
 }
+const sending = new Set(); // letters on their way out, which have files and are not in anybody's box yet
 export async function send(l, a) {
   need(l.can('MAIL'), 'You need the MAIL key to send mail.', 403); const subject = str(a.subject, 120) || '(no subject)', body = text(a.body, 60000); need(body || a.files?.length, 'Write something first.');
   const { local, ext } = resolve(l, a.to); limit('mail:' + l.user.id, 20, 300000, 'You have sent a lot of mail. Wait a few minutes.');
   if (!l.can('OPERATOR')) { const deaf = local.filter(([id]) => (userById(id)?.settings.ignore || []).some(x => x.toLowerCase() === l.user.name.toLowerCase())); need(!deaf.length, `${deaf[0]?.[1]} is not taking messages from you.`, 403); for (let n = local.length + ext.length; n--;) limit('mail-day:' + l.user.id, cfg('per_day'), 864e5, 'You have sent all the mail you can today. Come back tomorrow.'); }
   const batch = token(9); uploads.claim(l, a.files, 'mail', batch, cfg('max_mb'));
-  if (ext.length) { const { sendOut } = await import('./gate.js'); await sendOut(l.user, ext, subject, body, uploads.paths('mail', batch)); }
+  if (ext.length) { const { sendOut } = await import('./gate.js'); sending.add(batch); try { await sendOut(l.user, ext, subject, body, uploads.paths('mail', batch)); } catch (e) { uploads.release('mail', batch); throw e; } finally { sending.delete(batch); } }
   deliver({ from_id: l.user.id, from_name: l.user.name, to: [...local, ...ext.map(e => [0, e])], subject, body, receipt: a.receipt, batch, reply_to: int(a.reply_to) });
   return { to: [...local.map(x => x[1]), ...ext] };
 }
-export function remove(l, { ids }) {
+export function remove(l, { ids, box }) {
   const me = l.user.id;
   for (const id of [].concat(ids).slice(0, 200)) {
     const m = get('SELECT * FROM mail WHERE id=?', int(id)); if (!m) continue;
-    if (m.to_id === me) run('UPDATE mail SET del_to=1 WHERE id=?', m.id);
-    if (m.from_id === me) run('UPDATE mail SET del_from=1 WHERE batch=? AND from_id=?', m.batch, me);
+    const copy = mine(m, me, box); if (!copy) continue; if (copy === 'in') run('UPDATE mail SET del_to=1 WHERE id=?', m.id);
+    else run('UPDATE mail SET del_from=1 WHERE batch=? AND from_id=?', m.batch, me);
     if (!get('SELECT 1 FROM mail WHERE batch=? AND NOT ((del_to=1 OR to_id=0) AND (del_from=1 OR from_id=0))', m.batch)) { run('DELETE FROM mail WHERE batch=?', m.batch); uploads.drop('mail', m.batch); }
   }
   tell(me, 'mail', { unread: unread(me) });
@@ -79,6 +82,8 @@ export const rpc = { 'list': (l, a) => { l.at('Mail'); return list(l, a); }, 're
 bus.on('user-deleted', id => { for (const m of all('SELECT DISTINCT batch FROM mail WHERE to_id=? OR from_id=?', id, id)) { run('UPDATE mail SET del_to=1 WHERE batch=? AND to_id=?', m.batch, id); run('UPDATE mail SET del_from=1 WHERE batch=? AND from_id=?', m.batch, id); } });
 // Read mail can be cleared away after a while. The copy kept by whoever sent it goes at the same age.
 export function tidy() {
+  // Files of a letter that was never kept, because the board stopped while it was being sent. A day old, like any upload nobody used.
+  for (const u of all(`SELECT * FROM uploads WHERE kind='mail' AND at<? AND NOT EXISTS (SELECT 1 FROM mail WHERE batch=uploads.ref)`, now() - 864e5)) if (!sending.has(u.ref)) uploads.dropRow(u);
   const days = cfg('keep_days'); if (!days) return; const old = now() - days * 864e5; run('UPDATE mail SET del_to=1 WHERE del_to=0 AND read_at>0 AND read_at<?', old);
   for (const m of all('SELECT batch FROM mail GROUP BY batch HAVING SUM(NOT ((del_to=1 OR to_id=0) AND (del_from=1 OR from_id=0 OR at<?)))=0', old)) { run('DELETE FROM mail WHERE batch=?', m.batch); uploads.drop('mail', m.batch); }
 }

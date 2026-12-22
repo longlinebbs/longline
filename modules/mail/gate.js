@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { run } from '../../lib/db.js';
-import { cfg as board, count, Fail, now, str, text, token, hasKey, userById } from '../../lib/core.js';
+import { cfg as board, Fail, now, str, text, token, hasKey, userById } from '../../lib/core.js';
 import { address, byAddress, deliver } from './service.js';
 import { cleanName, full } from '../../lib/uploads.js';
 import { mkdirSync } from 'node:fs';
@@ -21,11 +21,11 @@ export async function sendOut(u, to, subject, body, files = []) {
   const part = `Content-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64(Buffer.from(body.replace(/\n/g, '\r\n')))}`;
   const msg = files.length ? [...hdr, `Content-Type: multipart/mixed; boundary="${B}"`, '', `--${B}`, part, ...files.flatMap(f => [`--${B}`, `Content-Type: application/octet-stream`, `Content-Transfer-Encoding: base64`, `Content-Disposition: attachment; filename*=utf-8''${encodeURIComponent(f.name)}`, '', b64(readFileSync(f.path))]), `--${B}--`, ''].join('\r\n') : hdr.join('\r\n') + '\r\n' + part + '\r\n';
   await new Promise((ok, no) => {
-    const s = net.connect(Number(port), host); let buf = '', step = 0; const fail = m => { s.destroy(); no(new Fail(`Internet mail was not sent: ${m}`, 502)); };
+    const s = net.connect(Number(port), host); let buf = '', step = 0, gone = false; const fail = (m, told) => { s.destroy(); no(new Fail(gone && !told ? 'The mail server took the whole letter and then did not say whether it kept it. It may have arrived, so check before you send it again.' : `Internet mail was not sent: ${m}`, 502)); }; // `told`: the server itself said no
     const cmds = [`EHLO ${os.hostname()}`, `MAIL FROM:<${from}>`, ...to.map(t => `RCPT TO:<${t}>`), 'DATA', msg + '.', 'QUIT']; s.setTimeout(20000, () => fail('the mail server did not answer.'));
     s.on('error', () => fail('the mail server could not be reached.')); s.on('close', () => fail('the mail server closed the connection.'));
-    s.on('data', d => { buf += d; let m; while ((m = buf.match(/^(\d{3})([ -])(.*)\r?\n/))) { buf = buf.slice(m[0].length); if (m[2] === '-') continue; if (!/^[23]/.test(m[1])) return fail(str(m[3], 120)); const c = cmds[step++]; if (c === 'QUIT') { s.write('QUIT\r\n'); s.removeAllListeners('close'); s.end(); return ok(); } s.write(c + '\r\n'); } });
-  }); count('mail', to.length);
+    s.on('data', d => { buf += d; let m; while ((m = buf.match(/^(\d{3})([ -])(.*)\r?\n/))) { buf = buf.slice(m[0].length); if (m[2] === '-') continue; if (!/^[23]/.test(m[1])) return fail(str(m[3], 120), true); const c = cmds[step++]; if (c === 'QUIT') { s.write('QUIT\r\n'); s.removeAllListeners('close'); s.end(); return ok(); } s.write(c + '\r\n'); gone = step === cmds.length - 1; } });
+  });
 }
 
 /* ---------- incoming ---------- */

@@ -32,8 +32,15 @@ export function thread(l, { id, page = null }) {
   const last = posts.at(-1)?.id || 0; if (last > upto) run('INSERT INTO read_thread(uid,thread,upto) VALUES(?,?,?) ON CONFLICT(uid,thread) DO UPDATE SET upto=MAX(upto,excluded.upto)', l.user.id, t.id, last);
   return { id: t.id, subject: t.subject, pinned: t.pinned, locked: t.locked, forum: { id: f.id, name: f.name }, posts, page, pages, mod, write: l.can(f.write_lock) && l.can('POST') && (!t.locked || mod), follow: follows(l.user.id, t.id) };
 }
+// A number is never used twice, even after what had it is gone, because what people have read is kept by number.
+const NEXT = w => `(SELECT MAX(COALESCE((SELECT MAX(id) FROM ${w}),0), id)+1 FROM tops WHERE name='${w}')`;
+// What a thread says about itself comes from the newest post still in it. One with none left goes.
+function settle(id) {
+  const p = get('SELECT id,at,who FROM posts WHERE thread=? AND deleted=0 ORDER BY id DESC LIMIT 1', id); if (!p) return run('DELETE FROM threads WHERE id=?', id);
+  run('UPDATE threads SET last_at=?, last_who=?, last_post=?, posts=(SELECT COUNT(*) FROM posts WHERE thread=?4 AND deleted=0) WHERE id=?4', p.at, p.who, p.id, id);
+}
 function addPost(l, t, body, files) {
-  const r = run('INSERT INTO posts(thread,forum,uid,who,body,at) VALUES(?,?,?,?,?,?)', t.id, t.forum, l.user.id, l.user.name, body, now()), id = Number(r.lastInsertRowid);
+  const r = run(`INSERT INTO posts(id,thread,forum,uid,who,body,at) VALUES(${NEXT('posts')},?,?,?,?,?,?)`, t.id, t.forum, l.user.id, l.user.name, body, now()), id = Number(r.lastInsertRowid);
   uploads.claim(l, files, 'post', id, cfg('max_mb')); run('INSERT INTO post_fts(rowid,subject,body,who) VALUES(?,?,?,?)', id, t.subject, body, l.user.name);
   run('UPDATE threads SET last_at=?, last_who=?, last_post=?, posts=posts+1 WHERE id=?', now(), l.user.name, id, t.id);
   run('INSERT INTO read_thread(uid,thread,upto) VALUES(?,?,?) ON CONFLICT(uid,thread) DO UPDATE SET upto=excluded.upto', l.user.id, t.id, id); return id;
@@ -50,7 +57,7 @@ const announce = (f, t, id, l) => { count('posts'); broadcast('post', { forum: f
 export function start(l, a) {
   const f = forum(l, a.forum); need(l.can('POST') && l.can(f.write_lock), 'You can read this forum but not post in it.', 403);
   const subject = str(a.subject, 120), body = text(a.body, 60000); need(subject, 'Give the thread a subject.'); need(body, 'Write something first.'); slow(l);
-  return tx(() => { const r = run('INSERT INTO threads(forum,subject,uid,who,at,last_at,last_who) VALUES(?,?,?,?,?,?,?)', f.id, subject, l.user.id, l.user.name, now(), now(), l.user.name); const t = { id: Number(r.lastInsertRowid), forum: f.id, subject }; run('DELETE FROM thread_follow WHERE thread=?', t.id); /* the number may have belonged to a thread that was removed */ const id = addPost(l, t, body, a.files); announce(f, t, id, l); callOut(l, f, t, id, body); audit(l.user.name, `Started thread “${t.subject}” in ${f.name}`); return { thread: t.id, id }; });
+  return tx(() => { const r = run(`INSERT INTO threads(id,forum,subject,uid,who,at,last_at,last_who) VALUES(${NEXT('threads')},?,?,?,?,?,?,?)`, f.id, subject, l.user.id, l.user.name, now(), now(), l.user.name); const t = { id: Number(r.lastInsertRowid), forum: f.id, subject }; const id = addPost(l, t, body, a.files); announce(f, t, id, l); callOut(l, f, t, id, body); audit(l.user.name, `Started thread “${t.subject}” in ${f.name}`); return { thread: t.id, id }; });
 }
 export function reply(l, a) {
   const t = get('SELECT * FROM threads WHERE id=?', int(a.thread)); need(t, 'That thread is gone.', 404); const f = forum(l, t.forum); need(l.can('POST') && l.can(f.write_lock), 'You can read this forum but not post in it.', 403);
@@ -67,8 +74,7 @@ export function edit(l, { id, body }) { const { p, f, mod } = own(l, id), mins =
 export function remove(l, { id }) {
   const { p, f } = own(l, id);
   tx(() => {
-    run('UPDATE posts SET deleted=1, body=? WHERE id=?', '', p.id); run('DELETE FROM post_fts WHERE rowid=?', p.id); uploads.drop('post', p.id); run('UPDATE reports SET done=1 WHERE post=?', p.id); run('UPDATE threads SET posts=posts-1 WHERE id=?', p.thread);
-    if (!get('SELECT 1 FROM posts WHERE thread=? AND deleted=0', p.thread)) run('DELETE FROM threads WHERE id=?', p.thread);
+    run('UPDATE posts SET deleted=1, body=? WHERE id=?', '', p.id); run('DELETE FROM post_fts WHERE rowid=?', p.id); uploads.drop('post', p.id); run('UPDATE reports SET done=1 WHERE post=?', p.id); settle(p.thread);
   }); audit(l.user.name, `Removed post ${p.id} by ${p.who} in ${f.name}`);
   return { gone: !get('SELECT 1 FROM threads WHERE id=?', p.thread) };
 }
@@ -82,8 +88,9 @@ export function catchup(l, { forum: id }) { const top = get('SELECT COALESCE(MAX
 // Quick-scan: threads with something new, across every forum the member can read.
 export function scan(l, quiet) {
   if (quiet !== true) l.at('Forums: new posts'); const ok = new Map(all('SELECT * FROM forums').filter(f => l.can(f.read_lock)).map(f => [f.id, f.name]));
-  return all(`SELECT * FROM (SELECT t.id,t.forum,t.subject,t.last_at,t.last_who,t.last_post,t.posts,(SELECT COUNT(*) FROM posts p WHERE p.thread=t.id AND p.deleted=0 AND p.uid<>?1 AND p.id>MAX(COALESCE((SELECT upto FROM read_thread WHERE uid=?1 AND thread=t.id),0),COALESCE((SELECT upto FROM read_forum WHERE uid=?1 AND forum=t.forum),0))) fresh FROM threads t ORDER BY t.last_post DESC LIMIT 2000) WHERE fresh>0`, l.user.id)
-    .filter(t => ok.has(t.forum)).slice(0, 100).map(t => ({ ...t, name: ok.get(t.forum) }));
+  const unread = 'p.thread=t.id AND p.deleted=0 AND p.uid<>?1 AND p.id>MAX(COALESCE(r.upto,0),COALESCE(a.upto,0))';
+  return all(`SELECT t.id,t.forum,t.subject,t.last_at,t.last_who,t.last_post,t.posts,(SELECT COUNT(*) FROM posts p WHERE ${unread}) fresh FROM threads t LEFT JOIN read_thread r ON r.uid=?1 AND r.thread=t.id LEFT JOIN read_forum a ON a.uid=?1 AND a.forum=t.forum
+    WHERE t.last_post>MAX(COALESCE(r.upto,0),COALESCE(a.upto,0)) AND t.forum IN (SELECT value FROM json_each(?2)) AND EXISTS (SELECT 1 FROM posts p WHERE ${unread}) ORDER BY t.last_post DESC LIMIT 100`, l.user.id, JSON.stringify([...ok.keys()])).map(t => ({ ...t, name: ok.get(t.forum) }));
 }
 export function search(l, { q }) {
   const m = ftsQuery(q); if (!m) return []; const ok = new Map(all('SELECT * FROM forums').filter(f => l.can(f.read_lock)).map(f => [f.id, f.name]));
@@ -101,7 +108,7 @@ export function emptyForum(id) { for (const p of all('SELECT id FROM posts WHERE
 rpc.dismiss = dismiss;
 // An account is closing. Its posts stay without the name, or go if the sysop says so.
 bus.on('user-deleted', (id, name, wipe) => tx(() => {
-  if (wipe) for (const p of all('SELECT id,thread FROM posts WHERE uid=? AND deleted=0', id)) { run(`UPDATE posts SET deleted=1, body='' WHERE id=?`, p.id); run('DELETE FROM post_fts WHERE rowid=?', p.id); uploads.drop('post', p.id); run('UPDATE reports SET done=1 WHERE post=?', p.id); run('UPDATE threads SET posts=posts-1 WHERE id=?', p.thread); if (!get('SELECT 1 FROM posts WHERE thread=? AND deleted=0', p.thread)) run('DELETE FROM threads WHERE id=?', p.thread); }
+  if (wipe) for (const p of all('SELECT id,thread FROM posts WHERE uid=? AND deleted=0', id)) { run(`UPDATE posts SET deleted=1, body='' WHERE id=?`, p.id); run('DELETE FROM post_fts WHERE rowid=?', p.id); uploads.drop('post', p.id); run('UPDATE reports SET done=1 WHERE post=?', p.id); settle(p.thread); }
   else for (const p of all('SELECT id FROM posts WHERE uid=? AND deleted=0', id)) run('UPDATE post_fts SET who=? WHERE rowid=?', FORMER, p.id);
   run('UPDATE threads SET last_who=? WHERE last_post IN (SELECT id FROM posts WHERE uid=?)', FORMER, id); run('UPDATE threads SET who=? WHERE uid=?', FORMER, id); run('UPDATE posts SET who=? WHERE uid=?', FORMER, id); run('UPDATE reports SET who=? WHERE uid=?', FORMER, id);
 }));
