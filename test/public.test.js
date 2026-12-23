@@ -170,3 +170,5 @@ test('the sign-in page says what the board runs on, unless the sysop would rathe
     assert.deepEqual(await look(), [true, true]); await boss.call('admin.config', { values: { software_link: 0 } }); assert.deepEqual(await look(), [false, false]); await boss.call('admin.config', { values: { software_link: 1 } }); assert.deepEqual(await look(), [true, true]);
   } finally { await b.stop(); }
 });
+// The words for screen readers beside a number in the menu are placed on their own, and without this they stick out past the menu and make the page as wide as all of it on a phone.
+test('the menu holds in what is placed inside it', () => { const css = readFileSync(path.join(import.meta.dirname, '../web/style.css'), 'utf8'); assert.match(css, /\.sr[^{]*\{ position: absolute/); assert.match(css, /^\.dir \{[^}]*position: relative/m); });

@@ -1,5 +1,10 @@
 # Changes
 
+## 2.24.10
+
+- **Pages fit a phone again.** When something far along the menu had a number beside it, such as Console when the co-sysop asks something, a phone laid the page out up to three times as wide as its screen, and everything was tiny.
+- **Adding a module no longer says that the board does not look at `news`.** It does, for the weekly letter, as docs/MODULES.md says. The same went for `scoreboards`.
+
 ## 2.24.9
 
 - **A link to the software on the sign-in page.** It says "Runs on Longline BBS" beside House rules, Privacy and Contact, and opens www.longlinebbs.tech, so that people who like your board can get one of their own. To leave it out, change **Say on the sign-in page that the board runs on Longline BBS** in the Console, under Settings.

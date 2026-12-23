@@ -44,6 +44,12 @@ test('check finds mistakes and says where they are', () => {
   assert.match(kit('check', put('m-old', { 'index.js': mod().replace('api: 1, ', '') })).out, /does not say which module api/); assert.match(kit('check', put('m-new', { 'index.js': mod().replace('api: 1', 'api: 99') })).out, /look .*newer Longline BBS/); assert.match(kit('check', 'nothing-here').out, /nothing at/); mkdirSync(path.join(at, 'empty')); assert.match(kit('check', 'empty').out, /no index\.js/);
   assert.deepEqual(readdirSync(os.tmpdir()).filter(f => /^longline-module-\w{6}$/.test(f)), [], 'nothing is left behind');
 });
+// `news` and `scoreboards` were in the guide, and check said that the board does not look at them.
+test('check knows everything that docs/MODULES.md offers', () => {
+  const part = readFileSync(path.join(import.meta.dirname, '../docs/MODULES.md'), 'utf8').split('## Joining in')[1].split('\n## ')[0], names = [...part.matchAll(/^\| `([a-z]+)[(:`]/gm)].map(m => m[1]); assert.ok(names.length > 15 && names.includes('news') && names.includes('scoreboards'));
+  const plain = names.filter(n => new RegExp(`^\\| \`${n}\\(`, 'm').test(part)), r = kit('check', put('m-all', { 'index.js': mod(plain.map(n => `${n}() { return null; },`).join(' ')) })); assert.equal(r.code, 0, r.out); assert.doesNotMatch(r.out, /does not look at/);
+  const known = readFileSync(path.join(import.meta.dirname, '../lib/kit.js'), 'utf8').match(/KNOWN = \[([^\]]+)\]/)[1]; for (const n of names) assert.ok(known.includes(`'${n}'`), n);
+});
 
 /* ---------- archives ---------- */
 const tar = (files, kind = '0') => { const out = []; for (const [n, body] of files) { const h = Buffer.alloc(512), b = Buffer.from(body); h.write(n, 0); h.write('0000644\0', 100); h.write(b.length.toString(8).padStart(11, '0') + '\0', 124); h.write(kind, 156); h.write('ustar\x0000', 257); out.push(h, b, Buffer.alloc((512 - b.length % 512) % 512)); } return zlib.gzipSync(Buffer.concat([...out, Buffer.alloc(1024)])); };
