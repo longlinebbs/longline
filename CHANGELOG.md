@@ -1,5 +1,16 @@
 # Changes
 
+## 2.24.6
+
+Safer updates, from two reviews of 2.24.5.
+
+- **An update that is cut short no longer leaves two versions mixed together.** The new version is put together beside the old one, looked through, and takes its place in one go. Until then nothing about the old one changes.
+- The old version is kept in `/opt/longline.before`, so that you can go back. `docs/INSTALL.md` says how, under Going back. Running `install.sh` yourself makes a backup first, as `longline update` does.
+- After an update the installer waits for the board to answer. If it does not, it says so, and how to go back.
+- Options that do not go together, such as `--ssh` and `--no-ssh`, are refused before anything is touched.
+- **An older version of Longline no longer works on a board that a newer one has used.** It leaves the board alone and says what to do.
+- **Desktop: in a very short window with large letters,** the list of letters in Mail could shrink to nothing. It keeps room for a few lines now, and so does the list of friends, and the window scrolls.
+
 ## 2.24.5
 
 - **Desktop: Fullscreen looks like a button,** the same as the one under the terminal, in the colors of each theme.

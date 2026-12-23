@@ -22,12 +22,15 @@ while [ $# -gt 0 ]; do case $1 in
   --domain) [ $# -gt 1 ] || die "Say which: --domain bbs.example.org"; domain=$2; shift ;; --domain=*) domain=${1#*=} ;;
   --lan) lan=1 ;; --telnet) telnet=1 ;; --no-telnet) notelnet=1 ;; --ssh) ssh=1 ;; --no-ssh) nossh=1 ;; --with-node) node=1 ;; --uninstall) remove=1 ;; -h|--help) usage; exit 0 ;; *) say "There is no option $1."; say; usage; exit 2 ;;
 esac; shift; done
+[ -z "$telnet" ] || [ -z "$notelnet" ] || die "Choose --telnet or --no-telnet, not both."
+[ -z "$ssh" ] || [ -z "$nossh" ] || die "Choose --ssh or --no-ssh, not both."
 [ "$(id -u)" = 0 ] || die "Run this with sudo."
+[ ! -L "$PREFIX" ] || PREFIX=$(readlink -f "$PREFIX")
 systemd=; [ -d /run/systemd/system ] && systemd=1
 
 if [ -n "$remove" ]; then
   [ -n "$systemd" ] && systemctl disable --now longline.service longline-backup.timer 2>/dev/null || true
-  rm -f "$UNITS/longline.service" "$UNITS/longline-backup.service" "$UNITS/longline-backup.timer" "$BIN" "$CADDY/longline.caddy"; rm -rf "$PREFIX"
+  rm -f "$UNITS/longline.service" "$UNITS/longline-backup.service" "$UNITS/longline-backup.timer" "$BIN" "$CADDY/longline.caddy"; rm -rf "$PREFIX" "$PREFIX.new" "$PREFIX.before"
   [ -f "$CADDY/Caddyfile" ] && sed -i '\#^import .*/longline\.caddy$#d' "$CADDY/Caddyfile"
   [ -n "$systemd" ] && { systemctl daemon-reload; systemctl reload caddy 2>/dev/null || true; }
   say "Longline BBS is removed. Your board is still in $DATA, its settings in $CONF and its backups in $BACKUPS."; exit 0
@@ -47,23 +50,44 @@ have script || install_ bsdutils >/dev/null 2>&1 || install_ util-linux-script >
 have setpriv || install_ util-linux >/dev/null 2>&1 || die "The setpriv program is missing. Install util-linux."
 
 # ---- the program ----
-mkdir -p "$PREFIX" "$DATA"
+# All of the new version is put together in a folder beside the old one, and looked through. Until it takes the old one's place, in one step, nothing about the old one has changed.
+NEW=$PREFIX.new; OLD=$PREFIX.before; t=; staged=
+finish() { r=$?; trap - EXIT; [ -z "$t" ] || rm -rf "$t"; if [ -n "$staged" ]; then rm -rf "$NEW"; [ "$r" = 0 ] || say "The installation stopped before anything was replaced. What was here before is as it was." >&2; fi; exit "$r"; }
+trap finish EXIT; trap 'exit 1' HUP INT TERM
+[ -d "$PREFIX" ] || [ ! -d "$OLD" ] || mv "$OLD" "$PREFIX" # one that was cut short between the two steps, where they are two
+staged=1; rm -rf "$NEW"; mkdir -p "$NEW" "$DATA"
 fits() { "$1" -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||(a===22&&b>=13)?0:1)' 2>/dev/null; }
 if [ -z "$node" ]; then node=1; for n in "$PREFIX/node/bin/node" node nodejs; do if have "$n" && fits "$n"; then node=; break; fi; done; fi
 if [ -n "$node" ]; then
   case $(uname -m) in x86_64) a=x64 ;; aarch64) a=arm64 ;; *) die "nodejs.org has no build for $(uname -m). Install Node.js 22.13 or newer yourself, then run this again." ;; esac
-  t=$(mktemp -d); trap 'rm -rf "$t"' EXIT; base=https://nodejs.org/dist/latest-v$NODE_MAJOR.x
+  t=$(mktemp -d); base=https://nodejs.org/dist/latest-v$NODE_MAJOR.x
   say "Fetching Node.js $NODE_MAJOR for $a"; curl -fsSL "$base/SHASUMS256.txt" -o "$t/sums" || die "nodejs.org could not be reached."
   f=$(grep -o "node-v[0-9.]*-linux-$a.tar.gz" "$t/sums" | head -1); curl -fsSL "$base/$f" -o "$t/$f" || die "The download failed."
   (cd "$t" && grep " $f\$" sums | sha256sum -c - >/dev/null) || die "The download did not match its checksum."
-  rm -rf "$PREFIX/node"; mkdir -p "$PREFIX/node"; tar -xzf "$t/$f" -C "$PREFIX/node" --strip-components=1 --no-same-owner
-fi
+  mkdir -p "$NEW/node"; tar -xzf "$t/$f" -C "$NEW/node" --strip-components=1 --no-same-owner
+elif [ -d "$PREFIX/node" ]; then cp -a "$PREFIX/node" "$NEW/node"; fi
 id longline >/dev/null 2>&1 || useradd --system --home-dir "$DATA" --shell /usr/sbin/nologin longline
-for d in bin lib web modules docs deploy; do rm -rf "${PREFIX:?}/$d.new"; cp -R "$src/$d" "$PREFIX/$d.new"; rm -rf "${PREFIX:?}/$d"; mv "$PREFIX/$d.new" "$PREFIX/$d"; done
-for f in package.json README.md LICENSE CREDITS.md THIRD-PARTY.md CHANGELOG.md SECURITY.md install.sh; do cp "$src/$f" "$PREFIX/"; done
-chown -R root:root "$PREFIX"; chmod -R u=rwX,go=rX "$PREFIX"; chown longline:longline "$DATA"; chmod 750 "$DATA"; [ ! -d "$DATA/modules" ] || chown -hR longline:longline "$DATA/modules"; [ ! -d "$DATA/offsite" ] || chown -R longline:longline "$DATA/offsite"; # rclone run by root rewrites its settings as root's
+DIRS='bin lib web modules docs deploy'; FILES='package.json README.md LICENSE CREDITS.md THIRD-PARTY.md CHANGELOG.md SECURITY.md install.sh'
+for d in $DIRS; do cp -R "$src/$d" "$NEW/$d"; done
+for f in $FILES; do cp "$src/$f" "$NEW/"; done
+chown -R root:root "$NEW"; chmod -R u=rwX,go=rX "$NEW"
+if have diff; then for f in $DIRS $FILES; do diff -rq "$src/$f" "$NEW/$f" >/dev/null || die "The new version could not be copied whole."; done; fi
+is() { sed -n 's/^ *"version": "\([^"]*\)".*/\1/p' "$1/package.json" 2>/dev/null; }; version=$(is "$NEW"); was=$(is "$PREFIX" || true)
+"$NEW/bin/longline" help > "$NEW/.says" || die "Node.js does not run here. Try again with --with-node."; head -1 "$NEW/.says" | grep -qF "$version" || die "This package is not whole: it says two different versions. Download it again."; rm -f "$NEW/.says"
+chown longline:longline "$DATA"; chmod 750 "$DATA"; [ ! -d "$DATA/modules" ] || chown -hR longline:longline "$DATA/modules"; [ ! -d "$DATA/offsite" ] || chown -R longline:longline "$DATA/offsite" # rclone run by root rewrites its settings as root's
 install -d -o longline -g longline -m 750 "$BACKUPS"
-"$PREFIX/bin/longline" help >/dev/null || die "Node.js does not run here. Try again with --with-node."
+# The board as it was with the old version, which goes together with $OLD if you want to go back.
+if [ -n "$was" ] && [ "$was" != "$version" ] && [ -f "$DATA/board.db" ] && [ -x "$BIN" ]; then
+  if [ "$(printf '%s\n%s\n' "$was" "$version" | sort -V | head -1)" = "$version" ]; then "$BIN" backup "$BACKUPS/longline-$was-before-going-back.tar.gz" --database --here || say "Going back to $version without a backup of the board as it is now." # it may be why
+  else "$BIN" backup "$BACKUPS/longline-before-$version.tar.gz" --database --here || die "The board could not be backed up first, so $version was not installed."; fi
+fi
+if [ -d "$PREFIX" ]; then
+  rm -rf "$OLD"
+  if mv --exchange -T "$NEW" "$PREFIX" 2>/dev/null; then staged=; mv -T "$NEW" "$OLD" # both change places at once, where the system can
+  else mv -T "$PREFIX" "$OLD" || die "$PREFIX cannot be moved, so nothing was replaced."; mv -T "$NEW" "$PREFIX" || { mv -T "$OLD" "$PREFIX"; die "$PREFIX could not be replaced."; }; staged=; fi
+  # Anything else that somebody keeps in that folder stays in it.
+  for x in "$OLD"/* "$OLD"/.[!.]*; do [ -e "$x" ] || continue; case " $DIRS $FILES node " in *" ${x##*/} "*) ;; *) [ -e "$PREFIX/${x##*/}" ] || mv "$x" "$PREFIX/" ;; esac; done
+else mkdir -p "$(dirname "$PREFIX")"; mv -T "$NEW" "$PREFIX"; staged=; fi
 
 # ---- where it answers ----
 setconf() { if grep -q "^#\{0,1\}$1=" "$CONF"; then sed -i "s|^#\{0,1\}$1=.*|$1=$2|" "$CONF"; else printf '%s=%s\n' "$1" "$2" >> "$CONF"; fi; }
@@ -90,8 +114,6 @@ if [ -n "$lan" ]; then setconf LONGLINE_HTTP 0.0.0.0:8023; fi
 # A board from before SSH keeps it closed until somebody asks for it.
 grep -q '^LONGLINE_SSH=' "$CONF" || printf '# SSH shows the same screens as Telnet, with encryption.\nLONGLINE_SSH=off\n' >> "$CONF"
 # A new board has SSH and Telnet wherever its pages can be reached. An upgrade leaves them as they were. [::] answers IPv4 and IPv6 alike.
-[ -z "$telnet" ] || [ -z "$notelnet" ] || die "Choose --telnet or --no-telnet, not both."
-[ -z "$ssh" ] || [ -z "$nossh" ] || die "Choose --ssh or --no-ssh, not both."
 everyone=0.0.0.0; ! grep -q . /proc/net/if_inet6 2>/dev/null || [ "$(cat /proc/sys/net/ipv6/bindv6only 2>/dev/null)" = 1 ] || everyone='[::]'
 if [ -n "$notelnet" ]; then setconf LONGLINE_TELNET off; elif [ -n "$telnet" ] || { [ -n "$fresh" ] && [ -n "$domain$lan" ]; }; then setconf LONGLINE_TELNET "$everyone:2323"; fi
 if [ -n "$nossh" ]; then setconf LONGLINE_SSH off; elif [ -n "$ssh" ] || { [ -n "$fresh" ] && [ -n "$domain$lan" ]; }; then setconf LONGLINE_SSH "$everyone:2222"; fi
@@ -124,17 +146,29 @@ cd / && exec setpriv --reuid=longline --regid=longline --init-groups "$PREFIX/bi
 C
 chmod 755 "$BIN"
 if [ -n "$systemd" ] || [ -n "${UNITS_ONLY:-}" ]; then
-  for u in longline.service longline-backup.service longline-backup.timer; do sed "s#/opt/longline#$PREFIX#g; s#/var/lib/longline#$DATA#g; s#/etc/longline.conf#$CONF#g; s#/var/backups/longline#$BACKUPS#g" "$src/deploy/$u" > "$UNITS/$u"; done
+  for u in longline.service longline-backup.service longline-backup.timer; do sed "s#/opt/longline#$PREFIX#g; s#/var/lib/longline#$DATA#g; s#/etc/longline.conf#$CONF#g; s#/var/backups/longline#$BACKUPS#g" "$PREFIX/deploy/$u" > "$UNITS/$u"; done
   # A port below 1024, such as 23 for Telnet or 22 for SSH, needs a permission the board does not have otherwise.
   if grep -Eq '^LONGLINE_(HTTP|SSH|TELNET|SMTP)=([^#]*:)?[0-9]{1,3}$' "$CONF" || grep -Eq '^LONGLINE_(HTTP|SSH|TELNET|SMTP)=([^#]*:)?10[01][0-9]$|^LONGLINE_(HTTP|SSH|TELNET|SMTP)=([^#]*:)?102[0-3]$' "$CONF"; then sed -i 's/^#\(AmbientCapabilities\)/\1/; s/^CapabilityBoundingSet=$/CapabilityBoundingSet=CAP_NET_BIND_SERVICE/' "$UNITS/longline.service"; fi
   [ -z "$systemd" ] || systemctl daemon-reload
 fi
 
 # ---- the sysop ----
-if boss=$("$BIN" hassysop); then say; say "The sysop account is already set up: $boss. If you have forgotten its password: sudo longline passwd ${boss%%,*}"
+code=0; boss=$("$BIN" hassysop) || code=$?
+if [ "$code" = 3 ]; then # going back to an older version
+  [ -z "$systemd" ] || systemctl stop longline.service 2>/dev/null || true; last=$BACKUPS/longline-before-$was.tar.gz; [ -n "$was" ] && [ -f "$last" ] || last=FILE
+  say; say "Longline BBS $version is installed, and the board is stopped. It was last used with a newer version, so it needs the backup from before that:"; say "  sudo longline restore $last"; say "  sudo systemctl start longline"; exit 3
+fi
+if [ "$code" = 0 ]; then say; say "The sysop account is already set up: $boss. If you have forgotten its password: sudo longline passwd ${boss%%,*}"
 else say; say "Now choose the sysop account. Use a password you use nowhere else."; if [ -n "${LONGLINE_SYSOP:-}" ]; then "$BIN" setup "$LONGLINE_SYSOP"; else "$BIN" setup; fi || die "The sysop account was not made. Run this again when you are ready."; fi
 if [ -n "$domain" ]; then "$BIN" config public_url "https://$domain" >/dev/null; fi
-if [ -n "$systemd" ]; then systemctl enable longline.service >/dev/null 2>&1; systemctl restart longline.service; systemctl enable --now longline-backup.timer >/dev/null 2>&1; if systemctl start longline-backup.service; then saved=1; else saved=; fi; fi
+if [ -n "$systemd" ]; then systemctl enable longline.service >/dev/null 2>&1; systemctl restart longline.service || true; systemctl enable --now longline-backup.timer >/dev/null 2>&1; if systemctl start longline-backup.service; then saved=1; else saved=; fi; fi
+
+# ---- does it answer? ----
+up=1
+if [ -n "$systemd" ]; then
+  up=; at=$(sed -n 's/^LONGLINE_HTTP=//p' "$CONF" | tail -1); port=${at##*:}; h=${at%:*}; case $h in "$at"|0.0.0.0|'[::]'|'') h=127.0.0.1 ;; esac
+  n=0; while [ "$n" -lt 60 ]; do for w in http https; do if curl -fsk -m 3 "$w://$h:$port/api/health" 2>/dev/null | grep -q '"ok":true'; then up=1; break 2; fi; done; n=$((n + 1)); sleep 1; done
+fi
 
 # ---- HTTPS ----
 if [ -n "$domain" ]; then
@@ -142,7 +176,7 @@ if [ -n "$domain" ]; then
   if [ -n "$held" ]; then
     say; say "Another web server already uses port 80 or 443, so it was left alone. Give it this, with your certificate:"; say "  $PREFIX/deploy/nginx.conf"
   elif { have caddy || install_ caddy; } >/dev/null 2>&1; then
-    mkdir -p "$CADDY"; sed "s/bbs\.example\.org/$domain/; s/127\.0\.0\.1:8023/$(sed -n 's/^LONGLINE_HTTP=//p' "$CONF" | tail -1)/" "$src/deploy/Caddyfile" > "$CADDY/longline.caddy"; main=$CADDY/Caddyfile
+    mkdir -p "$CADDY"; sed "s/bbs\.example\.org/$domain/; s/127\.0\.0\.1:8023/$(sed -n 's/^LONGLINE_HTTP=//p' "$CONF" | tail -1)/" "$PREFIX/deploy/Caddyfile" > "$CADDY/longline.caddy"; main=$CADDY/Caddyfile
     if [ ! -f "$main" ] || grep -q '/usr/share/caddy' "$main"; then [ ! -f "$main" ] || cp "$main" "$main.before-longline"; printf '# Sites on this machine.\n' > "$main"; fi # the sample page that comes with Caddy
     grep -q "^import $CADDY/longline.caddy\$" "$main" || printf '\nimport %s/longline.caddy\n' "$CADDY" >> "$main"
     caddy validate --config "$main" --adapter caddyfile >/dev/null 2>&1 || die "Caddy does not accept $main. Mend it, then run: systemctl reload caddy"
@@ -161,7 +195,12 @@ say; "$BIN" check || true; say
 url=$("$BIN" config public_url 2>/dev/null | tail -1); name=$(printf %s "$url" | sed -n 's#^https\{0,1\}://\([^/:]*\).*#\1#p'); case $name in localhost|127.*|'[::1]'|'') name=; url= ;; esac
 at=$(sed -n 's/^LONGLINE_HTTP=//p' "$CONF"); if [ -n "$domain" ]; then say "Your board: https://$domain"; elif [ -n "$url" ]; then say "Your board: $url"; else say "Your board: http://$(printf %s "$at" | sed "s/^0\.0\.0\.0/$(hostname)/; s/^127\.0\.0\.1/localhost/")"; fi
 [ -n "$domain" ] || case $url in https://*) domain=$name ;; esac
-again="sudo $src/install.sh${domain:+ --domain $domain}"; host=${domain:-${name:-$(hostname)}}
+again="sudo $PREFIX/install.sh${domain:+ --domain $domain}"; host=${domain:-${name:-$(hostname)}}
 case $sec in ''|off) say "SSH: off. Turn it on with: $again --ssh" ;; 127.0.0.1:*|'[::1]:'*) say "SSH: localhost, port ${sec##*:}, this machine only" ;; *) say "SSH: ssh -p ${sec##*:} $host. To turn it off, add --no-ssh" ;; esac
 case $tel in ''|off) say "Telnet: off. Turn it on with: $again --telnet" ;; 127.0.0.1:*|'[::1]:'*) say "Telnet: localhost, port ${tel##*:}, this machine only" ;; *) say "Telnet: $host, port ${tel##*:}. It is not encrypted. To turn it off, add --no-telnet" ;; esac
 if [ -n "$systemd" ]; then say "Logs: journalctl -u longline -f     Backups: $BACKUPS, every night"; [ -n "$saved" ] && say "The first one is there now." || say "The backup just now FAILED, so there is none from today. See: journalctl -u longline-backup"; else say "There is no systemd here, so start the board yourself: sudo longline start"; fi
+if [ -z "$up" ]; then
+  say; say "Longline BBS $version is installed, but THE BOARD DOES NOT ANSWER. See why: journalctl -u longline -n 50"
+  if [ -n "$was" ] && [ "$was" != "$version" ]; then say "To go back to $was, with the board as it was just before:"; say "  sudo $OLD/install.sh"; say "  sudo longline restore $BACKUPS/longline-before-$version.tar.gz"; say "  sudo systemctl restart longline"; fi
+  exit 1
+fi

@@ -202,6 +202,20 @@ It reads the list of versions on www.longlinebbs.tech, downloads the newest, and
 
 Or download it yourself, unpack it and run `sudo ./install.sh` from it, as before.
 
+The new version is put together beside the old one and looked through first, and then takes its place in one go. If anything goes wrong before that, the old version is still there, whole. After it, the installer waits for the board to answer, and says so if it does not.
+
+### Going back
+
+The version you had before is kept in `/opt/longline.before`, and the database from just before the update in `/var/backups/longline/longline-before-` and the new version. They belong together. To go back from 2.24.6, for example:
+
+```
+sudo /opt/longline.before/install.sh
+sudo longline restore /var/backups/longline/longline-before-2.24.6.tar.gz
+sudo systemctl restart longline
+```
+
+What members wrote since the update is not in that backup. Uploaded files and videos stay as they are now. From 2.24.6 on, a version of Longline that is older than the board's database leaves the board alone and says so, so nothing is spoiled if you forget the second step.
+
 ## Alerts
 
 The board e-mails the sysop when something is wrong: it stopped unexpectedly and started again, a backup failed or is more than eight days old, the disk is nearly full, the Checkup finds something to fix, or the server has used 80% or 95% of its monthly data allowance. Each one comes once a day at most. It needs E-mail and notices set up and a confirmed address on the sysop's account, under Your account. A sysop who has notices on a phone gets them there too.
