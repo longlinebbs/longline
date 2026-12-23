@@ -1,5 +1,13 @@
 # Changes
 
+## 2.24.7
+
+Corrections to the installer, from a review of 2.24.6.
+
+- **There is always a backup before an update.** `install.sh` left it out, without a word, when the `longline` command was missing or could not be run. The new version makes that backup now, whatever state the old one is in, and nothing is installed without it.
+- **The way back is kept.** Running `install.sh` again with the same version, as to turn Telnet on or off, threw away the older version in `/opt/longline.before`. It stays until there is another version that works, and so does its backup.
+- **A board that could not be restarted is no longer taken for a new one.** The installer looks at whether the restart worked, whether the service is running and which version answers.
+
 ## 2.24.6
 
 Safer updates, from two reviews of 2.24.5.

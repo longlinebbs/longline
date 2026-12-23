@@ -202,15 +202,15 @@ It reads the list of versions on www.longlinebbs.tech, downloads the newest, and
 
 Or download it yourself, unpack it and run `sudo ./install.sh` from it, as before.
 
-The new version is put together beside the old one and looked through first, and then takes its place in one go. If anything goes wrong before that, the old version is still there, whole. After it, the installer waits for the board to answer, and says so if it does not.
+The new version is put together beside the old one and looked through first, and then takes its place in one go. If anything goes wrong before that, the old version is still there, whole. After it, the installer restarts the board and waits until the new version answers, and says so if it does not.
 
 ### Going back
 
-The version you had before is kept in `/opt/longline.before`, and the database from just before the update in `/var/backups/longline/longline-before-` and the new version. They belong together. To go back from 2.24.6, for example:
+The version you had before is kept in `/opt/longline.before`, and the database from just before the update in `/var/backups/longline/longline-before-` and the new version. They belong together. Running the installer again with the same version, to turn SSH on or off for example, leaves both as they are. To go back from 2.24.7, for example:
 
 ```
 sudo /opt/longline.before/install.sh
-sudo longline restore /var/backups/longline/longline-before-2.24.6.tar.gz
+sudo longline restore /var/backups/longline/longline-before-2.24.7.tar.gz
 sudo systemctl restart longline
 ```
 

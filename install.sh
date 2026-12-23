@@ -30,7 +30,7 @@ systemd=; [ -d /run/systemd/system ] && systemd=1
 
 if [ -n "$remove" ]; then
   [ -n "$systemd" ] && systemctl disable --now longline.service longline-backup.timer 2>/dev/null || true
-  rm -f "$UNITS/longline.service" "$UNITS/longline-backup.service" "$UNITS/longline-backup.timer" "$BIN" "$CADDY/longline.caddy"; rm -rf "$PREFIX" "$PREFIX.new" "$PREFIX.before"
+  rm -f "$UNITS/longline.service" "$UNITS/longline-backup.service" "$UNITS/longline-backup.timer" "$BIN" "$CADDY/longline.caddy"; rm -rf "$PREFIX" "$PREFIX.new" "$PREFIX.out" "$PREFIX.before"
   [ -f "$CADDY/Caddyfile" ] && sed -i '\#^import .*/longline\.caddy$#d' "$CADDY/Caddyfile"
   [ -n "$systemd" ] && { systemctl daemon-reload; systemctl reload caddy 2>/dev/null || true; }
   say "Longline BBS is removed. Your board is still in $DATA, its settings in $CONF and its backups in $BACKUPS."; exit 0
@@ -52,10 +52,17 @@ have setpriv || install_ util-linux >/dev/null 2>&1 || die "The setpriv program 
 # ---- the program ----
 # All of the new version is put together in a folder beside the old one, and looked through. Until it takes the old one's place, in one step, nothing about the old one has changed.
 NEW=$PREFIX.new; OLD=$PREFIX.before; t=; staged=
-finish() { r=$?; trap - EXIT; [ -z "$t" ] || rm -rf "$t"; if [ -n "$staged" ]; then rm -rf "$NEW"; [ "$r" = 0 ] || say "The installation stopped before anything was replaced. What was here before is as it was." >&2; fi; exit "$r"; }
+finish() { r=$?; trap - EXIT; [ -z "$t" ] || rm -rf "$t"; if [ -n "$staged" ]; then rm -rf "$NEW"; [ -d "$PREFIX" ] || [ ! -d "$PREFIX.out" ] || mv -T "$PREFIX.out" "$PREFIX"; [ "$r" = 0 ] || say "The installation stopped before anything was replaced. What was here before is as it was." >&2; fi; exit "$r"; }
 trap finish EXIT; trap 'exit 1' HUP INT TERM
-[ -d "$PREFIX" ] || [ ! -d "$OLD" ] || mv "$OLD" "$PREFIX" # one that was cut short between the two steps, where they are two
-staged=1; rm -rf "$NEW"; mkdir -p "$NEW" "$DATA"
+is() { sed -n 's/^ *"version": "\([^"]*\)".*/\1/p' "$1/package.json" 2>/dev/null || true; }
+# The version that was replaced becomes the way back, when it is another one and the board has answered with it. The same version installed again, as to change an
+# option, and one that never answered, leave the way back as it was. $1 is what was replaced.
+keep() { a=$(is "$1"); if [ -n "$a" ] && [ "$a" != "$(is "$PREFIX")" ] && { [ "$(cat "$1/.unproven" 2>/dev/null)" != "$a" ] || [ ! -d "$OLD" ]; }; then rm -rf "$OLD"; mv -T "$1" "$OLD"; [ -z "$snapshot" ] || printf '%s\n' "$snapshot" > "$OLD/.goes-with"; else rm -rf "$1"; fi; }
+# One that was cut short in the middle of its last step is put right first. What is still being put together has a file .staged in it.
+OUT=$PREFIX.out; snapshot=
+if [ ! -d "$PREFIX" ]; then for x in "$OUT" "$OLD"; do if [ -d "$x" ]; then mv -T "$x" "$PREFIX"; break; fi; done; fi
+if [ -d "$NEW" ] && [ ! -e "$NEW/.staged" ] && [ -d "$PREFIX" ]; then keep "$NEW"; fi; [ ! -d "$OUT" ] || keep "$OUT"; rm -f "$PREFIX/.staged"
+staged=1; rm -rf "$NEW"; mkdir -p "$NEW" "$DATA"; : > "$NEW/.staged"
 fits() { "$1" -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||(a===22&&b>=13)?0:1)' 2>/dev/null; }
 if [ -z "$node" ]; then node=1; for n in "$PREFIX/node/bin/node" node nodejs; do if have "$n" && fits "$n"; then node=; break; fi; done; fi
 if [ -n "$node" ]; then
@@ -72,22 +79,31 @@ for d in $DIRS; do cp -R "$src/$d" "$NEW/$d"; done
 for f in $FILES; do cp "$src/$f" "$NEW/"; done
 chown -R root:root "$NEW"; chmod -R u=rwX,go=rX "$NEW"
 if have diff; then for f in $DIRS $FILES; do diff -rq "$src/$f" "$NEW/$f" >/dev/null || die "The new version could not be copied whole."; done; fi
-is() { sed -n 's/^ *"version": "\([^"]*\)".*/\1/p' "$1/package.json" 2>/dev/null; }; version=$(is "$NEW"); was=$(is "$PREFIX" || true)
+version=$(is "$NEW"); was=$(is "$PREFIX")
 "$NEW/bin/longline" help > "$NEW/.says" || die "Node.js does not run here. Try again with --with-node."; head -1 "$NEW/.says" | grep -qF "$version" || die "This package is not whole: it says two different versions. Download it again."; rm -f "$NEW/.says"
 chown longline:longline "$DATA"; chmod 750 "$DATA"; [ ! -d "$DATA/modules" ] || chown -hR longline:longline "$DATA/modules"; [ ! -d "$DATA/offsite" ] || chown -R longline:longline "$DATA/offsite" # rclone run by root rewrites its settings as root's
 install -d -o longline -g longline -m 750 "$BACKUPS"
-# The board as it was with the old version, which goes together with $OLD if you want to go back.
-if [ -n "$was" ] && [ "$was" != "$version" ] && [ -f "$DATA/board.db" ] && [ -x "$BIN" ]; then
-  if [ "$(printf '%s\n%s\n' "$was" "$version" | sort -V | head -1)" = "$version" ]; then "$BIN" backup "$BACKUPS/longline-$was-before-going-back.tar.gz" --database --here || say "Going back to $version without a backup of the board as it is now." # it may be why
-  else "$BIN" backup "$BACKUPS/longline-before-$version.tar.gz" --database --here || die "The board could not be backed up first, so $version was not installed."; fi
+# The board as it is with the old version, which goes together with $OLD if you want to go back. The new version makes this backup, and changes nothing in the board,
+# so it does not matter what state the old one is in. Whether there has to be one depends on the board alone.
+board=$( [ ! -r "$CONF" ] || . "$CONF"; printf %s "${LONGLINE_DATA:-$DATA}" )
+asboard() { if [ "$(id -un)" = longline ]; then "$@"; else (cd / && exec setpriv --reuid=longline --regid=longline --init-groups "$@"); fi; }
+if [ -f "$board/board.db" ] && [ "$was" != "$version" ]; then
+  back=; if [ -z "$was" ]; then snapshot=$BACKUPS/longline-before-install-$(date +%Y-%m-%d-%H%M%S).tar.gz # which version it was cannot be told, so it takes no other's place
+  elif [ "$(printf '%s\n%s\n' "$was" "$version" | sort -V | head -1)" = "$version" ]; then back=1; snapshot=$BACKUPS/longline-$was-before-going-back.tar.gz; else snapshot=$BACKUPS/longline-before-$version.tar.gz; fi
+  if ! asboard "$NEW/bin/longline" backup "$snapshot" --database --here --as-is --data "$board"; then
+    [ -n "$back" ] || die "The board could not be backed up first, so $version was not installed."
+    snapshot=; say "Going back to $version without a backup of the board as it is now." # it may be why
+  fi
 fi
+[ -z "$systemd" ] || printf %s "$version" > "$NEW/.unproven" # until the board has answered
 if [ -d "$PREFIX" ]; then
-  rm -rf "$OLD"
-  if mv --exchange -T "$NEW" "$PREFIX" 2>/dev/null; then staged=; mv -T "$NEW" "$OLD" # both change places at once, where the system can
-  else mv -T "$PREFIX" "$OLD" || die "$PREFIX cannot be moved, so nothing was replaced."; mv -T "$NEW" "$PREFIX" || { mv -T "$OLD" "$PREFIX"; die "$PREFIX could not be replaced."; }; staged=; fi
+  if mv --exchange -T "$NEW" "$PREFIX" 2>/dev/null; then staged=; gone=$NEW # both change places at once, where the system can
+  else mv -T "$PREFIX" "$OUT" || die "$PREFIX cannot be moved, so nothing was replaced."; mv -T "$NEW" "$PREFIX" || { mv -T "$OUT" "$PREFIX"; die "$PREFIX could not be replaced."; }; staged=; gone=$OUT; fi
   # Anything else that somebody keeps in that folder stays in it.
-  for x in "$OLD"/* "$OLD"/.[!.]*; do [ -e "$x" ] || continue; case " $DIRS $FILES node " in *" ${x##*/} "*) ;; *) [ -e "$PREFIX/${x##*/}" ] || mv "$x" "$PREFIX/" ;; esac; done
+  for x in "$gone"/* "$gone"/.[!.]*; do [ -e "$x" ] || continue; case " $DIRS $FILES node .staged .unproven .goes-with " in *" ${x##*/} "*) ;; *) [ -e "$PREFIX/${x##*/}" ] || mv "$x" "$PREFIX/" ;; esac; done
+  keep "$gone"
 else mkdir -p "$(dirname "$PREFIX")"; mv -T "$NEW" "$PREFIX"; staged=; fi
+rm -f "$PREFIX/.staged"
 
 # ---- where it answers ----
 setconf() { if grep -q "^#\{0,1\}$1=" "$CONF"; then sed -i "s|^#\{0,1\}$1=.*|$1=$2|" "$CONF"; else printf '%s=%s\n' "$1" "$2" >> "$CONF"; fi; }
@@ -161,13 +177,15 @@ fi
 if [ "$code" = 0 ]; then say; say "The sysop account is already set up: $boss. If you have forgotten its password: sudo longline passwd ${boss%%,*}"
 else say; say "Now choose the sysop account. Use a password you use nowhere else."; if [ -n "${LONGLINE_SYSOP:-}" ]; then "$BIN" setup "$LONGLINE_SYSOP"; else "$BIN" setup; fi || die "The sysop account was not made. Run this again when you are ready."; fi
 if [ -n "$domain" ]; then "$BIN" config public_url "https://$domain" >/dev/null; fi
-if [ -n "$systemd" ]; then systemctl enable longline.service >/dev/null 2>&1; systemctl restart longline.service || true; systemctl enable --now longline-backup.timer >/dev/null 2>&1; if systemctl start longline-backup.service; then saved=1; else saved=; fi; fi
+if [ -n "$systemd" ]; then systemctl enable longline.service >/dev/null 2>&1; restarted=1; systemctl restart longline.service || restarted=; systemctl enable --now longline-backup.timer >/dev/null 2>&1; if systemctl start longline-backup.service; then saved=1; else saved=; fi; fi
 
 # ---- does it answer? ----
-up=1
+up=1; other=
 if [ -n "$systemd" ]; then
+  # The board that answers has to be this version, and running as the service. An old one that would not stop can answer as well.
   up=; at=$(sed -n 's/^LONGLINE_HTTP=//p' "$CONF" | tail -1); port=${at##*:}; h=${at%:*}; case $h in "$at"|0.0.0.0|'[::]'|'') h=127.0.0.1 ;; esac
-  n=0; while [ "$n" -lt 60 ]; do for w in http https; do if curl -fsk -m 3 "$w://$h:$port/api/health" 2>/dev/null | grep -q '"ok":true'; then up=1; break 2; fi; done; n=$((n + 1)); sleep 1; done
+  n=0; while [ -n "$restarted" ] && [ "$n" -lt 60 ]; do for w in http https; do if says=$(curl -fsk -m 3 "$w://$h:$port/api/health" 2>/dev/null); then case $says in *'"ok":true'*"\"version\":\"$version\""*) if systemctl is-active --quiet longline.service; then up=1; break 2; fi ;; *'"ok":true'*) other=1 ;; esac; fi; done; n=$((n + 1)); sleep 1; done
+  [ -z "$up" ] || rm -f "$PREFIX/.unproven"
 fi
 
 # ---- HTTPS ----
@@ -200,7 +218,9 @@ case $sec in ''|off) say "SSH: off. Turn it on with: $again --ssh" ;; 127.0.0.1:
 case $tel in ''|off) say "Telnet: off. Turn it on with: $again --telnet" ;; 127.0.0.1:*|'[::1]:'*) say "Telnet: localhost, port ${tel##*:}, this machine only" ;; *) say "Telnet: $host, port ${tel##*:}. It is not encrypted. To turn it off, add --no-telnet" ;; esac
 if [ -n "$systemd" ]; then say "Logs: journalctl -u longline -f     Backups: $BACKUPS, every night"; [ -n "$saved" ] && say "The first one is there now." || say "The backup just now FAILED, so there is none from today. See: journalctl -u longline-backup"; else say "There is no systemd here, so start the board yourself: sudo longline start"; fi
 if [ -z "$up" ]; then
-  say; say "Longline BBS $version is installed, but THE BOARD DOES NOT ANSWER. See why: journalctl -u longline -n 50"
-  if [ -n "$was" ] && [ "$was" != "$version" ]; then say "To go back to $was, with the board as it was just before:"; say "  sudo $OLD/install.sh"; say "  sudo longline restore $BACKUPS/longline-before-$version.tar.gz"; say "  sudo systemctl restart longline"; fi
+  if [ -z "$restarted" ]; then why="THE BOARD COULD NOT BE RESTARTED. If one answers now, it is the one from before."; elif [ -n "$other" ]; then why="THE BOARD THAT ANSWERS IS NOT THIS VERSION."; else why="THE BOARD DOES NOT ANSWER."; fi
+  say; say "Longline BBS $version is installed, but $why See why: journalctl -u longline -n 50"
+  before=$(is "$OLD"); with=$(cat "$OLD/.goes-with" 2>/dev/null || true)
+  if [ -n "$before" ] && [ "$before" != "$version" ] && [ -f "$with" ]; then say "To go back to $before, with the board as it was then:"; say "  sudo $OLD/install.sh"; say "  sudo longline restore $with"; say "  sudo systemctl restart longline"; fi
   exit 1
 fi
