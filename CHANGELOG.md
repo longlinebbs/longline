@@ -1,5 +1,10 @@
 # Changes
 
+## 2.24.4
+
+- **Desktop: names in the Chat window begin at the left.** There was an empty strip before short ones.
+- **The drawing above the Calendar** is mended. The lower part of its letters was one place too far to the left.
+
 ## 2.24.3
 
 - **Desktop: the folders of Mail are a list again.** In 2.24.2 they stood side by side in a window of ordinary size, and most of them were out of sight. The lists at the side of the Control Panel and of Design the desktop were wrong in the same way.
