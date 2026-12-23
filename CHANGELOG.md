@@ -1,5 +1,9 @@
 # Changes
 
+## 2.24.3
+
+- **Desktop: the folders of Mail are a list again.** In 2.24.2 they stood side by side in a window of ordinary size, and most of them were out of sight. The lists at the side of the Control Panel and of Design the desktop were wrong in the same way.
+
 ## 2.24.2
 
 Corrections, from five reviews of 2.24.1. **If your board was first installed with 2.14.10 or newer, run `sudo longline check` after this:** it says whether backups work.

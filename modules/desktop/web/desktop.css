@@ -165,7 +165,7 @@
 /* Welcome in a short window: all of it scrolls together */
 .compact.low .ld-welcome, .ld-welcome.tight { display: block; } :is(.compact.low .ld-welcome, .ld-welcome.tight) > .ld-front { overflow: visible; margin: 7px 0; }
 /* a row of choices that does not fit: on a tall screen it takes another line, and on a low one or in a small window it scrolls, with an arrow where there is more */
-.compact:not(.low) :is(.ld-folders, .ld-side-list) { flex-wrap: wrap; } .ld-strip.more-l::before, .ld-strip.more-r::after { flex: none; align-self: stretch; position: sticky; z-index: 1; display: grid; place-items: center; width: 20px; background: var(--face); border: 1px solid var(--dark); color: var(--ink); font: 700 16px/1 var(--font); pointer-events: none; }
-.ld-strip.more-l::before { content: '‹'; left: -3px; margin-right: -20px; } .ld-strip.more-r::after { content: '›'; right: -3px; margin-left: -20px; }
+.compact:not(.low) :is(.ld-folders, .ld-side-list) { flex-wrap: wrap; } .ld-scrolls.more-l::before, .ld-scrolls.more-r::after { flex: none; align-self: stretch; position: sticky; z-index: 1; display: grid; place-items: center; width: 20px; background: var(--face); border: 1px solid var(--dark); color: var(--ink); font: 700 16px/1 var(--font); pointer-events: none; }
+.ld-scrolls.more-l::before { content: '‹'; left: -3px; margin-right: -20px; } .ld-scrolls.more-r::after { content: '›'; right: -3px; margin-left: -20px; }
 .compact .ld-welcome > .ld-foot .check { min-width: 150px; }
 .compact .ld-area > .ld-win:not(.sheet, .card, .ld-dial) { border-radius: 0; }

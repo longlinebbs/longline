@@ -78,7 +78,7 @@ async function terminal(line, term, ui) {
 const first = l => l.user.status === 'guest' ? null : design.steps(l, mineOf(l), listOf(l).length);
 
 export default {
-  api: 3, name: 'Desktop', version: '2.5', kind: 'service', sort: 0.5, guest: ['open', 'look'],
+  api: 3, name: 'Desktop', version: '2.6', kind: 'service', sort: 0.5, guest: ['open', 'look'],
   descr: 'The board in windows, like an online service of the 1990s, with friends, instant messages and keywords.',
   web: 'client.js', style: 'desktop.css', views: ['desktop'], background: true, terminal,
   config: {

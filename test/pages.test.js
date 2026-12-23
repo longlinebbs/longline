@@ -9,3 +9,6 @@ test('every name a page file takes from another is there', () => {
   let n = 0; for (const f of files) for (const m of readFileSync(f, 'utf8').matchAll(/^import (?:\w+, )?\{([^}]*)\} from '([^']+)'/gm)) { const from = m[2].startsWith('/') ? path.join(root, 'web', m[2]) : path.join(path.dirname(f), m[2]); if (!existsSync(from)) { assert.ok(m[2].startsWith('/'), `${f}: ${m[2]} is not there`); continue; } const has = gives(readFileSync(from, 'utf8')); for (const x of m[1].split(',').map(s => s.trim().split(' as ')[0]).filter(Boolean)) { n++; assert.ok(has.has(x), `${path.relative(root, f)} takes ${x} from ${m[2]}, which does not give it`); } }
   assert.ok(n > 200, String(n));
 });
+test('a class that code puts on a list has no other use', () => {
+  const at = f => readFileSync(path.join(root, 'modules/desktop/web', f), 'utf8'), name = at('strip.js').match(/classList\.add\('([\w-]+)'\)/)[1]; for (const m of at('desktop.css').matchAll(new RegExp(`\\.${name}(?![\\w-])(\\S*)`, 'g'))) assert.match(m[1], /^\.more-[lr]::/, 'it gives a list its arrows, and must not change how the list lies'); for (const f of files) if (!f.endsWith('strip.js')) assert.ok(!readFileSync(f, 'utf8').includes(name), f);
+});
