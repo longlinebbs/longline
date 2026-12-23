@@ -1,5 +1,17 @@
 # Changes
 
+## 2.21.0
+
+The desktop, as your board's own.
+
+- **Design the desktop.** The sysop can give it a name, a logo, a line for Welcome, a theme and wallpaper or a picture of their own, the shortcuts people begin with, and something to put in front, such as tonight's trivia. A small desktop beside it shows how it looks to a new member and to a guest before anything is saved. **Back to normal** undoes it all. Open it from the Console, under Modules, Desktop, or from Go on the desktop.
+- **It never changes what a member chose.** New members and guests begin with the board's look. Members who were here before are asked once, in Welcome, whether they want it.
+- **Seasons:** another look for some days of every year, which comes and goes by itself.
+- **First steps** for new members, in Welcome: say hello, introduce yourself, choose a look. Each is ticked off when it is done, and it goes after a month or when they put it away.
+- **The call** can be none, the classic one, or a modem of 2400, 14400, 33600 or 56000 baud, each with its own sound. Members choose for themselves in the Control Panel, under Signing on. The sysop can give it a telephone number, a picture, and a welcome text that prints at the speed of the modem. The wait is only for show. It comes once for each time somebody signs on, and no longer when the page is loaded again.
+- **Signing off from the desktop** shows how long you were on, and how many letters, posts and lines in Chat you sent. It is counted in your browser, holds nothing you wrote, and is forgotten when you leave. It can be turned off.
+- **Amber**, a new theme, and **Snow**, a new wallpaper.
+
 ## 2.20.0
 
 The desktop on a phone, and windows that go where you want them.

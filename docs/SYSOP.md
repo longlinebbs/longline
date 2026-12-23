@@ -195,7 +195,7 @@ Another assistant than Claude can connect if you add where it comes from under *
 - **Instant messages** are the same as whispers in Chat, so they follow the settings of Chat.
 - **Mail** has folders, a pane to read in and a search. Letters that are not finished are in Drafts. See Mail, below.
 - **Fullscreen** is at the top right. Esc comes back.
-- **Control Panel**, on the desktop and under Go, has the theme, the wallpaper, bigger text, sounds, keywords of the member's own, and what opens at the start. A member can also open the desktop whenever they sign in, or leave out the dial-up screen. Nothing changes until **Apply**.
+- **Control Panel**, on the desktop and under Go, has the theme, the wallpaper, bigger text, sounds, keywords of the member's own, and what opens at the start. A member can also open the desktop whenever they sign in, and choose the modem that the dial-up screen pretends to be, or none. Nothing changes until **Apply**.
 - **Shortcuts** are the pictures on the desktop. Drag one to move it or put it in a folder. Right-click it, or press the small arrow beside it, to rename it, remove it, show it on the toolbar or give it a keyword. With the keyboard, Alt and an arrow key move it. The **+** in the title of a window puts that page on the desktop. Removing a shortcut leaves the page it opens as it was.
 - **The keyword box** suggests places as you type. The arrow keys and Enter choose one, and Esc puts the list away. `write Raven`, `message Raven`, `info Raven`, `forum General` and `search modem` work too. `write` opens a letter and `message` a window; neither sends anything.
 - **Welcome** is made of parts: what is new, what is on today, games to go on with, friends, word from the sysop (your greeting and the bulletin) and news. A member folds a part by its title, and hides or reorders them with **Choose what shows here**.
@@ -209,6 +209,34 @@ Another assistant than Claude can connect if you add where it comes from under *
 Members can hide what they are doing, under Your account or in the Control Panel under Messages. Operators still see it. To hide it for everybody, turn off **Show what members are doing** under Modules, Who is online.
 
 Themes, shortcuts, layouts, groups of friends, muted names and members' own keywords are kept with the account, are in every backup, and go when the account does. What a guest changes lasts until they leave. A shortcut to something you have turned off says so and offers to remove itself.
+
+### Your board's own desktop
+
+**Design the desktop** is in the Console, under Modules, Desktop, and on the desktop under Go. Only somebody with the SYSOP key can open it. A small desktop at the side shows what you are making, as a new member or as a guest would see it. Nobody else sees any of it until you press **Save**.
+
+Some of it is for everybody, and changes at once:
+
+- **Name**, which shows at the top of the desktop in place of the name of the board, and a **logo**.
+- **A line for Welcome**, and one for signing off.
+- **Something in front:** a button at the top of Welcome that leads anywhere on the board, or to a website. Only people who can go there see it.
+- **The call:** a telephone number, a picture of your own, and a welcome text of up to 600 letters, which prints at the speed of the modem. The number is only shown and heard. Use one from 555-0100 to 555-0199, because those belong to nobody.
+
+The rest is what people begin with, and each member can change it:
+
+- **Theme, wallpaper and shortcuts.** For shortcuts, arrange your own desktop the way you want new people to find it, and press **Use mine**. Nobody sees a shortcut to a place they cannot go.
+- **The speed of the call.**
+
+People who join after you save a look begin with it, and so do guests. Members who were here before see a question in Welcome, once: **Use it** or **Keep mine**. Whoever chose a theme, a wallpaper or shortcuts of their own keeps them, also when you change the design later. In the Control Panel, **The board's own** follows whatever you choose.
+
+**Seasons** put another theme, wallpaper and line in place of the usual look for some days of every year, such as December 1 to January 6. They begin and end by each person's own calendar. Only people with the board's own look see the theme and wallpaper. The line shows to them alone too.
+
+**First steps** is a short list at the top of Welcome for people in their first month: say hello in Chat, introduce yourself in the forums, say something about yourself, choose a look, put somebody on your list of friends. Each is ticked off when it is done. You can say something of your own above it, or turn it off.
+
+Pictures are made smaller in your browser before they are sent, and what a camera adds to a file, such as where it was taken, is left out. They are kept in the board's database, so backups have them. Use only pictures you may use. **Back to normal** removes the whole design, and leaves what members chose.
+
+**Signing off** from the desktop shows how long somebody was on and what they sent, as numbers. It is counted in their own browser and the board is not told. They can turn it off there or in the Control Panel.
+
+### Other settings
 
 Under Modules, Desktop, you can turn off the dial-up screen for everybody, take the notice off the main menu page, and add **keywords**, one a line: `rules=page/rules` opens a page of this board, and `club=https://example.org` another website. Every menu item is a keyword already. If you do not want the desktop at all, turn the module off.
 

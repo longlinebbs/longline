@@ -61,6 +61,8 @@ Or without installing anything:
 
 ![The desktop on a phone: Welcome, the home screen, chat, and friends at the side](docs/images/desktop-phone.png)
 
+![Designing the desktop: a season with snow, tried on a small desktop at the side](docs/images/desktop-design.png)
+
 ![Mail on the desktop, with folders and a pane to read in](docs/images/desktop-mail.png)
 
 ![The same desktop in its Midnight theme, with the Control Panel open](docs/images/desktop-midnight.png)

@@ -2,6 +2,7 @@
 // This file keeps each member's friends and choices, and the sysop's keywords. Everything you see is in web/.
 import { MOODS, linesOf } from '../../lib/core.js';
 import * as notes from './notes.js';
+import * as design from './design.js';
 let api;
 const moodOf = u => MOODS[linesOf(u.id).find(l => l.mood)?.mood] || '';
 const MOST = 150; // friends one member may keep
@@ -26,13 +27,13 @@ function remove(l, name) { members(l); const n = api.str(name, 40); api.store.se
 
 // What a member chose: how the desktop looks and sounds, the pictures on it, and keywords of their own. Each part is saved by itself,
 // so a slip in one cannot spoil another. A part that was never chosen is null, and the browser shows what a new member sees.
-const THEMES = ['auto', 'classic', 'midnight', 'contrast'], WALLS = ['lines', 'dawn', 'plain'], TEXT = [1, 1.15, 1.3], SIZES = ['small', 'medium', 'large'], SOUNDS = ['dial', 'welcome', 'mail', 'friends', 'message'];
+const THEMES = ['auto', 'classic', 'midnight', 'amber', 'contrast'], WALLS = ['lines', 'dawn', 'snow', 'plain'], TEXT = [1, 1.15, 1.3], SIZES = ['small', 'medium', 'large'], SOUNDS = ['dial', 'welcome', 'mail', 'friends', 'message'];
 const MANY = 120, WORDS = 60, one = (list, v, d) => list.includes(v) ? v : d;
 const flag = (v, d) => typeof v === 'boolean' ? v : d;
 function address(v) { const to = api.str(v, 300); api.need(to && !/\s/.test(to), 'A shortcut needs somewhere to go.'); return /^https?:\/\//i.test(to) ? to : '#/' + to.replace(/^#?\/?/, ''); }
 const label = v => { const n = api.str(v, 40); api.need(n, 'Give it a name.'); return n; };
 const PARTS = {
-  look: v => ({ theme: one(THEMES, v.theme, 'classic'), wall: one(WALLS, v.wall, 'lines'), text: one(TEXT, v.text, 1), icons: one(SIZES, v.icons, 'medium'), still: flag(v.still, false), volume: Math.min(1, Math.max(0, Number.isFinite(v.volume) ? v.volume : .8)), quiet: SOUNDS.filter(s => Array.isArray(v.quiet) && v.quiet.includes(s)), welcome: flag(v.welcome, true), friends: flag(v.friends, true), popup: flag(v.popup, true), times: flag(v.times, false), hide: flag(v.hide, false) }),
+  look: v => ({ theme: one(['board', ...THEMES], v.theme, 'classic'), wall: one(['board', ...WALLS], v.wall, 'lines'), text: one(TEXT, v.text, 1), icons: one(SIZES, v.icons, 'medium'), still: flag(v.still, false), volume: Math.min(1, Math.max(0, Number.isFinite(v.volume) ? v.volume : .8)), quiet: SOUNDS.filter(s => Array.isArray(v.quiet) && v.quiet.includes(s)), welcome: flag(v.welcome, true), friends: flag(v.friends, true), popup: flag(v.popup, true), times: flag(v.times, false), hide: flag(v.hide, false) }),
   front: v => { const ids = x => [...new Set((Array.isArray(x) ? x : []).map(y => api.str(y, 20)).filter(y => /^[a-z]+$/.test(y)))].slice(0, 20); return { order: ids(Object(v).order), hide: ids(Object(v).hide), shut: ids(Object(v).shut) }; },
   // A layout is places on the board and parts of a screen. Nothing that was written in a window comes along.
   layouts: v => {
@@ -40,6 +41,8 @@ const PARTS = {
     return v.map(l => { api.need(l && typeof l === 'object' && Array.isArray(l.wins), 'Not a layout.'); const name = label(l.name); api.need(!seen.has(name.toLowerCase()), `There is a layout called ${name} already.`); seen.add(name.toLowerCase()); api.need(l.wins.length <= 40, 'A layout holds 40 windows.');
       const wins = l.wins.map(x => ({ ...Object(x), to: address(x?.to) })).filter(x => x.to.startsWith('#/') && !/^#\/door\//.test(x.to)).map(x => ({ to: x.to, x: part(x.x), y: part(x.y), w: part(x.w), h: part(x.h), ...(x.max === true ? { max: true } : {}), ...(x.min === true ? { min: true } : {}), ...(x.top === true ? { top: true } : {}), ...(['left', 'right'].includes(x.snap) ? { snap: x.snap } : {}), ...(['left', 'right'].includes(x.dock) ? { dock: x.dock } : {}) })); api.need(wins.length, 'There is nothing in that layout.'); return { name, wins }; });
   },
+  board: v => v === true, // whether they want the look that the sysop gave the board
+  steps: v => ({ done: Array.isArray(Object(v).done) && v.done.includes('chat') ? ['chat'] : [], hide: Object(v).hide === true }),
   muted: v => { api.need(Array.isArray(v), 'Not a list of names.'); api.need(v.length <= 200, 'You can mute 200 people.'); return [...new Map(v.map(n => [label(n).toLowerCase(), label(n)])).values()]; },
   icons: v => { api.need(Array.isArray(v), 'Not a list of shortcuts.'); let n = 0; const item = (x, deep) => { api.need(x && typeof x === 'object', 'Not a shortcut.'); api.need(++n <= MANY, `The desktop holds ${MANY} shortcuts. Remove one first.`); if (!deep && Array.isArray(x.in)) return { name: label(x.name), in: x.in.map(y => item(y, true)) }; return { name: label(x.name), to: address(x.to), ...(x.bar === true ? { bar: true } : {}) }; }; return v.map(x => item(x, false)); },
   words: v => { api.need(Array.isArray(v), 'Not a list of keywords.'); api.need(v.length <= WORDS, `You can keep ${WORDS} keywords. Remove one first.`); const seen = new Set(); return v.map(x => { api.need(Array.isArray(x), 'Not a keyword.'); const w = label(x[0]).toLowerCase(); api.need(!seen.has(w), `You have the keyword ${w} already.`); seen.add(w); return [w, address(x[1])]; }); },
@@ -72,8 +75,10 @@ async function terminal(line, term, ui) {
   }
 }
 
+const first = l => l.user.status === 'guest' ? null : design.steps(l, mineOf(l), listOf(l).length);
+
 export default {
-  api: 3, name: 'Desktop', version: '1.8', kind: 'service', sort: 0.5, guest: ['open'],
+  api: 3, name: 'Desktop', version: '2.0', kind: 'service', sort: 0.5, guest: ['open', 'look'],
   descr: 'The board in windows, like an online service of the 1990s, with friends, instant messages and keywords.',
   web: 'client.js', style: 'desktop.css', views: ['desktop'], background: true, terminal,
   config: {
@@ -81,14 +86,16 @@ export default {
     front: [true, 'Offer the desktop on the main menu page'],
     keywords: ['', 'Keywords of your own', { type: 'lines', hint: 'One a line: word=address. An address is what follows #/ in the browser, such as rules=page/rules, or a whole https address. Every menu item is a keyword already.', check: v => parse(v).some(m => !m) ? 'Write each keyword as word=address, on a line of its own.' : '' }],
   },
+  page: ['#/desktop/design', 'Design the desktop: its name, look, first shortcuts and the call'], serve: { dpic: design.serve },
   init(a) {
-    api = a; api.menuItem({ keys: 'KDY', label: 'Desktop', descr: 'The board in windows', main: true });
+    api = a; design.init(a, { parts: { address, label, icons: PARTS.icons }, THEMES: THEMES.filter(t => t !== 'auto'), WALLS }); api.menuItem({ keys: 'KDY', label: 'Desktop', descr: 'The board in windows', main: true });
     api.onRemoved(id => { for (const [k, v] of api.store.list('friends:')) if (v.some(f => f.id === id)) api.store.set(k, v.filter(f => f.id !== id)); });
     api.personal('friends:', 'mine:');
   },
   home: () => api.cfg('front') ? {} : null,
   rpc: {
-    open: l => { l.at('Desktop'); return { friends: l.user.status === 'guest' ? [] : names(l), about: l.user.status === 'guest' ? [] : about(l), keywords: keywords(), dial: api.cfg('dial'), mine: mineOf(l) }; },
+    open: l => { l.at('Desktop'); return { friends: l.user.status === 'guest' ? [] : names(l), about: l.user.status === 'guest' ? [] : about(l), keywords: keywords(), dial: api.cfg('dial'), mine: mineOf(l), ...design.forMember(l, mineOf(l)), first: first(l) }; },
+    look: l => ({ ...design.forMember(l, mineOf(l)), first: first(l) }), 'design.save': design.save, 'design.reset': design.reset, 'design.pic': design.picture, 'design.preview': design.preview,
     add: (l, { name }) => add(l, name), remove: (l, { name }) => remove(l, name), friend, regroup, save, notes: notes.list, 'note.save': notes.save, 'note.drop': notes.drop,
   },
 };
