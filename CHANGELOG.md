@@ -1,5 +1,20 @@
 # Changes
 
+## 2.17.0
+
+Friends and messages on the desktop.
+
+- **Friends can stay at a side** of the screen, left or right, and other windows share the room that is left. Friends can be put in groups of your own. Under each name is what they are doing, or why they are away. A menu beside each name has everything you can do.
+- **Available, Away, Busy and Do not disturb**, at the top of Friends, with a few words if you like. Everybody sees it, on Telnet and SSH too, and it holds for all of a member's connections. While Do not disturb is on, nothing sounds, opens or shows in the corner, in the desktop and on the ordinary pages, and messages are counted for later. `/busy` joins `/away` and `/back` in Chat and in the terminal.
+- **Unread messages are counted**, for each person and altogether. Message, on the toolbar, lists the conversations of this visit. A line shows where the new ones begin.
+- **Mute** somebody and their messages are counted beside their name, and nothing else happens. They are not told.
+- **Notices**, at the bottom right, keeps replies, mail, mentions and waiting messages until you have looked.
+- **Tell me when they sign on**, for the friends you choose.
+- Under Messages in the Control Panel: whether a message opens a window, whether it shows what it says before you open it, and whether each has its time.
+- **Do not show what I am doing**, there and under Your account: other members see that you are online, and no more. Operators still see it. A quick message also gave away where its sender was when the sysop had turned that off for everybody. It does not now.
+- A friend whose connection drops for a moment, or who opens the page again, no longer sounds as if they left and came back.
+- Being away used to show only in Chat until something else changed. It shows everywhere at once.
+
 ## 2.16.0
 
 The desktop can be made your own.

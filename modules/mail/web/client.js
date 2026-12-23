@@ -1,8 +1,8 @@
 // Mail in the browser.
 import { h, $, toast, ago, stamp, plural, person, prose, composer, attachments, field, check, go, act, head, empty, crumb } from '/ui.js';
-import { call, has, nudge, on, setBadge, state, reportCaller } from '/app.js';
+import { call, has, nudge, on, setBadge, state, reportCaller, knock } from '/app.js';
 
-export function start({ ping }) { on('mail', d => { setBadge('mail', d.unread); if (d.from) { toast(`Mail from ${d.from}: ${d.subject}`, '', ['Open mail', () => go('#/mail')]); ping('mail' + d.id, `Mail from ${d.from}`, d.subject); } }); }
+export function start({ ping }) { on('mail', d => { setBadge('mail', d.unread); if (d.from) { knock(`Mail from ${d.from}: ${d.subject}`, '', ['Open mail', () => go('#/mail')]); ping('mail' + d.id, `Mail from ${d.from}`, d.subject); } }); }
 
 async function mail(c) {
   const [a, b] = c.args; if (a === 'new') return writeMail(c, { to: b || '' }); if (a === 'read') return readMail(c, b, c.args[2] === 'out' ? 'out' : undefined); const box = a === 'out' ? 'out' : 'in'; let rows = [], picked = new Set(), q = '';

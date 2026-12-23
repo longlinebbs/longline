@@ -30,12 +30,13 @@ const ART = {
   keyword: [['k', 1, 6, 22, 13], ['g', 2, 7, 20, 11], ['w', 4, 9, 3, 2], ['w', 8, 9, 3, 2], ['w', 12, 9, 3, 2], ['w', 16, 9, 4, 2], ['w', 5, 12, 3, 2], ['w', 9, 12, 3, 2], ['w', 13, 12, 3, 2], ['w', 17, 12, 3, 2], ['y', 7, 15, 10, 2]],
   home: [['k', 11, 2, 1, 13, 'l'], ['k', 12, 2, 22, 13, 'l'], ['r', 10, 4, 4, 2], ['r', 7, 7, 10, 3], ['r', 4, 10, 16, 2], ['k', 3, 12, 18, 10], ['c', 4, 12, 16, 9], ['n', 10, 15, 4, 7], ['y', 6, 14, 3, 3], ['y', 16, 14, 3, 3]],
   desktop: [['k', 1, 3, 22, 18], ['T', 2, 4, 20, 16], ['k', 4, 6, 11, 9], ['w', 5, 9, 9, 5], ['t', 5, 7, 9, 2], ['k', 10, 10, 11, 9], ['w', 11, 13, 9, 5], ['r', 11, 11, 9, 2]],
+  notices: [['k', 10, 2, 4, 3], ['k', 6, 4, 12, 14], ['y', 7, 5, 10, 12], ['w', 8, 6, 2, 9], ['k', 3, 16, 18, 3], ['o', 4, 17, 16, 1], ['k', 9, 19, 6, 3], ['y', 10, 19, 4, 2]],
   folder: [['k', 1, 4, 10, 4], ['o', 2, 5, 8, 3], ['k', 1, 7, 22, 14], ['y', 2, 8, 20, 12], ['w', 2, 8, 20, 1], ['o', 2, 19, 20, 1]],
   control: [['k', 1, 2, 22, 20], ['g', 2, 3, 20, 18], ['k', 6, 5, 1, 14], ['k', 12, 5, 1, 14], ['k', 18, 5, 1, 14], ['r', 4, 13, 5, 3], ['y', 10, 7, 5, 3], ['T', 16, 11, 5, 3]],
   opened: [['k', 6, 2, 13, 21], ['T', 7, 3, 11, 19], ['k', 3, 4, 7, 19], ['N', 4, 5, 5, 17], ['y', 7, 13, 1, 2]],
   closed: [['k', 6, 2, 13, 21], ['n', 7, 3, 11, 19], ['N', 9, 5, 7, 7], ['N', 9, 14, 7, 7], ['y', 16, 12, 1, 2]],
 };
-const ALSO = { libs: 'files', lib: 'files', pages: 'page', forum: 'forums', mud: 'lantern', undertow: 'lantern', ashreach: 'lantern', trivia: 'help', dropfour: 'casino', wall: 'write', farports: 'star', door: 'doors', cosysop: 'admin', notices: 'mail', module: 'star', url: 'star' };
+const ALSO = { libs: 'files', lib: 'files', pages: 'page', forum: 'forums', mud: 'lantern', undertow: 'lantern', ashreach: 'lantern', trivia: 'help', dropfour: 'casino', wall: 'write', farports: 'star', door: 'doors', cosysop: 'admin', module: 'star', url: 'star' };
 export function icon(name, scale = 1) {
   const c = document.createElement('canvas'); c.width = c.height = 24; c.className = 'ld-ico'; c.style.width = c.style.height = 24 * scale + 'px'; c.setAttribute('aria-hidden', 'true');
   const g = c.getContext('2d'); for (const [col, x, y, a, b, line] of ART[name] || ART[ALSO[name]] || ART.star) { g.fillStyle = C[col]; if (!line) { g.fillRect(x, y, a, b); continue; } const n = Math.max(Math.abs(a - x), Math.abs(b - y)); for (let i = 0; i <= n; i++) g.fillRect(Math.round(x + (a - x) * i / n), Math.round(y + (b - y) * i / n), 1, 1); } return c;

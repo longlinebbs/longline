@@ -32,10 +32,11 @@ export async function signOut() { if (state.me?.guest && !await confirmBox('Leav
 const tabs = window.BroadcastChannel && new BroadcastChannel('longline'); if (tabs) tabs.onmessage = e => { if (!state.me || !e.data?.id || e.data.id === state.me.id) return; refused = `This browser is now signed in as ${e.data.name}, in another tab.`; ws?.close(); };
 function incoming(ev, d) {
   switch (ev) {
-    case 'hello': if (state.boot && d.boot !== state.boot) return location.reload(); state.boot = d.boot; Object.assign(state, { me: d.me, line: d.line, name: d.name, version: d.version }); document.title = d.name; links.me = d.me.id; links.myName = d.me.name; tabs?.postMessage({ id: d.me.id, name: d.me.name }); theme(); refreshShell(true); break;
+    case 'hello': if (state.boot && d.boot !== state.boot) return location.reload(); state.boot = d.boot; Object.assign(state, { me: d.me, mood: d.mood, line: d.line, name: d.name, version: d.version }); document.title = d.name; links.me = d.me.id; links.myName = d.me.name; tabs?.postMessage({ id: d.me.id, name: d.me.name }); theme(); refreshShell(true); break;
+    case 'mood': state.mood = d; drawBoard(); break;
     case 'me': state.me = d; theme(); drawBoard(); break; case 'who': state.who = d; links.names = d.map(w => w.name); drawBoard(); break; case 'menu': refreshShell(); break;
     case 'bye': refused = d.text; break;
-    case 'notice': toast(d.from ? `${d.from}: ${d.text}` : d.text, d.from ? 'loud' : ''); if (d.from) ping('notice', d.from, d.text); break;
+    case 'notice': knock(d.from ? `${d.from}: ${d.text}` : d.text, d.from ? 'loud' : '', d.href ? ['Open', () => { location.hash = d.href; }] : undefined); if (d.from) ping('notice', d.from, d.text); break;
     case 'module': modSubs.forEach(f => f(d)); return;
   } emit(ev, d); // the rest is for whichever module understands it
 }
@@ -57,7 +58,13 @@ export async function client(id) { const m = state.mods.find(x => x.id === id); 
 async function startModules() { for (const m of state.mods) if (m.background && !started.has(m.id)) { started.add(m.id); try { (await client(m.id)).start?.({ ping }); } catch (e) { started.delete(m.id); console.error(m.id, e); } } }
 export function setBadge(id, n) { state.badges[id] = n; drawNav(); }
 export const onModule = (id, fn) => { const f = m => m.id === id && fn(m.d); modSubs.add(f); return () => modSubs.delete(f); };
-let ac; function ping(tag, title, body) {
+// Something other people did, told in the corner of the page. It goes through here so that nobody who asked not to be disturbed is, and so that a page
+// such as the desktop can tell it in its own way: `porter.knock` returns true when it has, and `porter.ping` false for no sound or notice, or what the notice may say.
+export const moodText = w => !w.away ? '' : `${{ busy: 'Busy', dnd: 'Do not disturb' }[w.mood] || 'Away'}${/^(away|busy|do not disturb)$/.test(w.away) ? '' : ': ' + w.away}`; // “Away: walking the dog”
+export const porter = { knock: null, ping: null }, quiet = () => state.mood?.state === 'dnd';
+export function knock(text, kind = '', action, from = '') { if (!porter.knock?.({ text, kind, action, from }) && !quiet()) toast(text, kind, action); }
+let ac; function ping(tag, title, body, from = '') {
+  if (quiet()) return; const p = porter.ping?.({ tag, title, body, from }); if (p === false) return; if (p) body = p.body;
   if (state.me?.settings.sounds) try { ac ||= new AudioContext(); const t = ac.currentTime; for (const [i, f] of [[0, 440], [0, 480]]) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.06, t + i); g.gain.setValueAtTime(0, t + 0.35); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.36); } } catch { /* no sound */ }
   if (document.hidden && window.Notification?.permission === 'granted') try { new Notification(title, { body, tag, icon: '/icon.svg' }); } catch { /* not allowed */ }
 }
@@ -106,7 +113,7 @@ function shell() {
     h('nav', { class: 'dir', 'aria-label': 'Main menu' }), state.me?.guest ? h('div', { class: 'pane' }, h('p', { class: 'guestbar' }, h('span', {}, `You are logged in as ${state.me.name}. `), h('a', { href: '#/account' }, 'Open an account'), ' to post, chat and vote.'), h('main', { id: 'main', tabindex: -1 })) : h('main', { id: 'main', tabindex: -1 }), h('p', { class: 'dropped', role: 'status' }, 'The connection was lost. Reconnecting…')));
 }
 // One person in two windows counts once.
-function drawBoard() { const k = $('.online'); if (k) k.textContent = `${plural(new Set(state.who.map(w => w.name)).size || 1, 'person', 'people')} online`; }
+function drawBoard() { const k = $('.online'); if (k) k.textContent = `${plural(new Set(state.who.map(w => w.name)).size || 1, 'person', 'people')} online`; const s = state.mood?.state; if (k && s) k.append(h('button', { class: 'link', title: 'Press to be available again', onclick: () => call('chat.mood', {}).catch(e => toast(e.message, 'bad')) }, { away: 'You are away', busy: 'You are busy', dnd: 'Do not disturb' }[s])); }
 export async function reportCaller(name, mail) {
   const i = h('textarea', { rows: 4, maxlength: 500, required: true, autofocus: true }), v = await dialog(`Report ${name}`, h('div', {}, h('p', {}, mail ? 'The operators will see this message and what you write here.' : 'The operators will see what you write here, and what this member said in chat in the last hour.'), h('label', { class: 'field' }, h('span', {}, 'What is wrong?'), i)), [['Send report', 'yes'], ['Cancel', '']]);
   if (v === 'yes') try { await call('account.report', { name, reason: i.value, mail }); toast('Thank you. The operators have been told.'); } catch (e) { toast(e.message, 'bad'); }
@@ -119,7 +126,7 @@ export async function keep(d, to = '#/') { await api('keep', d); location.hash =
 export function callerMenu(w) {
   if (guest() && w.name !== state.me.name) { location.hash = '#/account'; return; }
   if (w.name === state.me.name) { location.hash = '#/account'; return; }
-  const b = h('div', {}, h('p', {}, `${w.where}. Online since ${clock(w.since)}${w.away ? `. Away: ${w.away}` : ''}.`), h('label', { class: 'field' }, h('span', {}, 'Send them a quick message'), h('input', { name: 'msg', maxlength: 300, placeholder: 'Come and chat.' })));
+  const b = h('div', {}, h('p', {}, `${w.where}. Online since ${clock(w.since)}${w.away ? `. ${moodText(w)}` : ''}.`), h('label', { class: 'field' }, h('span', {}, 'Send them a quick message'), h('input', { name: 'msg', maxlength: 300, placeholder: 'Come and chat.' })));
   const can = [has('chat') && ['Send message', 'page'], has('mail') && ['Write mail', 'mail'], has('registry') && ['See registry entry', 'reg'], ['Report', 'report', '']].filter(Boolean); if (!has('chat')) b.querySelector('label').remove(); dialog(w.name, b, can).then(async v => { if (v === 'report') reportCaller(w.name); if (v === 'reg') location.hash = '#/registry/' + encodeURIComponent(w.name); if (v === 'mail') location.hash = '#/mail/new/' + encodeURIComponent(w.name); if (v === 'page') try { await call('chat.page', { to: w.name, text: b.querySelector('input').value }); toast(`Message sent to ${w.name}.`); } catch (e) { toast(e.message, 'bad'); } });
 }
 const mainView = id => state.mods.find(m => m.id === id)?.views[0];

@@ -1,7 +1,7 @@
 // Chat. A line sits in one channel at a time, as members expect.
 // Public channels come from the database; members can also open their own, which vanish when empty.
 import { all, get, run } from '../../lib/db.js';
-import { Fail, bus, count, int, limit, lines, linesOf, need, now, str, tell, userById, userByName, hasKey, mentioned } from '../../lib/core.js';
+import { Fail, MOODS, bus, count, doing, int, limit, lines, linesOf, need, now, setMood, str, tell, userById, userByName, hasKey, mentioned } from '../../lib/core.js';
 import { assistant, setting } from '../../lib/modules.js';
 const cfg = k => setting('chat', k);
 
@@ -21,7 +21,7 @@ const emit = (r, kind, from, text, extra = {}, log = true) => {
   if (log) { const x = run('INSERT INTO chatlog(ch,kind,uid,who,text,at) VALUES(?,?,?,?,?,?)', r.name, kind, extra.uid || 0, from || '', text, d.at); d.id = Number(x.lastInsertRowid); }
   for (const l of r.members) l.event('chat', d);
 };
-const roster = r => { const m = new Map(); for (const l of r.members) m.set(l.user.id, { name: l.user.name, away: l.away, op: isMod(l, r), ai: l.user.id === assistant() || undefined }); return [...m.values()].sort((a, b) => a.name.localeCompare(b.name)); };
+const roster = r => { const m = new Map(); for (const l of r.members) m.set(l.user.id, { name: l.user.name, away: l.away, mood: l.mood, op: isMod(l, r), ai: l.user.id === assistant() || undefined }); return [...m.values()].sort((a, b) => a.name.localeCompare(b.name)); };
 const isMod = (l, r) => l.can('OPERATOR') || (r.owner && r.owner === l.user.id) || (r.mod_lock && l.can(r.mod_lock));
 const pushRoster = r => { const d = { ch: r.name, topic: r.topic, members: roster(r) }; for (const l of r.members) l.event('roster', d); };
 const maySee = (l, r) => l.can('OPERATOR') || (r.pub ? l.can(r.lock) : !r.closed || r.owner === l.user.id || r.invited.has(l.user.id));
@@ -76,14 +76,17 @@ export function whisper(l, to, msg) {
   need(!ignores(u, l.user.name) || l.can('OPERATOR'), `${u.name} is not taking messages from you.`);
   const d = { kind: 'whisper', from: l.user.name, to: u.name, text: msg, at: now(), ch: '' };
   tell(u.id, 'chat', d); if (u.id !== l.user.id) tell(l.user.id, 'chat', d);
-  const a = linesOf(u.id).find(x => x.away); if (a) sys(l, `${u.name} is away: ${a.away}`);
+  const a = linesOf(u.id).find(x => x.away); if (a) sys(l, a.mood === 'dnd' ? `${u.name} does not want to be disturbed, and will see it later.` : `${u.name} is ${MOODS[a.mood] || 'away'}${a.away !== (MOODS[a.mood] || 'away') ? ': ' + a.away : ''}.`);
 }
+// Available, away, busy or do not disturb. Everybody sees it, wherever they are.
+function mood(l, state, words) { setMood(l.user.id, state, words); for (const x of linesOf(l.user.id)) if (x.channel) pushRoster(x.channel); }
+function setOwn(l, { state, text }) { need(l.user.status !== 'guest', 'Open an account to do that.', 403); limit('mood:' + l.user.id, 20, 60000); need(!state || Object.hasOwn(MOODS, state), 'Choose away, busy or do not disturb.'); mood(l, state || '', text); return { state: l.mood, text: l.away }; }
 // The same, from a page that knows who is meant. Nothing has to be guessed from the words.
 function whisperTo(l, { to, text }) { limit('chat:' + l.user.id, 12, 12000, 'Slow down a little.'); l.at(); need(str(to, 40), 'Say who it is for.'); return whisper(l, str(to, 40), text); }
 export function page(l, { to, text }) {
   limit('page:' + l.user.id, cfg('pages'), 60000, 'That is a lot of messages. Wait a minute.');
   const u = target(l, to); need(!u.settings.nopage || l.can('OPERATOR'), `${u.name} has quick messages turned off. Send mail instead.`); need(!ignores(u, l.user.name) || l.can('OPERATOR'), `${u.name} is not taking messages from you.`);
-  tell(u.id, 'page', { from: l.user.name, text: str(text, 300) || 'Come and chat.', where: l.where, at: now() }); return { to: u.name };
+  tell(u.id, 'page', { from: l.user.name, text: str(text, 300) || 'Come and chat.', where: doing(l, u), at: now() }); return { to: u.name };
 }
 
 export function say(l, { text }) {
@@ -96,9 +99,9 @@ export function say(l, { text }) {
     case 'w': case 'msg': case 'whisper': return whisper(l, ...splitName(rest));
     case 'j': case 'join': { const d = join(l, { name: rest }); l.event('joined', d); return; }
     case 'list': return sys(l, 'Channels: ' + list(l).map(c => `${c.name} (${c.n})`).join(', '));
-    case 'who': case 'names': need(r, 'Join a channel first.'); return sys(l, 'Here: ' + roster(r).map(m => m.name + (m.ai ? ' (AI)' : '') + (m.away ? ' (away)' : '')).join(', '));
-    case 'away': l.away = str(rest, 80) || 'away'; if (r) pushRoster(r); return sys(l, 'You are marked away. /back when you return.');
-    case 'back': l.away = ''; if (r) pushRoster(r); return sys(l, 'Welcome back.');
+    case 'who': case 'names': need(r, 'Join a channel first.'); return sys(l, 'Here: ' + roster(r).map(m => m.name + (m.ai ? ' (AI)' : '') + (m.away ? ` (${MOODS[m.mood] || 'away'})` : '')).join(', '));
+    case 'away': case 'busy': mood(l, cmd.toLowerCase(), rest); return sys(l, `You are marked ${cmd.toLowerCase()}. /back when you return.`);
+    case 'back': mood(l, '', ''); return sys(l, 'Welcome back.');
     case 'page': { const [n, m] = splitName(rest); page(l, { to: n, text: m }); return sys(l, `Message sent to ${n}.`); }
     case 'topic': own(); r.topic = str(rest, 120); if (r.pub) run('UPDATE channels SET topic=? WHERE id=?', r.topic, r.id); emit(r, 'sys', '', `${l.user.name} set the topic: ${r.topic || '(none)'}`); return pushRoster(r);
     case 'close': own(); need(!r.pub, 'A public channel cannot be closed.'); r.closed = true; return emit(r, 'sys', '', 'This channel is now invitation only.', {}, false);
@@ -107,7 +110,7 @@ export function say(l, { text }) {
     case 'kick': { own(); const u = target(l, rest, r); need(!hasKey(u, 'OPERATOR'), 'You cannot remove an operator.'); r.invited.delete(u.id); for (const x of [...r.members]) if (x.user.id === u.id) { leave(x, true); x.event('kicked', { ch: r.name, by: l.user.name }); x.at('Main menu'); } return emit(r, 'sys', '', `${u.name} was removed by ${l.user.name}.`); }
     case 'mute': case 'unmute': { own(); const u = target(l, rest, r); r.muted[cmd.toLowerCase() === 'mute' ? 'add' : 'delete'](u.id); return emit(r, 'sys', '', `${u.name} was ${cmd.toLowerCase()}d by ${l.user.name}.`); }
     case 'actions': return sys(l, 'Actions: ' + Object.keys(actions()).map(a => '/' + a).join(' '));
-    case '?': case 'help': return sys(l, '/w name text whispers. /name text also whispers. If the words could be part of a longer name, put a colon after the name: /w Mary: text. /me does an action. /join opens or joins a channel. Also: /list /who /page /away /back /actions. Moderators: /topic /kick /mute /invite /close /open');
+    case '?': case 'help': return sys(l, '/w name text whispers. /name text also whispers. If the words could be part of a longer name, put a colon after the name: /w Mary: text. /me does an action. /join opens or joins a channel. Also: /list /who /page /away /busy /back /actions. Moderators: /topic /kick /mute /invite /close /open');
   }
   const act = actions()[cmd.toLowerCase()];
   if (act) { if (!rest) return speak(l, 'act', act[1] + '.'); const u = target(l, rest); return speak(l, 'act', `${act[0]} ${u.name}.`); }
@@ -130,7 +133,7 @@ export function removeLine(l, { id }) {
   const m = get('SELECT * FROM chatlog WHERE id=?', int(id)); need(m, 'That message has already gone.'); const r = rooms.get(key(m.ch)); need(r && isMod(l, r), 'Only moderators can remove a message.', 403);
   run('DELETE FROM chatlog WHERE id=?', m.id); for (const x of r.members) x.event('chat-del', { id: m.id });
 }
-export const rpc = { 'list': list, 'join': join, 'leave': l => { leave(l); l.at('Main menu'); }, 'say': say, 'whisper': whisperTo, 'remove': removeLine, 'page': page, 'actions': () => Object.keys(actions()) };
+export const rpc = { 'list': list, 'join': join, 'leave': l => { leave(l); l.at('Main menu'); }, 'say': say, 'whisper': whisperTo, 'mood': setOwn, 'remove': removeLine, 'page': page, 'actions': () => Object.keys(actions()) };
 // Whispers wait for nobody, so they are never logged. Everything else is kept to the length the sysop chose.
 // Where people only see what is said while they are there, it goes an hour after it was said, once nobody who was there for it is left. The hour lets a report quote it.
 export function trim() {

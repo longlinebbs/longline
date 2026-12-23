@@ -1,12 +1,12 @@
 // The member's own account: settings, password, two-step sign-in, other devices.
 import { all, run } from '../../lib/db.js';
-import { bus, FORMER, audit, authenticate, cfg as board, checkNewPass, classOf, endOtherSessions, exempt, Fail, hashPass, int, limit, me, need, newTotp, now, refreshUser, saveUser, sha, str, text, totpOk, broadcast, linesOf, hasKey, isGuest, removeUser, userByName } from '../../lib/core.js';
+import { bus, FORMER, audit, authenticate, cfg as board, checkNewPass, classOf, endOtherSessions, exempt, Fail, hashPass, int, limit, me, need, newTotp, now, refreshUser, saveUser, sha, str, text, totpOk, broadcast, linesOf, hasKey, isGuest, removeUser, userByName, whoChanged } from '../../lib/core.js';
 import { allowed, setting } from '../../lib/modules.js';
 import * as mail from '../mail/service.js';
 const cfg = k => setting('account', k);
 
-const SETTINGS = { theme: v => ['auto', 'light', 'dark'].includes(v) ? v : 'auto', signature: v => text(v, cfg('signature')), unlisted: Boolean, hidden: Boolean, nopage: Boolean, sounds: Boolean, speed: v => int(v), ignore: v => [].concat(v || []).map(x => str(x, 24)).filter(Boolean).slice(0, 100) };
-export function saveSettings(l, a) { const u = l.user; for (const k of Object.keys(SETTINGS)) if (k in a) { if (k === 'hidden' && a[k]) need(l.can('HIDE'), 'You need the HIDE key to hide from the list of people online.', 403); u.settings[k] = SETTINGS[k](a[k]); } saveUser(u, ['settings']); return me(u); }
+const SETTINGS = { theme: v => ['auto', 'light', 'dark'].includes(v) ? v : 'auto', signature: v => text(v, cfg('signature')), unlisted: Boolean, hidden: Boolean, nodoing: Boolean, nopage: Boolean, sounds: Boolean, speed: v => int(v), ignore: v => [].concat(v || []).map(x => str(x, 24)).filter(Boolean).slice(0, 100) };
+export function saveSettings(l, a) { const u = l.user; for (const k of Object.keys(SETTINGS)) if (k in a) { if (k === 'hidden' && a[k]) need(l.can('HIDE'), 'You need the HIDE key to hide from the list of people online.', 403); u.settings[k] = SETTINGS[k](a[k]); } saveUser(u, ['settings']); if ('hidden' in a || 'nodoing' in a) whoChanged(); return me(u); }
 const label = () => board('board_name').slice(0, 40).replace(/:/g, ' ');
 const confirm = async (l, pass) => { try { await authenticate(l.user.name, pass, null, l.ip); } catch (e) { if (e.code !== 428) throw e.code === 401 ? new Fail('That is not your current password.', 401) : e; } };
 export async function changePass(l, { old, pass }) { checkNewPass(pass); await confirm(l, old); run('UPDATE users SET pass=? WHERE id=?', await hashPass(pass), l.user.id); endOtherSessions(l.user.id, l); refreshUser(l.user.id); audit(l.user.name, 'Password changed'); bus.emit('pass-changed', l.user.id); }

@@ -1,9 +1,13 @@
 // Longline Desktop: the board as an online service of the 1990s, in windows you can move about.
 // This file keeps each member's friends and choices, and the sysop's keywords. Everything you see is in web/.
+import { MOODS, linesOf } from '../../lib/core.js';
 let api;
+const moodOf = u => MOODS[linesOf(u.id).find(l => l.mood)?.mood] || '';
 const MOST = 150; // friends one member may keep
 const key = l => 'friends:' + l.user.id;
 const listOf = l => api.store.get(key(l), []);
+// What the member decided about each friend: the group they are in, and whether to be told when they come.
+const about = l => listOf(l).map(f => ({ name: f.name, group: f.group || '', watch: !!f.watch })).sort((a, b) => a.name.localeCompare(b.name));
 const names = l => listOf(l).map(f => f.name).sort((a, b) => a.localeCompare(b));
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 
@@ -27,7 +31,8 @@ const flag = (v, d) => typeof v === 'boolean' ? v : d;
 function address(v) { const to = api.str(v, 300); api.need(to && !/\s/.test(to), 'A shortcut needs somewhere to go.'); return /^https?:\/\//i.test(to) ? to : '#/' + to.replace(/^#?\/?/, ''); }
 const label = v => { const n = api.str(v, 40); api.need(n, 'Give it a name.'); return n; };
 const PARTS = {
-  look: v => ({ theme: one(THEMES, v.theme, 'classic'), wall: one(WALLS, v.wall, 'lines'), text: one(TEXT, v.text, 1), icons: one(SIZES, v.icons, 'medium'), still: flag(v.still, false), volume: Math.min(1, Math.max(0, Number.isFinite(v.volume) ? v.volume : .8)), quiet: SOUNDS.filter(s => Array.isArray(v.quiet) && v.quiet.includes(s)), welcome: flag(v.welcome, true), friends: flag(v.friends, true) }),
+  look: v => ({ theme: one(THEMES, v.theme, 'classic'), wall: one(WALLS, v.wall, 'lines'), text: one(TEXT, v.text, 1), icons: one(SIZES, v.icons, 'medium'), still: flag(v.still, false), volume: Math.min(1, Math.max(0, Number.isFinite(v.volume) ? v.volume : .8)), quiet: SOUNDS.filter(s => Array.isArray(v.quiet) && v.quiet.includes(s)), welcome: flag(v.welcome, true), friends: flag(v.friends, true), popup: flag(v.popup, true), times: flag(v.times, false), hide: flag(v.hide, false) }),
+  muted: v => { api.need(Array.isArray(v), 'Not a list of names.'); api.need(v.length <= 200, 'You can mute 200 people.'); return [...new Map(v.map(n => [label(n).toLowerCase(), label(n)])).values()]; },
   icons: v => { api.need(Array.isArray(v), 'Not a list of shortcuts.'); let n = 0; const item = (x, deep) => { api.need(x && typeof x === 'object', 'Not a shortcut.'); api.need(++n <= MANY, `The desktop holds ${MANY} shortcuts. Remove one first.`); if (!deep && Array.isArray(x.in)) return { name: label(x.name), in: x.in.map(y => item(y, true)) }; return { name: label(x.name), to: address(x.to), ...(x.bar === true ? { bar: true } : {}) }; }; return v.map(x => item(x, false)); },
   words: v => { api.need(Array.isArray(v), 'Not a list of keywords.'); api.need(v.length <= WORDS, `You can keep ${WORDS} keywords. Remove one first.`); const seen = new Set(); return v.map(x => { api.need(Array.isArray(x), 'Not a keyword.'); const w = label(x[0]).toLowerCase(); api.need(!seen.has(w), `You have the keyword ${w} already.`); seen.add(w); return [w, address(x[1])]; }); },
 };
@@ -37,13 +42,21 @@ function save(l, { part, value }) {
   const v = value === null ? null : PARTS[part](part === 'look' ? Object(value) : value); api.store.set('mine:' + l.user.id, { ...mineOf(l), v: 1, [part]: v }); return v;
 }
 
+function friend(l, a) {
+  members(l); const n = api.str(a.name, 40), all = listOf(l), f = all.find(x => same(x.name, n)); api.need(f, `${n} is not in your list.`);
+  if ('group' in a) { const g = api.str(a.group, 24), had = all.find(x => x.group && same(x.group, g)); api.need(!g || had || new Set(all.map(x => x.group).filter(Boolean)).size < 20, 'You can have 20 groups.'); if (g) f.group = had?.group || g; else delete f.group; }
+  if ('watch' in a) { if (a.watch === true) f.watch = true; else delete f.watch; } api.store.set(key(l), all); return about(l);
+}
+// Gives a group another name. With no name, the people in it go back to the main list.
+function regroup(l, { from, to }) { members(l); const was = api.str(from, 24), g = api.str(to, 24), all = listOf(l); api.need(was, 'Which group?'); for (const f of all) if (f.group && same(f.group, was)) { if (g) f.group = g; else delete f.group; } api.store.set(key(l), all); return about(l); }
+
 // Telnet and SSH members have no windows, but the list of friends is theirs too.
 async function terminal(line, term, ui) {
   if (line.user.status === 'guest') { term.say('|07The desktop is for a web browser. Open the board in one to see it.'); return term.pause(); }
   for (;;) {
     term.say(); term.rule('Friends'); const all = names(line);
     if (!all.length) term.say('|07Nobody yet. Add the people you look for when you call.');
-    await term.page(all.map(n => { const u = api.userByName(n), here = u && api.isOnline(u.id) && !u.settings?.hidden; return `${here ? '|10*' : '|08 '} ${here ? '|15' : '|07'}${ui.pad(ui.safe(n), 26)}${here ? '|10online' : '|08offline'}`; }));
+    await term.page(all.map(n => { const u = api.userByName(n), here = u && api.isOnline(u.id) && !u.settings?.hidden; return `${here ? '|10*' : '|08 '} ${here ? '|15' : '|07'}${ui.pad(ui.safe(n), 26)}${here ? moodOf(u) ? '|14' + moodOf(u) : '|10online' : '|08offline'}`; }));
     term.say('|08The windows themselves need a web browser.');
     const k = await term.pick('|03[|14A|03]dd  [|14R|03]emove  e[|14X|03]it: ', ['A', 'R', 'X']); if (k === 'X') return;
     const n = await term.line(k === 'A' ? '|03Add whom: ' : '|03Remove whom: ', { max: 40 }); if (!n.trim()) continue;
@@ -52,7 +65,7 @@ async function terminal(line, term, ui) {
 }
 
 export default {
-  api: 3, name: 'Desktop', version: '1.4', kind: 'service', sort: 0.5, guest: ['open'],
+  api: 3, name: 'Desktop', version: '1.5', kind: 'service', sort: 0.5, guest: ['open'],
   descr: 'The board in windows, like an online service of the 1990s, with friends, instant messages and keywords.',
   web: 'client.js', style: 'desktop.css', views: ['desktop'], background: true, terminal,
   config: {
@@ -67,7 +80,7 @@ export default {
   },
   home: () => api.cfg('front') ? {} : null,
   rpc: {
-    open: l => { l.at('Desktop'); return { friends: l.user.status === 'guest' ? [] : names(l), keywords: keywords(), dial: api.cfg('dial'), mine: mineOf(l) }; },
-    add: (l, { name }) => add(l, name), remove: (l, { name }) => remove(l, name), save,
+    open: l => { l.at('Desktop'); return { friends: l.user.status === 'guest' ? [] : names(l), about: l.user.status === 'guest' ? [] : about(l), keywords: keywords(), dial: api.cfg('dial'), mine: mineOf(l) }; },
+    add: (l, { name }) => add(l, name), remove: (l, { name }) => remove(l, name), friend, regroup, save,
   },
 };

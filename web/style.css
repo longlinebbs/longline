@@ -23,7 +23,7 @@ input:not([type=checkbox], [type=radio]), select, textarea { width: 100%; min-he
 /* ---- the header: who is on ---- */
 .shell { display: grid; height: 100dvh; grid: auto minmax(0, 1fr) / 16.5rem minmax(0, 1fr); } .set { grid-column: 1 / -1; display: flex; align-items: center; gap: 1.25rem; padding: .75rem 1.25rem; background: var(--set); color: var(--set-ink); border-bottom: 4px solid var(--key); }
 .brand { flex: none; max-width: 14rem; color: inherit; text-decoration: none; font-size: 1.375rem; line-height: 1.1; font-weight: 800; font-stretch: 125%; letter-spacing: -.02em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-.online { flex: 1; min-width: 0; font-weight: 600; }
+.online { flex: 1; min-width: 0; font-weight: 600; } .online .link { display: block; color: inherit; font-size: .875rem; }
 .hold { flex: none; height: 3rem; padding: 0 .875rem; border: 0; border-radius: 5px; background: #b81d33; box-shadow: inset 0 -3px 0 #84101f; color: #fff; font-weight: 700; font-stretch: 85%; cursor: pointer; } .hold:hover { background: #cc2a41; } .set :focus-visible { outline-color: #fff; }
 .dropped { display: none; position: fixed; inset: auto 0 0 0; z-index: 5; padding: .75rem 1.25rem; background: var(--red); color: var(--red-ink); font-weight: 600; } .down .dropped { display: block; }
 

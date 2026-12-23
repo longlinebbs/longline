@@ -189,7 +189,9 @@ Another assistant than Claude can connect if you add where it comes from under *
 
 **Desktop**, in the main menu, shows the whole board in windows, like an online service of the 1990s. It is the same board with the same people on it: a message sent from a window reaches somebody on Telnet, and the answer comes back to the window. It needs a browser and a wide screen. On a phone it suggests the ordinary pages. Over Telnet and SSH the same menu item opens the member's list of friends.
 
-- **Friends** shows who is on, with a sound when one comes or goes. Nobody is told that they are on somebody's list.
+- **Friends** shows who is on, with a sound when one comes or goes. Nobody is told that they are on somebody's list. The button beside its title keeps it at a side of the screen. Right-click a name, or press the small arrow beside it, to put a friend in a group, be told when they sign on, or mute them.
+- **Available, Away, Busy, Do not disturb** are at the top of Friends. Everybody sees which, wherever they are. While Do not disturb is on, nothing sounds or opens for that member in a browser, and messages are counted for later. In a terminal and in Chat the commands are `/away`, `/busy` and `/back`, with a reason after them if you like. Somebody at a terminal has nowhere to keep a message for later, so theirs still show.
+- **Message**, on the toolbar, lists the conversations of this visit, with how many messages are unread. They are not stored anywhere, and go when the page is closed. **Notices**, at the bottom right, does the same for replies, mail and mentions.
 - **Instant messages** are the same as whispers in Chat, so they follow the settings of Chat.
 - **Letters** that are not finished are kept in the member's own browser, without their files, and open again the next time. Signing off asks first, for people who share a computer.
 - **Fullscreen** is at the top right. Esc comes back.
@@ -198,7 +200,9 @@ Another assistant than Claude can connect if you add where it comes from under *
 - **The keyword box** suggests places as you type. The arrow keys and Enter choose one, and Esc puts the list away. `write Raven`, `message Raven`, `info Raven`, `forum General` and `search modem` work too. `write` opens a letter and `message` a window; neither sends anything.
 - **Show desktop**, at the bottom left, puts every window away, and brings them back.
 
-Themes, shortcuts and members' own keywords are kept with the account, are in every backup, and go when the account does. What a guest changes lasts until they leave. A shortcut to something you have turned off says so and offers to remove itself.
+Members can hide what they are doing, under Your account or in the Control Panel under Messages. Operators still see it. To hide it for everybody, turn off **Show what members are doing** under Modules, Who is online.
+
+Themes, shortcuts, groups of friends, muted names and members' own keywords are kept with the account, are in every backup, and go when the account does. What a guest changes lasts until they leave. A shortcut to something you have turned off says so and offers to remove itself.
 
 Under Modules, Desktop, you can turn off the dial-up screen for everybody, take the notice off the main menu page, and add **keywords**, one a line: `rules=page/rules` opens a page of this board, and `club=https://example.org` another website. Every menu item is a keyword already. If you do not want the desktop at all, turn the module off.
 

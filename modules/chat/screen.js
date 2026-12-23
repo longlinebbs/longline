@@ -10,7 +10,7 @@ export const hear = {
   kicked: d => `|12*** ${safe(d.by)} removed you from ${safe(d.ch)}.`,
 };
 // /w and the rest work at any menu, not only in a channel.
-export const slash = (l, s) => { if (!/^\/(w|whisper|page|away|back)\b/i.test(s)) return false; const was = l.inChat; l.inChat = true; try { chat.say(l, { text: s }); } finally { l.inChat = was; } return true; };
+export const slash = (l, s) => { if (!/^\/(w|whisper|page|away|busy|back)\b/i.test(s)) return false; const was = l.inChat; l.inChat = true; try { chat.say(l, { text: s }); } finally { l.inChat = was; } return true; };
 export async function screen(l, t) {
   l.inChat = true; t.say(); t.rule('Chat'); t.say('|07Just type to talk. |14/help|07 lists commands, |14/list|07 shows channels, |14X|07 leaves.');
   const enter = d => { t.say(`|11You are in ${safe(d.ch)}.${d.topic ? '|07 ' + safe(d.topic) : ''}`); for (const h of d.history.slice(-12)) t.say(chatLine(h, l.user.name)); t.say(`|08Here: ${d.members.map(m => safe(m.name) + (m.ai ? ' (AI)' : '')).join(', ')}`); };

@@ -1,6 +1,6 @@
 // The video library: browse, watch, add.
 import { h, toast, dialog, confirmBox, promptBox, ago, stamp, size, plural, person, inline, field, upload } from '/ui.js';
-import { call, guest, joinHint, on, state } from '/app.js';
+import { call, guest, joinHint, on, state, knock } from '/app.js';
 import { banner, channels, face, followButton, listGrid, newList, playlist, playlists, queue, saveTo, subtitles, tabs } from './extras.js';
 
 const go = x => { location.hash = x; }, head = (title, ...b) => h('header', { class: 'head' }, h('h1', {}, title), b.filter(Boolean).length ? h('div', { class: 'row' }, b) : null), act = async (fn, done) => { try { const r = await fn(); if (typeof done === 'string') toast(done); else done?.(r); return r ?? true; } catch (e) { toast(e.message, 'bad'); } };
@@ -11,7 +11,7 @@ export const videoCard = v => h('li', {}, h('a', { href: `#/video/${v.id}` }, st
 const nextCard = v => h('li', {}, h('a', { href: `#/video/${v.id}` }, still(v), h('span', {}, h('b', {}, v.title), h('small', {}, v.who), h('small', {}, `${plural(v.views, 'view')}, ${ago(v.at)}`))));
 export const videoGrid = rows => h('ul', { class: 'v-grid' }, rows.map(videoCard));
 
-export function start({ ping }) { on('video-new', d => { toast(`${d.who} added the video “${d.title}”`, '', ['Watch', () => go(`#/video/${d.id}`)]); ping('video' + d.id, `${d.who} added a video`, d.title); }); }
+export function start({ ping }) { on('video-new', d => { knock(`${d.who} added the video “${d.title}”`, '', ['Watch', () => go(`#/video/${d.id}`)]); ping('video' + d.id, `${d.who} added a video`, d.title); }); }
 export async function videos(c) {
   const [kind, what = ''] = c.args; if (kind === 'new') return addVideo(c); if (kind === 'channels') return channels(c); if (kind === 'playlists') return playlists(c); if (kind === 'playlist') return playlist(c, +what); const f = kind === 'by' ? { who: what } : kind === 'tag' ? { tag: what } : kind === 'find' ? { q: what } : kind === 'following' && !guest() ? { following: true } : {}; let sort = 'new', page = 0, d = await call('videos.list', { ...f, sort }); const ch = kind === 'by' ? await call('videos.channel', { who: what }) : null; if (c.gone) return;
   const grid = h('div'), more = h('button', { class: 'btn', onclick: async () => { page++; d = await call('videos.list', { ...f, sort, page }); grid.firstChild.append(...d.rows.map(videoCard)); more.hidden = !d.more; } }, 'More videos'), mine = !!ch?.mine;

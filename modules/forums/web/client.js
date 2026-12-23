@@ -1,11 +1,11 @@
 // Forums in the browser.
 import { h, $, toast, confirmBox, promptBox, ago, stamp, plural, person, prose, composer, attachments, field, go, act, head, empty, crumb } from '/ui.js';
-import { call, guest, joinHint, nudge, on, route, setBadge, state } from '/app.js';
+import { call, guest, joinHint, nudge, on, route, setBadge, state, knock } from '/app.js';
 
 let fresh = 0;
 export function start({ ping }) {
   fresh = state.badges.forums || 0; on('post', () => setBadge('forums', ++fresh));
-  on('reply', d => { if (route()[0] !== 'thread' || route()[1] !== String(d.thread)) toast(`${d.who} replied in “${d.subject}”`, '', ['Read', () => go(`#/thread/${d.thread}`)]); ping('thread' + d.thread, `${d.who} replied`, d.subject); });
+  on('reply', d => { if (route()[0] !== 'thread' || route()[1] !== String(d.thread)) knock(`${d.who} replied in “${d.subject}”`, '', ['Read', () => go(`#/thread/${d.thread}`)]); ping('thread' + d.thread, `${d.who} replied`, d.subject); });
 }
 export const panel = ts => h('section', {}, h('h2', {}, guest() ? 'In the forums' : 'New since you last read'), ts.length ? h('ul', { class: 'rows' }, ts.map(t => h('li', {}, h('a', { class: 'grow', href: `#/thread/${t.id}` }, t.subject, h('small', {}, `${t.name}, last from ${t.last_who} ${ago(t.last_at)}`)), h('span', { class: 'cnt' }, t.fresh)))) : h('p', { class: 'quiet' }, 'You have read every post.'));
 export const results = rows => ['Posts', h('ul', { class: 'rows' }, rows.map(p => h('li', {}, h('a', { class: 'grow', href: `#/thread/${p.thread}` }, h('b', {}, p.subject), h('small', {}, p.snip)), h('span', { class: 'quiet wide' }, `${p.name}, ${p.who}, ${ago(p.at)}`))))];
