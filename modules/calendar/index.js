@@ -5,11 +5,11 @@ let api; const day = 864e5;
 const when = (at, o = {}) => new Date(at).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', ...o }), zone = at => new Date(at).toLocaleTimeString('en-US', { timeZoneName: 'short' }).split(' ').pop();
 const say = d => ({ remind: d.at < Date.now() - 120000 ? `${d.title} started at ${when(d.at)} ${zone(d.at)}` : d.at <= Date.now() + 60000 ? `${d.title} is starting` : `Reminder: ${d.title}, at ${when(d.at)} ${zone(d.at)}`, moved: `${d.title} has moved to ${when(d.at)} ${zone(d.at)}`, off: `${d.title}, on ${when(d.at)} ${zone(d.at)}, has been called off`, on: `${d.title}, on ${when(d.at)} ${zone(d.at)}, is on after all` })[d.what];
 export default {
-  name: 'Calendar', version: '1.0', kind: 'service', sort: 3.5, guest: ['list', 'get'], descr: 'What is on and when, with reminders, and appointments of your own.', web: 'client.js', style: 'calendar.css', views: ['calendar'], background: true, rpc: cal.rpc,
+  name: 'Calendar', version: '1.1', kind: 'service', sort: 3.5, guest: ['list', 'get'], descr: 'What is on and when, with reminders, and appointments of your own.', web: 'client.js', style: 'calendar.css', views: ['calendar'], background: true, rpc: cal.rpc,
   config: { lock: ['SYSOP', 'Key a member needs to put up events for everybody', { type: 'lock', hint: 'Anybody can keep appointments of their own.' }], home: [true, 'Show what is coming up on the main menu page'] },
   init(a) { api = a; cal.init(a); a.menuItem({ keys: 'CEYT', label: 'Calendar', descr: 'What is on, and when', main: true }); a.every(15000, () => cal.tick()); a.onRemoved(cal.forget); },
   hourly: cal.tidy, waiting: { event: cal.waiting }, home: (l, n) => api.cfg('home') ? cal.soon(l, Math.min(n, 8)) : null,
-  news: (u, since) => { const t = Date.now(); return { title: 'On the calendar', items: cal.board(u, t, t + 7 * day).slice(0, 8).map(e => [`${e.title}, ${when(e.at)} ${zone(e.at)}`, 'calendar/' + e.id]) }; },
+  news: (u, since) => { const t = Date.now(); return { title: 'On the calendar', items: cal.board(u, t, t + 7 * day).slice(0, 8).map(e => [`${e.title}, ${when(e.at)} ${zone(e.at)}`, `calendar/${e.id}/${e.at}`]) }; },
   greet: l => { const t = Date.now(), r = (cal.soon(l, 20) || []).filter(e => !e.off && e.at < t + day).slice(0, 3); return r.map(e => `|14${e.at <= t ? 'On now' : when(e.at, { weekday: undefined, month: undefined, day: undefined }) + ' ' + zone(e.at)}:|07 ${e.title.replace(/\|/g, '/')}`).join('\r\n') || null; },
   hear: { event: d => `|14*** ${say(d).replace(/\|/g, '/')}.` },
   async terminal(l, t, ui) {

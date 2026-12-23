@@ -1,7 +1,7 @@
 // The call: a screen that pretends to telephone the board. The board has answered long before; all of this is for show, and Skip ends it at once.
 import { h } from '/ui.js';
 import { callScene, icon } from './icons.js';
-import { calm, picture } from './look.js';
+import { calm } from './look.js';
 import { hush, play, timing } from './sounds.js';
 
 export const SPEEDS = { instant: 'None. Open at once', classic: 'Classic', 2400: '2400 baud', 14400: '14400 baud', 33600: '33600 baud', 56000: '56000 baud' };

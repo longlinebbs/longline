@@ -19,12 +19,13 @@ function times(e, from, to, most = 120) {
   const long = e.ends - e.at; if (!STEP[e.repeat]) return e.ends >= from && e.at < to ? [e.at] : []; const out = []; for (let n = Math.max(0, Math.floor((from - long - e.at) / (STEP[e.repeat] * DAY)) - 1); out.length < most; n++) { const at = nth(e, n); if (at >= to) break; if (at + long >= from) out.push(at); } return out;
 }
 // The next time it really happens, or 0.
-const next = (e, from = now()) => e.cancelled ? 0 : times(e, from, from + 400 * DAY, 60).find(at => !skipped(e).includes(at)) || 0;
+// Looked for from now, or from its beginning when that is further off, however far off that is.
+const next = (e, from = now()) => e.cancelled ? 0 : times(e, from, Math.max(from, e.at) + 400 * DAY, 400).find(at => !skipped(e).includes(at)) || 0;
 
 /* ---------- what somebody may see ---------- */
 const mayAdd = l => !isGuest(l.user) && hasKey(l.user, cfg('lock')), sees = (u, e) => e.uid ? e.uid === u.id : hasKey(u, e.lock), changes = (l, e) => e.uid ? e.uid === l.user.id : mayAdd(l);
 const find = (l, id) => { const e = get('SELECT * FROM events WHERE id=?', int(id)); need(e && sees(l.user, e), 'That is not on the calendar any more.', 404); return e; };
-const show = (l, e, at, r) => ({ id: e.id, at, ends: at + e.ends - e.at, title: e.title, note: e.note, to: e.dest, repeat: e.repeat, mine: !!e.uid, off: !!e.cancelled || skipped(e).includes(at), before: r ? r.before : null, edit: changes(l, e), ...(changes(l, e) ? { lock: e.lock, start: e.at, tz: e.tz } : {}) });
+const show = (l, e, at, r) => ({ id: e.id, at, ends: at + e.ends - e.at, title: e.title, note: e.note, to: e.dest, repeat: e.repeat, mine: !!e.uid, off: !!e.cancelled || skipped(e).includes(at), all_off: !!e.cancelled, before: r ? r.before : null, edit: changes(l, e), ...(changes(l, e) ? { lock: e.lock, start: e.at, tz: e.tz, skips: STEP[e.repeat] ? skipped(e).filter(x => x > now()).length : 0 } : {}) });
 function between(l, from, to) {
   const rs = new Map(all('SELECT * FROM event_reminders WHERE uid=?', l.user.id).map(r => [r.event, r])), out = [];
   for (const e of all(`SELECT * FROM events WHERE (uid=0 OR uid=?) AND at<? AND (repeat<>'' OR ends>=?)`, l.user.id, to, from)) if (sees(l.user, e)) for (const at of times(e, from, to)) out.push(show(l, e, at, rs.get(e.id)));
@@ -43,15 +44,16 @@ function hear(e, d) { for (const { uid } of all('SELECT uid FROM event_reminders
 function save(l, a) {
   need(!isGuest(l.user), 'Open an account to use the calendar.', 403); const old = a.id ? find(l, a.id) : null, mine = old ? !!old.uid : !!a.mine; need(old ? changes(l, old) : mine || mayAdd(l), 'Only the sysop puts up events for everybody.', 403); limit('event:' + l.user.id, 60, 600000);
   need(old || !mine || get('SELECT COUNT(*) n FROM events WHERE uid=?', l.user.id).n < 500, 'You can keep 500 appointments. Delete some first.');
-  const v = { title: str(a.title, 80), note: text(a.note, 1000), at: Math.floor(int(a.at) / MIN) * MIN, ends: Math.floor(int(a.ends) / MIN) * MIN, dest: place(a.to), repeat: Object.hasOwn(STEP, a.repeat || '') ? a.repeat : '', lock: mine ? '' : str(a.lock, 100).toUpperCase(), tz: zone(a.tz) }; need(v.title, 'Give it a title.'); need(v.at > 0 && v.at < now() + 1100 * DAY, 'Say when it starts, within three years.'); v.ends ||= v.at + 60 * MIN; need(v.ends > v.at, 'It has to end after it starts.'); need(v.ends - v.at <= 14 * DAY && (!v.repeat || v.ends - v.at <= STEP[v.repeat] * DAY), v.repeat ? 'It has to end before the next one starts.' : 'It can last two weeks at most.');
-  if (!old) { const id = Number(run('INSERT INTO events(uid,title,note,at,ends,dest,repeat,lock,tz,who,made) VALUES(?,?,?,?,?,?,?,?,?,?,?)', mine ? l.user.id : 0, v.title, v.note, v.at, v.ends, v.dest, v.repeat, v.lock, v.tz, l.user.name, now()).lastInsertRowid); if ([...BEFORE].includes(a.before)) remind(l, { id, before: a.before }); const e = get('SELECT * FROM events WHERE id=?', id); told(e); return { id }; }
+  const v = { title: str(a.title, 80), note: text(a.note, 1000), at: Math.floor(int(a.at) / MIN) * MIN, ends: Math.floor(int(a.ends) / MIN) * MIN, dest: place(a.to), repeat: Object.hasOwn(STEP, a.repeat || '') ? a.repeat : '', lock: mine ? '' : str(a.lock, 100).toUpperCase(), tz: old && a.rezone !== true ? old.tz : zone(a.tz) }; need(v.title, 'Give it a title.'); need(v.at > 0 && v.at < now() + 1100 * DAY, 'Say when it starts, within three years.'); v.ends ||= v.at + 60 * MIN; need(v.ends > v.at, 'It has to end after it starts.'); need(v.ends - v.at <= 14 * DAY && (!v.repeat || v.ends - v.at <= STEP[v.repeat] * DAY), v.repeat ? 'It has to end before the next one starts.' : 'It can last two weeks at most.');
+  // The event and its reminder are kept together, or neither is. An event keeps the clock of the place where it was made, wherever it is changed from, unless `rezone` asks for another.
+  if (!old) { const id = tx(() => { const id = Number(run('INSERT INTO events(uid,title,note,at,ends,dest,repeat,lock,tz,who,made) VALUES(?,?,?,?,?,?,?,?,?,?,?)', mine ? l.user.id : 0, v.title, v.note, v.at, v.ends, v.dest, v.repeat, v.lock, v.tz, l.user.name, now()).lastInsertRowid); if (a.before !== null && a.before !== undefined) remind(l, { id, before: a.before }); return id; }); const e = get('SELECT * FROM events WHERE id=?', id); told(e); return { id }; }
   const was = next(old), moved = v.at !== old.at || v.repeat !== old.repeat || v.tz !== old.tz && !!v.repeat; run('UPDATE events SET title=?, note=?, at=?, ends=?, dest=?, repeat=?, lock=?, tz=?, skips=? WHERE id=?', v.title, v.note, v.at, v.ends, v.dest, v.repeat, v.lock, v.tz, moved ? '[]' : old.skips, old.id);
   const e = get('SELECT * FROM events WHERE id=?', old.id), then = next(e); if (then && then !== was) hear(e, { what: 'moved', at: then }); told(e); return { id: e.id };
 }
 // Calls off the whole event, or one time of an event that repeats. It stays on the calendar, crossed out, so that people who come for it know.
 function cancel(l, { id, at, on }) {
   const e = find(l, id); need(changes(l, e), 'Only the sysop can do that.', 403); const one = STEP[e.repeat] && int(at), off = on !== false; if (one) { need(times(e, one, one + 1).includes(one), 'It is not on then.'); const s = new Set(skipped(e)); off ? s.add(one) : s.delete(one); run('UPDATE events SET skips=? WHERE id=?', JSON.stringify([...s].slice(-200)), e.id); } else run('UPDATE events SET cancelled=? WHERE id=?', off ? 1 : 0, e.id);
-  const when = one || next({ ...e, cancelled: 0 }); if (when > now()) hear(e, { what: off ? 'off' : 'on', at: when }); told(e); return null;
+  const when = one || next({ ...e, cancelled: 0 }); if (when > now() && !(one && e.cancelled)) hear(e, { what: off ? 'off' : 'on', at: when }); told(e); return null;
 }
 function remove(l, { id }) { const e = find(l, id); need(changes(l, e), 'Only the sysop can do that.', 403); const when = next(e); if (when > now()) hear(e, { what: 'off', at: when }); tx(() => { run('DELETE FROM event_reminders WHERE event=?', e.id); run('DELETE FROM events WHERE id=?', e.id); }); told(e); return null; }
 
@@ -68,10 +70,12 @@ export function tick(t = now()) {
   for (const r of all('SELECT * FROM event_reminders')) {
     const e = get('SELECT * FROM events WHERE id=?', r.event), u = userById(r.uid); if (!e || !u || u.status !== 'active' || !sees(u, e)) continue; const at = next(e, t); if (!at || t < at - r.before * MIN || r.told === at) continue;
     const on = linesOf(r.uid).length > 0; if (on) { run('UPDATE event_reminders SET told=?, pushed=? WHERE uid=? AND event=?', at, at, r.uid, r.event); tell(r.uid, 'event', { what: 'remind', id: e.id, title: e.title, to: e.dest, at }); }
-    if (r.pushed !== at) { if (!on) run('UPDATE event_reminders SET pushed=? WHERE uid=? AND event=?', at, r.uid, r.event); bus.emit('wrote', r.uid, { kind: 'event', ref: e.id, who: 'Calendar', subject: `${e.title}, ${ahead(at, t)}` }); }
+    if (r.pushed !== at) { if (!on) run('UPDATE event_reminders SET pushed=? WHERE uid=? AND event=?', at, r.uid, r.event); bus.emit('wrote', r.uid, { kind: 'event', ref: e.id, post: at, who: 'Calendar', subject: `${e.title}, ${ahead(at, t)}` }); }
   }
 }
 export const waiting = (uid, id) => { const r = get('SELECT * FROM event_reminders WHERE uid=? AND event=?', uid, id), e = r && get('SELECT * FROM events WHERE id=?', id), at = e ? next(e) : 0; return !!at && r.told !== at && now() >= at - r.before * MIN; };
 export function tidy() { run('DELETE FROM event_reminders WHERE event NOT IN (SELECT id FROM events)'); run(`DELETE FROM event_reminders WHERE event IN (SELECT id FROM events WHERE repeat='' AND ends<?)`, now() - DAY); run(`DELETE FROM events WHERE uid=0 AND repeat='' AND ends<?`, now() - 400 * DAY); }
 export const forget = uid => { run('DELETE FROM event_reminders WHERE uid=? OR event IN (SELECT id FROM events WHERE uid=?)', uid, uid); run('DELETE FROM events WHERE uid=?', uid); };
-export const rpc = { list, save, cancel, remove, remind, get: (l, { id }) => { const e = find(l, id), at = next(e) || e.at; return show(l, e, at, get('SELECT * FROM event_reminders WHERE uid=? AND event=?', l.user.id, e.id)); } };
+// One time of an event: the one asked for, or the next. When the one asked for is not one of its times any more, the next, and it says so.
+function one(l, { id, at }) { const e = find(l, id), t = int(at), real_ = !!t && times(e, t, t + 1).includes(t); return { ...show(l, e, real_ ? t : next(e) || e.at, get('SELECT * FROM event_reminders WHERE uid=? AND event=?', l.user.id, e.id)), ...(t && !real_ ? { moved: true } : {}) }; }
+export const rpc = { list, save, cancel, remove, remind, get: one };

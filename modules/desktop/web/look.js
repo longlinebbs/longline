@@ -2,6 +2,7 @@
 import { restyle, wallpaper } from './icons.js';
 import { tune } from './sounds.js';
 import { ownWall } from './themes.js';
+import { pictures, turns } from './pictures.js';
 
 // The first is called classic in what is saved, from when it was the only one.
 export const THEMES = { classic: 'Longline', classic95: 'Classic 95', online96: 'Online 1996', midnight: 'Midnight', amber: 'Amber Terminal', green: 'Green Screen', platinum: 'Platinum', neon: 'Neon Nights', modern: 'Modern', contrast: 'High contrast', auto: 'Automatic' }, WALLS = { theme: 'The theme’s own', lines: 'Night lines', dawn: 'First light', snow: 'Snow', plain: 'Plain' };
@@ -13,12 +14,12 @@ const asks = q => matchMedia(q).matches;
 
 /* ---------- the board's own look ---------- */
 // What the sysop chose. A member whose theme or wallpaper is "board" sees that, with its seasons.
-let board = null; const pictures = new Map(); // address -> an image that has loaded, or null while it has not
+let board = null;
 const today = (d = new Date()) => `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const seasonOf = (d = board, at = today()) => d?.seasons?.find(s => s.from <= s.to ? at >= s.from && at <= s.to : at >= s.from || at <= s.to) || null;
 export const boardLook = (d = board) => { const s = seasonOf(d) || d || START; return { theme: s.theme || 'classic', wall: s.wall || 'lines' }; }, bannerOf = (d = board) => seasonOf(d)?.banner || d?.banner || '';
 export const picUrl = (slot, d = board) => d?.pics?.[slot] ? `/dpic/${d.pics[slot]}` : '';
-export function picture(url, then) { if (!url) return null; if (pictures.has(url)) return pictures.get(url); pictures.set(url, null); const i = new Image(); i.onload = () => { pictures.set(url, i); then?.(); }; i.onerror = () => {}; i.src = url; return null; }
+const picture = pictures(url => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; })), turn = turns();
 export const plainLook = d => d.theme === 'classic' && ['lines', 'theme'].includes(d.wall);
 export const setBoard = d => { board = d; };
 
@@ -26,7 +27,7 @@ export const themeOf = l => l.theme === 'board' ? asks('(prefers-contrast: more)
 export const calm = l => l.still || asks('(prefers-reduced-motion: reduce)');
 // `own` is the picture for a wallpaper of the board's own. Until it has come, the night shows.
 export function paint(canvas, w, h, l, own = picUrl('wall')) {
-  const t = themeOf(l), wall = l.wall === 'board' ? boardLook().wall : l.wall, img = wall === 'own' && t !== 'contrast' ? picture(own, () => canvas.isConnected && paint(canvas, w, h, l, own)) : null; canvas.classList.toggle('smooth', !!img);
+  const t = themeOf(l), wall = l.wall === 'board' ? boardLook().wall : l.wall, still = turn(canvas), got = wall === 'own' && t !== 'contrast' && own ? picture(own) : null, img = got?.img; if (got && !img) got.wait.then(ok => ok && still() && canvas.isConnected && paint(canvas, w, h, l, own)); canvas.classList.toggle('smooth', !!img);
   if (!img) { const own_ = wall === 'theme' && t !== 'contrast' && ownWall(canvas, w, h, t); if (own_) return void canvas.classList.toggle('smooth', own_ === 'smooth'); return wallpaper(canvas, w, h, t, wall === 'theme' ? t === 'classic95' ? 'plain' : 'lines' : wall === 'own' ? 'lines' : wall); }
   canvas.width = w; canvas.height = h; const k = Math.max(w / img.width, h / img.height), W = img.width * k, H = img.height * k; canvas.getContext('2d').drawImage(img, (w - W) / 2, (h - H) / 2, W, H);
 }

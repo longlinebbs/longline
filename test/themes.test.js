@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { LINES, STYLE, TONES } from '../modules/desktop/web/themes.js';
+import { pictures, turns } from '../modules/desktop/web/pictures.js';
 import { board } from './helpers.js';
 const file = f => readFileSync(path.join(import.meta.dirname, '../modules/desktop/web', f), 'utf8'), css = file('desktop.css'), NAMES = ['classic', 'classic95', 'online96', 'midnight', 'amber', 'green', 'platinum', 'neon', 'modern', 'contrast'], WANT = ['face', 'lit', 'dim', 'dark', 'title', 'title-ink', 'title-soft', 'off', 'off-ink', 'lamp', 'glow', 'paper', 'field', 'ink', 'soft', 'line', 'accent', 'accent-ink', 'hover', 'over', 'chip', 'tab', 'mark', 'bg', 'red', 'alert', 'them', 'me', 'act', 'note', 'bad', 'glyph', 'edge', 'star'];
 const colors = Object.fromEntries([...css.matchAll(/\[data-look=(\w+)\] \{ ([^}]*--face[^}]*)\}/g)].map(m => [m[1], Object.fromEntries([...m[2].matchAll(/--([\w-]+): (#[0-9a-f]{3,8})\b/gi)].map(x => [x[1], x[2]]))]));
@@ -21,3 +22,8 @@ test('every theme but the board’s own has sounds, and they are short', () => {
 });
 let b, ann; before(async () => { b = await board({}); ann = await b.join('Ann'); }); after(() => b.stop());
 test('the board keeps each of them, and which sounds go with it', async () => { const save = value => ann.call('desktop.save', { part: 'look', value }); for (const t of [...NAMES, 'auto', 'board']) assert.equal((await save({ theme: t, wall: 'theme' })).theme, t); assert.equal((await save({ theme: 'neon', wall: 'theme', tones: 'usual' })).tones, 'usual'); const r = await save({ theme: 'sepia', wall: 'dawn', tones: 'loud' }); assert.deepEqual([r.theme, r.wall, r.tones], ['classic', 'dawn', 'theme']); });
+test('a picture that comes late reaches everybody who waits for it, and draws over nothing newer', async () => {
+  const asked = []; const get = pictures(url => new Promise((ok, no) => asked.push({ url, ok, no }))), turn = turns(), one = {}, two = {}, drawn = [], paint = (canvas, name, url) => { const still = turn(canvas); if (!url) return drawn.push([name, 'plain']); const p = get(url); if (p.img) return drawn.push([name, p.img]); p.wait.then(ok => ok && still() && paint(canvas, name, url)); };
+  paint(one, 'one', '/wall'); paint(two, 'two', '/wall'); assert.equal(asked.length, 1, 'it is fetched once'); asked[0].ok('photo'); await new Promise(setImmediate); assert.deepEqual(drawn, [['one', 'photo'], ['two', 'photo']]);
+  drawn.length = 0; paint(one, 'one', '/other'); paint(one, 'one', ''); asked[1].ok('late'); await new Promise(setImmediate); assert.deepEqual(drawn, [['one', 'plain']], 'the newer choice stays'); paint(one, 'one', '/bad'); asked[2].no(new Error('x')); await new Promise(setImmediate); assert.equal(asked.length, 3, 'nothing tries again by itself'); paint(one, 'one', '/bad'); assert.equal(asked.length, 4); asked[3].ok('there'); await new Promise(setImmediate); assert.deepEqual(drawn.at(-1), ['one', 'there']);
+});

@@ -1,5 +1,17 @@
 # Changes
 
+## 2.24.1
+
+Corrections, from a review of 2.24.0. There is nothing to set.
+
+- **Mail: sending from an older window no longer throws away a newer draft.** When a letter was changed in another window or on another computer, Send stops and asks. If you send the older one, the newer one stays in Drafts with its files. The same letter cannot be sent twice from two windows without being asked. What is written while a letter is on its way out to the Internet is kept too. This is for ordinary Mail and for the desktop.
+- **Calendar: an event more than 400 days ahead can have a reminder.** Before, it said that the event was over, and yet left it on the calendar. An event and its reminder are now saved together, or not at all.
+- **Calendar: calling off every one, and calling off one, are kept apart.** An event that was called off altogether can be put back with one press, and dates that were called off by themselves stay off.
+- **Calendar: changing an event from another time zone no longer moves it.** An event that repeats keeps the clock it was made by. When yours is another one, the page says so, and lets you choose. Dates that were called off stay off when only the words change, and you are asked before a new time brings them back.
+- **Calendar: each date of an event that repeats has its own address.** Pressing next week's opens next week's, not the next one. Reminders by e-mail and on a phone go to the right date too.
+- **Notes: typing in one window no longer undoes a color or a place chosen in another.**
+- **Desktop: a wallpaper that takes long to load** no longer covers one that was chosen after it, and shows in every place that waits for it.
+
 ## 2.24.0
 
 Themes for the desktop. There are eight now, beside Longline and High contrast.

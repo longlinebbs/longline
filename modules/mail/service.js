@@ -72,18 +72,24 @@ export function deliver({ from_id = 0, from_name, to, subject, body, receipt = 0
   to.forEach(([id], i) => id && tell(id, 'mail', { unread: unread(id), from: from_name, subject, id: ids[i] })); to.forEach(([id], i) => id && bus.emit('wrote', id, { kind: 'mail', ref: ids[i], who: from_name, subject }));
   count('mail', to.length); return batch;
 }
+const going = new Map(); // drafts whose letter is on its way out, and the letter
 const sending = new Set(); // letters on their way out, which have files and are not in anybody's box yet
 export async function send(l, a) {
   need(l.can('MAIL'), 'You need the MAIL key to send mail.', 403); const subject = str(a.subject, 120) || '(no subject)', body = text(a.body, 60000); need(body || a.files?.length, 'Write something first.');
+  // `draft_at` is the version of the draft that the page has. If another window has saved a newer one, or sent it, nothing goes until the member has said so, and the newer one stays.
+  // A page from before there was a `draft_at` cannot be asked, so its letter goes, and the draft stays unless it holds nothing that was not sent.
+  const d = a.draft ? draftOf(l, a.draft) : null, theirs = d ? uploads.listFor('draft', d.id).map(f => f.id) : [], ids = [].concat(a.files || []).map(int).filter(Boolean); need(!d || !going.has(d.id), 'This letter is being sent already, from another window.', 423);
+  const kept = !!a.draft && (a.draft_at ? !d || d.at !== int(a.draft_at) : !!d && !(body.startsWith(d.body.trim()) && (!d.subject || d.subject === subject) && theirs.every(f => ids.includes(f)))); need(!kept || !a.draft_at || a.anyway === true, d ? 'This letter was changed in another window after this one was opened.' : 'This letter was sent or deleted in another window.', 409);
   const { local, ext } = resolve(l, a.to); limit('mail:' + l.user.id, 20, 300000, 'You have sent a lot of mail. Wait a few minutes.');
   if (!l.can('OPERATOR')) { const deaf = local.filter(([id]) => (userById(id)?.settings.ignore || []).some(x => x.toLowerCase() === l.user.name.toLowerCase())); need(!deaf.length, `${deaf[0]?.[1]} is not taking messages from you.`, 403); for (let n = local.length + ext.length; n--;) limit('mail-day:' + l.user.id, cfg('per_day'), 864e5, 'You have sent all the mail you can today. Come back tomorrow.'); }
-  const batch = token(9), d = a.draft ? draftOf(l, a.draft) : null; if (d) uploads.release('draft', d.id);
+  const batch = token(9); if (d && !kept) uploads.release('draft', d.id);
   // Files kept with a draft go with the letter. If it cannot be sent, they go back to the draft.
-  const back = () => { if (d) for (const f of int_(d.files)) run(`UPDATE uploads SET kind='draft', ref=? WHERE id=? AND uid=? AND kind=''`, String(d.id), f.id, l.user.id); };
-  try { uploads.claim(l, a.files, 'mail', batch, cfg('max_mb')); } catch (e) { back(); throw e; }
-  if (ext.length) { const { sendOut } = await import('./gate.js'); sending.add(batch); try { await sendOut(l.user, ext, subject, body, uploads.paths('mail', batch)); } catch (e) { uploads.release('mail', batch); back(); throw e; } finally { sending.delete(batch); } }
-  deliver({ from_id: l.user.id, from_name: l.user.name, to: [...local, ...ext.map(e => [0, e])], subject, body, receipt: a.receipt, batch, reply_to: int(a.reply_to) }); if (d) { run('DELETE FROM drafts WHERE id=?', d.id); told(l); }
-  return { to: [...local.map(x => x[1]), ...ext] };
+  const back = () => { if (d && !kept) for (const f of int_(d.files)) run(`UPDATE uploads SET kind='draft', ref=? WHERE id=? AND uid=? AND kind=''`, String(d.id), f.id, l.user.id); };
+  // The newer draft keeps its files, and this letter gets its own.
+  let own = []; try { if (d && kept) own = uploads.copy(l.user, ids.filter(f => theirs.includes(f)).map(uploads.row)).map(f => f.id); let n = 0; uploads.claim(l, ids.map(f => d && kept && theirs.includes(f) ? own[n++] : f), 'mail', batch, cfg('max_mb')); } catch (e) { for (const f of own) uploads.dropRow(uploads.row(f)); back(); throw e; }
+  if (ext.length) { sending.add(batch); if (d && !kept) going.set(d.id, batch); try { const { sendOut } = await import('./gate.js'); await sendOut(l.user, ext, subject, body, uploads.paths('mail', batch)); } catch (e) { for (const f of own) uploads.dropRow(uploads.row(f)); uploads.release('mail', batch); back(); throw e; } finally { sending.delete(batch); if (d && !kept) going.delete(d.id); } }
+  deliver({ from_id: l.user.id, from_name: l.user.name, to: [...local, ...ext.map(e => [0, e])], subject, body, receipt: a.receipt, batch, reply_to: int(a.reply_to) }); if (d && !kept) { run('DELETE FROM drafts WHERE id=?', d.id); told(l); }
+  return { ...(d && kept ? { kept: d.id } : {}), to: [...local.map(x => x[1]), ...ext] };
 }
 // What several letters are done to at once: [{ id, box }], or the older `ids` and `box`.
 const picked = a => (Array.isArray(a.items) ? a.items : [].concat(a.ids ?? []).map(id => ({ id, box: a.box }))).slice(0, 200).map(x => ({ id: int(x?.id), box: x?.box === 'out' ? 'out' : x?.box === 'in' ? 'in' : undefined }));
@@ -108,19 +114,20 @@ const draftOf = (l, id) => get('SELECT * FROM drafts WHERE id=? AND uid=?', int(
 export const ownDraft = (u, ref) => !!get('SELECT 1 FROM drafts WHERE id=? AND uid=?', int(ref), u.id);
 const drafts = (l, q) => { const w = str(q, 60).toLowerCase(); return all('SELECT * FROM drafts WHERE uid=? ORDER BY at DESC, id DESC', l.user.id).filter(d => !w || [d.who, d.subject, d.body].some(x => x.toLowerCase().includes(w))).map(d => ({ id: d.id, to_name: d.who, subject: d.subject, at: d.at, att: int_(d.files).length, start: d.body.replace(/\s+/g, ' ').slice(0, 80) })); };
 // `lost` names files that were with it and are not on the board any more, so that it can say so.
-function draft(l, { id }) { const d = draftOf(l, id); need(d, 'That draft is gone.', 404); const files = uploads.listFor('draft', d.id); return { id: d.id, to: d.who, subject: d.subject, body: d.body, reply_to: d.reply_to, at: d.at, files, lost: int_(d.files).filter(f => !files.some(x => x.id === f.id)).map(f => f.name) }; }
+function draft(l, { id }) { const d = draftOf(l, id); need(d, 'That draft is gone.', 404); need(!going.has(d.id), 'This letter is being sent just now, from another window.', 423); const files = uploads.listFor('draft', d.id); return { id: d.id, to: d.who, subject: d.subject, body: d.body, reply_to: d.reply_to, at: d.at, files, lost: int_(d.files).filter(f => !files.some(x => x.id === f.id)).map(f => f.name) }; }
 // `at` is when the page last saved it. If somebody has saved it since, in another window perhaps, this one is kept as a draft of its own, and nothing is lost.
 function saveDraft(l, a) {
-  need(l.can('MAIL'), 'You need the MAIL key to send mail.', 403); limit('draft:' + l.user.id, 240, 60000, 'That is saving too often. Wait a moment.'); const was = a.id ? draftOf(l, a.id) : null, split = !!was && !!a.at && was.at !== int(a.at), old = split ? null : was;
+  need(l.can('MAIL'), 'You need the MAIL key to send mail.', 403); limit('draft:' + l.user.id, 240, 60000, 'That is saving too often. Wait a moment.'); const was = a.id ? draftOf(l, a.id) : null, split = !!was && (going.has(was.id) || !!a.at && was.at !== int(a.at)), old = split ? null : was;
   need(old || get('SELECT COUNT(*) n FROM drafts WHERE uid=?', l.user.id).n < MOST_DRAFTS, `You have ${MOST_DRAFTS} drafts. Delete some first.`);
   const want = [].concat(a.files || []).map(int).filter(Boolean); need(want.length <= 10, 'Attach up to 10 files.'); const at = Math.max(now(), (old?.at || 0) + 1), v = [str(a.to, 300), str(a.subject, 120), text(a.body, 60000), int(a.reply_to)];
   return tx(() => {
-    const id = old ? old.id : Number(run('INSERT INTO drafts(uid,at,made) VALUES(?,?,?)', l.user.id, at, at).lastInsertRowid), have = uploads.listFor('draft', id), fresh = want.filter(f => !have.some(x => x.id === f)), theirs = split ? uploads.listFor('draft', was.id).map(f => f.id) : [];
+    const id = old ? old.id : Number(run('INSERT INTO drafts(uid,at,made) VALUES(?,?,?)', l.user.id, at, at).lastInsertRowid), have = uploads.listFor('draft', id), fresh = want.filter(f => !have.some(x => x.id === f)), theirs = split ? (going.has(was.id) ? uploads.listFor('mail', going.get(was.id)) : uploads.listFor('draft', was.id)).map(f => f.id) : [];
     uploads.claim(l, [...fresh.filter(f => !theirs.includes(f)), ...(theirs.length ? uploads.copy(l.user, theirs.filter(f => want.includes(f)).map(uploads.row)).map(f => f.id) : [])], 'draft', id, cfg('max_mb')); for (const f of have) if (!want.includes(f.id)) uploads.dropRow(uploads.row(f.id));
     const files = uploads.listFor('draft', id); run('UPDATE drafts SET who=?, subject=?, body=?, reply_to=?, files=?, at=? WHERE id=?', ...v, JSON.stringify(files.map(f => ({ id: f.id, name: f.name }))), at, id); return { id, at, files, split, counts: counts(l.user.id) };
   });
 }
-function dropDraft(l, { ids }) { for (const id of [].concat(ids).slice(0, 200)) { const d = draftOf(l, id); if (!d) continue; uploads.drop('draft', d.id); run('DELETE FROM drafts WHERE id=?', d.id); } told(l); return { counts: counts(l.user.id) }; }
+// With `at`, only the version that the page has goes. One that was saved since from another window stays.
+function dropDraft(l, { ids, at }) { let kept = 0; for (const id of [].concat(ids).slice(0, 200)) { const d = draftOf(l, id); if (!d) continue; if (going.has(d.id) || at && d.at !== int(at)) { kept++; continue; } uploads.drop('draft', d.id); run('DELETE FROM drafts WHERE id=?', d.id); } told(l); return { counts: counts(l.user.id), ...(kept ? { kept } : {}) }; }
 // Files of a letter, for a letter that sends it on.
 function bring(l, { id, box }) { const m = get('SELECT * FROM mail WHERE id=?', int(id)), me = l.user.id; need(mine(m, me, box) || mine(m, me, box, 2), 'That message is gone.', 404); limit('bring:' + me, 30, 600000); return uploads.copy(l.user, all(`SELECT * FROM uploads WHERE kind='mail' AND ref=?`, m.batch).filter(f => f.size <= cfg('max_mb') * 1048576)); }
 

@@ -250,7 +250,7 @@ Under Modules, Desktop, you can turn off the dial-up screen for everybody, take 
 
 Members write to each other from the browser, the desktop and the terminal, and it is all one mailbox.
 
-- **Drafts** are saved on the board while somebody writes in a browser, with the files attached so far. Only that member can see them. They count towards the member's room for files, are in every backup, and go when the letter is sent or the account is closed. A member can have 100.
+- **Drafts** are saved on the board while somebody writes in a browser, with the files attached so far. Only that member can see them. They count towards the member's room for files, are in every backup, and go when the letter is sent or the account is closed. A member can have 100. When the same letter is open in two windows, sending the older one asks first, and the newer one stays in Drafts.
 - **Trash** holds deleted letters for 30 days. **Modules, Mail, Empty the trash of letters this many days old** changes that, and 0 turns the trash off, so that a deleted letter is gone at once. Each person's copy is their own: deleting yours does not touch theirs. A letter's files stay on the disk until everybody who had it has let it go.
 - **Delete mail this many days after it is read** takes letters straight away, not to the trash.
 
@@ -260,8 +260,8 @@ In a terminal, `T` in the mailbox opens the trash, and `P` puts a letter back. D
 
 **Calendar**, in the main menu, shows what is on. To put something up, open it and press **Add an event**. Give it a name, when it starts and ends, and where it is, which makes a button that takes people there. Choose who sees it: everybody, one class, or the holders of a key.
 
-- **How often** can be once, every day or every week. A weekly event keeps its time by your clock, so 7 PM stays 7 PM when the clocks change. Everybody else sees the same moment by their own clock, in the browser. The terminal shows the board's own time and says so.
-- **Call it off** leaves the event on the calendar, marked as called off. For an event that repeats you can call off one day or all of them. **Delete** takes it away.
+- **How often** can be once, every day or every week. A weekly event keeps its time by the clock of the place where it was made, so 7 PM stays 7 PM when the clocks change. If you change it from another time zone it keeps that clock, unless you choose yours under **By which clock**. Everybody else sees the same moment by their own clock, in the browser. The terminal shows the board's own time and says so.
+- **Call it off** leaves the event on the calendar, marked as called off. For an event that repeats you can call off one day or all of them. When you put all of them back, days that you called off one at a time stay off. **Delete** takes it away.
 - **Remind me** is for each member to choose, from the moment it starts to a day before. The reminder comes once. For somebody who is away it goes with their other notices (see E-mail and notices), and shows on the board when they come back, if the event is not over.
 - When you move an event or call it off, everybody who asked to be reminded is told.
 

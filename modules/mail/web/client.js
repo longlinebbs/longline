@@ -1,5 +1,5 @@
 // Mail in the browser.
-import { h, toast, ago, stamp, plural, person, prose, composer, attachments, field, check, go, act, head, empty, crumb, confirmBox } from '/ui.js';
+import { h, dialog, toast, ago, stamp, plural, person, prose, composer, attachments, field, check, go, act, head, empty, crumb, confirmBox } from '/ui.js';
 import { call, has, nudge, on, setBadge, state, reportCaller, knock } from '/app.js';
 
 export function start({ ping }) { on('mail', d => { setBadge('mail', d.unread); if (d.from) { knock(`Mail from ${d.from}: ${d.subject}`, '', ['Open mail', () => go('#/mail')]); ping('mail' + d.id, `Mail from ${d.from}`, d.subject); } }); }
@@ -9,13 +9,19 @@ export function start({ ping }) { on('mail', d => { setBadge('mail', d.unread); 
 export function keeper({ read, say = () => {}, spare = () => {}, id = 0, at = 0, wait = 800 }) {
   let timer = 0, dirty = false, off = false, running = null;
   async function once() {
-    dirty = false; const d = read(); if (!d) { if (id) { const was = id; id = at = 0; const r = await call('mail.draft.drop', { ids: was }).catch(() => null); spare(null); say('', 0, r); return true; } spare(null); say(''); return true; }
+    dirty = false; const d = read(); if (!d) { if (id) { const was = id, had = at; id = at = 0; const r = await call('mail.draft.drop', { ids: was, at: had }).catch(() => null); spare(null); say('', 0, r); return true; } spare(null); say(''); return true; }
     say('saving'); try { const r = await call('mail.draft.save', { ...d, id, at }); id = r.id; at = r.at; spare(null); if (!dirty) say('saved', r.at, r); return true; } catch (e) { dirty = true; spare({ ...d, id, at }); say('failed', e.message); return false; }
   }
   const save = async () => { clearTimeout(timer); while (running) await running; if (off || !dirty) return !dirty; running = once().finally(() => { running = null; }); return running; };
-  return { touch() { if (off) return; dirty = true; clearTimeout(timer); timer = setTimeout(save, wait); }, save, get id() { return id; }, get dirty() { return dirty; }, spareNow() { const d = read(); if (dirty && d && !off) spare({ ...d, id, at }); },
+  return { touch() { if (off) return; dirty = true; clearTimeout(timer); timer = setTimeout(save, wait); }, save, get id() { return id; }, get at() { return at; }, get dirty() { return dirty; }, spareNow() { const d = read(); if (dirty && d && !off) spare({ ...d, id, at }); },
     // While it is being sent nothing is saved. `go(true)` ends it for good, and `go(false)` goes on as before.
-    async hold() { clearTimeout(timer); off = true; while (running) await running; }, go(sent) { off = sent; if (sent) spare(null); else { dirty = true; this.touch(); } }, async drop() { await this.hold(); spare(null); if (id) await call('mail.draft.drop', { ids: id }); } };
+    async hold() { clearTimeout(timer); off = true; while (running) await running; }, go(sent) { off = sent; if (sent) spare(null); else { dirty = true; this.touch(); } }, async drop() { await this.hold(); spare(null); if (!id) return; const r = await call('mail.draft.drop', { ids: id, at }); if (r.kept) toast('A newer version of it, from another window, is still in Drafts.'); return r; } };
+}
+// Sends a letter with the version of the draft it was written in. When another window has a newer one, it asks first, and the newer one stays in Drafts either way.
+export async function sendIt(letter, k) {
+  const go = more => call('mail.send', { ...letter, ...(k.id ? { draft: k.id, draft_at: k.at } : {}), ...more }); let r;
+  try { r = await go(); } catch (e) { if (e.code !== 409 || !k.id) throw e; const v = await dialog('Send this one?', h('div', {}, h('p', {}, e.message), h('p', {}, /changed/.test(e.message) ? 'What you see here is the older one. If you send it, the newer one stays in Drafts.' : 'If you send it, whoever it is for may get it twice.')), [['Go back', ''], ['Send this one', 'yes']]); if (v !== 'yes') throw new Error('Nothing was sent. What you have here is kept as a draft of its own.'); r = await go({ anyway: true }); }
+  toast(`Sent to ${r.to.join(', ')}.${r.kept ? ' The newer version is still in Drafts.' : ''}`); return r;
 }
 // Offers usernames for the last name in a To box, from `near` first and then the registry.
 export function complete(input, dl, near = () => []) {
@@ -46,7 +52,7 @@ async function readMail(c, id, box) {
 }
 function writeMail(c, { to = '', draft }) {
   const t = h('input', { value: draft?.to ?? to, required: true, list: 'callers', autocomplete: 'off' }), s = h('input', { maxlength: 120, value: draft?.subject ?? '' }), r = check('Tell me when it is opened', false), dl = h('datalist', { id: 'callers' }), says = h('p', { class: 'quiet', role: 'status' }); complete(t, dl);
-  const box = composer({ label: 'Send mail', placeholder: 'Your message', signature: state.me.settings.signature, ready: draft?.files, onfiles: () => k.touch(), cancel: () => history.back(), onsend: async (body, files) => { await k.hold(); try { const d = await call('mail.send', { to: t.value, subject: s.value, body, files, receipt: r.querySelector('input').checked, reply_to: draft?.reply_to, draft: k.id }); k.go(true); toast(`Sent to ${d.to.join(', ')}.`); } catch (e) { k.go(false); throw e; } nudge(); go('#/mail'); } });
+  const box = composer({ label: 'Send mail', placeholder: 'Your message', signature: state.me.settings.signature, ready: draft?.files, onfiles: () => k.touch(), cancel: () => history.back(), onsend: async (body, files) => { await k.hold(); try { await sendIt({ to: t.value, subject: s.value, body, files, receipt: r.querySelector('input').checked, reply_to: draft?.reply_to }, k); k.go(true); } catch (e) { k.go(false); throw e; } nudge(); go('#/mail'); } });
   if (draft) box.box.value = draft.body; const k = keeper({ id: draft?.id, at: draft?.at, say: (a, x) => { says.textContent = savedAt(a, x); }, read: () => { const d = { to: t.value, subject: s.value, body: box.box.value, reply_to: draft?.reply_to || 0, files: box.ids() }; return d.body.trim() || d.subject.trim() || d.files.length || d.to.trim() !== to.trim() ? d : null; } });
   const page = h('div', { class: 'form', oninput: () => k.touch() }, field('To', t, 'Separate several usernames with commas. “Sysop” reaches whoever runs the board.'), dl, field('Subject', s), r, box, says); if (draft?.lost.length) says.textContent = `Not on the board any more, so attach again: ${draft.lost.join(', ')}.`; c.cleanup?.(() => { if (k.dirty) k.save(); });
   c.show(crumb(draft ? '#/mail/drafts' : '#/mail', draft ? 'Drafts' : 'Mail'), head('Write mail'), page); (t.value ? s.value ? box.box : s : t).focus();
