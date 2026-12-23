@@ -27,7 +27,7 @@ function remove(l, name) { members(l); const n = api.str(name, 40); api.store.se
 
 // What a member chose: how the desktop looks and sounds, the pictures on it, and keywords of their own. Each part is saved by itself,
 // so a slip in one cannot spoil another. A part that was never chosen is null, and the browser shows what a new member sees.
-const THEMES = ['auto', 'classic', 'midnight', 'amber', 'contrast'], WALLS = ['lines', 'dawn', 'snow', 'plain'], TEXT = [1, 1.15, 1.3], SIZES = ['small', 'medium', 'large'], SOUNDS = ['dial', 'welcome', 'mail', 'friends', 'message'];
+const THEMES = ['auto', 'classic', 'classic95', 'midnight', 'amber', 'contrast'], WALLS = ['lines', 'dawn', 'snow', 'plain'], TEXT = [1, 1.15, 1.3], SIZES = ['small', 'medium', 'large'], SOUNDS = ['dial', 'welcome', 'mail', 'friends', 'message'];
 const MANY = 120, WORDS = 60, one = (list, v, d) => list.includes(v) ? v : d;
 const flag = (v, d) => typeof v === 'boolean' ? v : d;
 function address(v) { const to = api.str(v, 300); api.need(to && !/\s/.test(to), 'A shortcut needs somewhere to go.'); return /^https?:\/\//i.test(to) ? to : '#/' + to.replace(/^#?\/?/, ''); }
@@ -78,7 +78,7 @@ async function terminal(line, term, ui) {
 const first = l => l.user.status === 'guest' ? null : design.steps(l, mineOf(l), listOf(l).length);
 
 export default {
-  api: 3, name: 'Desktop', version: '2.0', kind: 'service', sort: 0.5, guest: ['open', 'look'],
+  api: 3, name: 'Desktop', version: '2.1', kind: 'service', sort: 0.5, guest: ['open', 'look'],
   descr: 'The board in windows, like an online service of the 1990s, with friends, instant messages and keywords.',
   web: 'client.js', style: 'desktop.css', views: ['desktop'], background: true, terminal,
   config: {

@@ -1,5 +1,11 @@
 # Changes
 
+## 2.22.0
+
+- **Classic 95**, a new theme for the desktop: gray windows, navy titles and a plain teal background. A wallpaper that you chose stays as it is.
+- The green theme that the desktop came with is now called **Longline**. It looks the same, it is still what everybody begins with, and nobody has to choose it again.
+- On a phone with the largest text, the line at the bottom of Welcome is no longer squeezed.
+
 ## 2.21.0
 
 The desktop, as your board's own.

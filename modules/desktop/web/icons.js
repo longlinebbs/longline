@@ -52,11 +52,11 @@ export function icon(name, scale = 1) {
 const pole = (g, x, foot, tall) => { g.fillStyle = '#6d4014'; g.fillRect(x, foot - tall, 3, tall); g.fillStyle = '#8f581f'; g.fillRect(x, foot - tall, 1, tall); g.fillStyle = '#7a4917'; g.fillRect(x - 9, foot - tall + 4, 21, 2); g.fillRect(x - 7, foot - tall + 11, 17, 2); g.fillStyle = '#c9d6d3'; for (const i of [-9, 10]) g.fillRect(x + i, foot - tall + 2, 2, 2); };
 const sag = (x, a, b, y, deep) => { const t = (x - a) / (b - a); return y + deep * 4 * t * (1 - t); };
 // Paints the outside, a third of its real size: the night, or first light, in the colors of the theme.
-const PLAIN = { classic: '#0f4a48', midnight: '#191d3a', amber: '#1c1206', contrast: '#000000' };
+const PLAIN = { classic: '#0f4a48', classic95: '#008080', midnight: '#191d3a', amber: '#1c1206', contrast: '#000000' };
 export function wallpaper(c, w, h, theme = 'classic', wall = 'lines') {
   if (wall === 'plain' || theme === 'contrast') { c.width = c.height = 1; const g = c.getContext('2d'); g.fillStyle = PLAIN[theme]; g.fillRect(0, 0, 1, 1); return; }
-  night(c, w, h); const g = c.getContext('2d'), W = c.width, H = c.height; if (theme !== 'classic' || wall === 'dawn') {
-    const d = g.getImageData(0, 0, W, H), p = d.data, dim = theme === 'classic' ? 1 : .72;
+  night(c, w, h); const g = c.getContext('2d'), W = c.width, H = c.height; const day = theme === 'classic' || theme === 'classic95'; if (!day || wall === 'dawn') {
+    const d = g.getImageData(0, 0, W, H), p = d.data, dim = day ? 1 : .72;
     for (let i = 0; i < p.length; i += 4) { const k = (p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11) / 255; if (theme === 'amber') { p[i] = 18 + k * 300; p[i + 1] = 10 + k * 175; p[i + 2] = 2 + k * 40; } else if (wall === 'dawn') { const y = (i / 4 / W) / H; p[i] = (p[i] * .8 + 150 * y) * dim; p[i + 1] = (p[i + 1] * .7 + 70 * y) * dim; p[i + 2] = (p[i + 2] * .8 + 60 * (1 - y)) * dim; } else { p[i] = p[i] * .55 + k * 90; p[i + 1] = p[i + 1] * .45 + k * 40; p[i + 2] = p[i + 2] * .8 + 34 + k * 60; } } g.putImageData(d, 0, 0);
   }
   if (wall === 'snow') snow(g, W, H, theme === 'amber' ? ['#ffd99a', '#c98a35'] : theme === 'midnight' ? ['#e4e6ff', '#8f95c8'] : ['#f2f7f6', '#9dbcba']);

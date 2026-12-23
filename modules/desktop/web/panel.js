@@ -3,7 +3,7 @@ import { h, confirmBox } from '/ui.js';
 import { sound } from '/sound.js';
 import { icon } from './icons.js';
 import { SPEEDS } from './dial.js';
-import { SIZES, START, TEXT, THEMES, WALLS, paint, themeOf } from './look.js';
+import { SIZES, START, TEXT, THEMES, WALLS, paint, themeOf, wallFor } from './look.js';
 import { play } from './sounds.js';
 
 const NOISES = { dial: ['The modem, when it dials', 'arrive'], welcome: ['Welcome', 'welcome'], mail: ['New mail', 'mail'], friends: ['Friends coming and going', 'arrive'], message: ['Instant messages', 'message'] };
@@ -15,7 +15,7 @@ export function controlPanel(ctx, part = 'look') {
   ctx.wm.open('control', { title: 'Control Panel', icon: 'control', w: 660, h: 590, y: 16, cls: 'ld-control', build: w => {
     let now = part, draft = structuredClone(ctx.look()), local = { opens: ctx.pref.get('opens') || '', compact: ctx.compact(), auto: ctx.pref.get('auto') === '1', speed: ctx.speed(), bye: ctx.pref.get('bye') !== '0', nodoing: ctx.nodoing() }, note = '', bad = false; const side = h('div', { class: 'ld-side-list', role: 'tablist', 'aria-orientation': 'vertical', 'aria-label': 'Parts of the Control Panel' }), pane = h('div', { class: 'ld-pane', role: 'tabpanel' }), foot = h('div', { class: 'ld-foot' });
     const TABS = { look: ['Look', 'art'], icons: ['Shortcuts', 'desktop'], words: ['Keywords', 'keyword'], talk: ['Messages', 'im'], sounds: ['Sounds', 'videos'], start: ['Signing on', 'home'] };
-    const set = (k, v) => { draft[k] = v; note = ''; sample(); buttons(); };
+    const set = (k, v) => { const wall = k === 'theme' && wallFor(v, draft.theme, draft.wall); draft[k] = v; note = ''; if (wall && wall !== draft.wall) { draft.wall = wall; const i = pane.querySelector(`[name=ld-wall][value=${wall}]`); if (i) i.checked = true; } sample(); buttons(); };
     const radios = (k, all, body) => Object.entries(all).map(([v, label]) => h('label', { class: 'ld-choice' }, body?.(v), h('span', {}, h('input', { type: 'radio', name: 'ld-' + k, value: v, checked: draft[k] === v, onchange: () => set(k, v) }), label)));
     const tick = (label, on, fn, hint) => { const i = h('input', { type: 'checkbox', checked: on, onchange: () => { fn(i.checked); note = ''; buttons(); } }); return h('label', { class: 'check' }, i, h('span', {}, label, hint ? h('small', {}, hint) : null)); };
     const pickOne = (label, k, all) => { const s = h('select', { onchange: () => set(k, all[s.selectedIndex][0]) }, all.map(([v, t]) => h('option', { selected: draft[k] === v }, t))); return h('label', { class: 'ld-pair' }, h('span', {}, label), s); };

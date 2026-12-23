@@ -3,7 +3,7 @@ import { h, act, confirmBox, plural } from '/ui.js';
 import { call } from '/app.js';
 import { icon } from './icons.js';
 import { SPEEDS, dialing } from './dial.js';
-import { PIC, START, THEMES, WALLS, paint, themeOf } from './look.js';
+import { PIC, START, THEMES, WALLS, paint, themeOf, wallFor } from './look.js';
 
 const btn = (label, fn, cls = '') => h('button', { class: 'btn ' + cls, type: 'button', onclick: fn }, label);
 const SIZE = { logo: [360, 96, 'png'], call: [660, 228, 'png'], wall: [1920, 1200, 'jpeg'] }, MONTHS = Array.from({ length: 12 }, (_, i) => new Date(2000, i, 1).toLocaleDateString([], { month: 'long' }));
@@ -22,7 +22,7 @@ export function designer(ctx) {
     const side = h('div', { class: 'ld-side-list', role: 'tablist', 'aria-orientation': 'vertical', 'aria-label': 'Parts of the design' }), pane = h('div', { class: 'ld-pane', role: 'tabpanel' }), show = h('div', { class: 'ld-try' }), foot = h('div', { class: 'ld-foot' }), says = h('p', { class: 'ld-says', role: 'status' }), changed = () => JSON.stringify(d) !== saved;
     const TABS = { board: ['The board', 'home'], look: ['Look', 'art'], icons: ['Shortcuts', 'desktop'], call: ['The call', 'im'] };
     const touched = () => { note = ''; bad = false; sample(); buttons(); }, text = (label, k, o = {}, on = d) => { const i = h(o.rows ? 'textarea' : 'input', { maxlength: o.max, rows: o.rows, placeholder: o.hint || '', oninput: () => { on[k] = i.value; touched(); } }); i.value = on[k] || ''; return h('label', { class: 'field' }, h('span', {}, label), i, o.say ? h('small', {}, o.say) : null); };
-    const pick = (label, k, all, on = d, then) => { const s = h('select', { onchange: () => { on[k] = s.value; then?.(); touched(); } }, Object.entries(all).map(([v, t]) => h('option', { value: v, selected: String(on[k]) === v }, t))); return h('label', { class: 'ld-pair' }, h('span', {}, label), s); };
+    const pick = (label, k, all, on = d, then) => { const s = h('select', { onchange: () => { const wall = k === 'theme' ? wallFor(s.value, on.theme, on.wall) : ''; on[k] = s.value; then?.(); if (wall && wall !== on.wall) { on.wall = wall; fill(); [...pane.querySelectorAll('select')].find(x => x.dataset.k === k && x.value === s.value)?.focus(); } touched(); } , 'data-k': k }, Object.entries(all).map(([v, t]) => h('option', { value: v, selected: String(on[k]) === v }, t))); return h('label', { class: 'ld-pair' }, h('span', {}, label), s); };
     const walls = () => ({ ...WALLS, ...(d.pics.wall ? { own: 'Your picture' } : {}) }), everybody = 'For everybody', begin = 'To begin with. Members can change these.', rule = (a, b) => [h('h3', {}, a), h('p', { class: 'quiet' }, b)];
     function pictureBox(slot, label, say) {
       const file = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async () => { const f = file.files[0]; if (!f) return; note = 'Getting the picture ready…'; bad = false; buttons(); try { const r = await call('desktop.design.pic', { slot, data: await shrink(f, slot) }); d.pics = { ...d.pics, [slot]: r.id }; if (slot === 'wall') d.wall = 'own'; note = ''; fill(); } catch (e) { note = e.message; bad = true; buttons(); } } });

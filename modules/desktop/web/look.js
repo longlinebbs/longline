@@ -2,9 +2,12 @@
 import { wallpaper } from './icons.js';
 import { tune } from './sounds.js';
 
-export const THEMES = { classic: 'Classic', midnight: 'Midnight', amber: 'Amber', contrast: 'High contrast', auto: 'Automatic' }, WALLS = { lines: 'Night lines', dawn: 'First light', snow: 'Snow', plain: 'Plain' };
+// The first is called classic in what is saved, from when it was the only one.
+export const THEMES = { classic: 'Longline', classic95: 'Classic 95', midnight: 'Midnight', amber: 'Amber', contrast: 'High contrast', auto: 'Automatic' }, WALLS = { lines: 'Night lines', dawn: 'First light', snow: 'Snow', plain: 'Plain' };
 export const TEXT = [[1, 'Ordinary'], [1.15, 'Larger'], [1.3, 'Largest']], SIZES = { small: 'Small', medium: 'Medium', large: 'Large' }, PIC = { small: 1.34, medium: 2, large: 2.67 };
 export const START = { theme: 'classic', wall: 'lines', text: 1, icons: 'medium', still: false, volume: .8, quiet: [], welcome: true, friends: true, popup: true, times: false, hide: false };
+// Classic 95 belongs on plain teal, so it brings that along, and takes it away again. A wallpaper that somebody chose stays.
+export const wallFor = (theme, was, wall) => theme === 'classic95' && was !== theme && wall === 'lines' ? 'plain' : was === 'classic95' && theme !== was && wall === 'plain' ? 'lines' : wall;
 const asks = q => matchMedia(q).matches;
 
 /* ---------- the board's own look ---------- */
