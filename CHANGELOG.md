@@ -1,5 +1,9 @@
 # Changes
 
+## 2.24.5
+
+- **Desktop: Fullscreen looks like a button,** the same as the one under the terminal, in the colors of each theme.
+
 ## 2.24.4
 
 - **Desktop: names in the Chat window begin at the left.** There was an empty strip before short ones.
