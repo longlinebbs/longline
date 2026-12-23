@@ -13,7 +13,7 @@ export const now_ = () => ({ ...BLANK, ...kept() });
 // A day of the year, as 12-01. February 29 is allowed, and in other years means the day after the 28th.
 const day = v => { const m = String(v).match(/^(\d\d)-(\d\d)$/); need(m && +m[1] >= 1 && +m[1] <= 12 && +m[2] >= 1 && +m[2] <= [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m[1] - 1], 'A season needs the day it begins and the day it ends.'); return v; };
 const wallOf = (v, pics) => { const w = one([...WALLS, 'own'], v, 'lines'); need(w !== 'own' || pics.wall, 'Choose a picture for the wallpaper first.'); return w; };
-const hasLook = d => d.theme !== 'classic' || d.wall !== 'lines' || !!d.icons || d.seasons.length > 0;
+const hasLook = d => d.theme !== 'classic' || !['lines', 'theme'].includes(d.wall) || !!d.icons || d.seasons.length > 0;
 
 export function save(l, { value }) {
   sys(l); const was = now_(), v = Object(value), pics = {}; for (const s of SLOTS) if (v.pics?.[s]) { need(pic(v.pics[s])?.slot === s, 'That picture is gone. Choose it again.'); pics[s] = int(v.pics[s]); }

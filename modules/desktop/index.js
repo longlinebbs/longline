@@ -27,13 +27,13 @@ function remove(l, name) { members(l); const n = api.str(name, 40); api.store.se
 
 // What a member chose: how the desktop looks and sounds, the pictures on it, and keywords of their own. Each part is saved by itself,
 // so a slip in one cannot spoil another. A part that was never chosen is null, and the browser shows what a new member sees.
-const THEMES = ['auto', 'classic', 'classic95', 'midnight', 'amber', 'contrast'], WALLS = ['lines', 'dawn', 'snow', 'plain'], TEXT = [1, 1.15, 1.3], SIZES = ['small', 'medium', 'large'], SOUNDS = ['dial', 'welcome', 'mail', 'friends', 'message'];
+const THEMES = ['auto', 'classic', 'classic95', 'online96', 'midnight', 'amber', 'green', 'platinum', 'neon', 'modern', 'contrast'], WALLS = ['theme', 'lines', 'dawn', 'snow', 'plain'], TEXT = [1, 1.15, 1.3], SIZES = ['small', 'medium', 'large'], SOUNDS = ['dial', 'welcome', 'mail', 'friends', 'message'];
 const MANY = 120, WORDS = 60, one = (list, v, d) => list.includes(v) ? v : d;
 const flag = (v, d) => typeof v === 'boolean' ? v : d;
 function address(v) { const to = api.str(v, 300); api.need(to && !/\s/.test(to), 'A shortcut needs somewhere to go.'); return /^https?:\/\//i.test(to) ? to : '#/' + to.replace(/^#?\/?/, ''); }
 const label = v => { const n = api.str(v, 40); api.need(n, 'Give it a name.'); return n; };
 const PARTS = {
-  look: v => ({ theme: one(['board', ...THEMES], v.theme, 'classic'), wall: one(['board', ...WALLS], v.wall, 'lines'), text: one(TEXT, v.text, 1), icons: one(SIZES, v.icons, 'medium'), still: flag(v.still, false), volume: Math.min(1, Math.max(0, Number.isFinite(v.volume) ? v.volume : .8)), quiet: SOUNDS.filter(s => Array.isArray(v.quiet) && v.quiet.includes(s)), welcome: flag(v.welcome, true), friends: flag(v.friends, true), popup: flag(v.popup, true), times: flag(v.times, true), hide: flag(v.hide, false) }),
+  look: v => ({ theme: one(['board', ...THEMES], v.theme, 'classic'), wall: one(['board', ...WALLS], v.wall, 'lines'), text: one(TEXT, v.text, 1), icons: one(SIZES, v.icons, 'medium'), still: flag(v.still, false), volume: Math.min(1, Math.max(0, Number.isFinite(v.volume) ? v.volume : .8)), quiet: SOUNDS.filter(s => Array.isArray(v.quiet) && v.quiet.includes(s)), welcome: flag(v.welcome, true), friends: flag(v.friends, true), popup: flag(v.popup, true), times: flag(v.times, true), hide: flag(v.hide, false), tones: one(['theme', 'usual'], v.tones, 'theme') }),
   front: v => { const ids = x => [...new Set((Array.isArray(x) ? x : []).map(y => api.str(y, 20)).filter(y => /^[a-z]+$/.test(y)))].slice(0, 20); return { order: ids(Object(v).order), hide: ids(Object(v).hide), shut: ids(Object(v).shut) }; },
   // A layout is places on the board and parts of a screen. Nothing that was written in a window comes along.
   layouts: v => {
@@ -78,7 +78,7 @@ async function terminal(line, term, ui) {
 const first = l => l.user.status === 'guest' ? null : design.steps(l, mineOf(l), listOf(l).length);
 
 export default {
-  api: 3, name: 'Desktop', version: '2.2', kind: 'service', sort: 0.5, guest: ['open', 'look'],
+  api: 3, name: 'Desktop', version: '2.3', kind: 'service', sort: 0.5, guest: ['open', 'look'],
   descr: 'The board in windows, like an online service of the 1990s, with friends, instant messages and keywords.',
   web: 'client.js', style: 'desktop.css', views: ['desktop'], background: true, terminal,
   config: {

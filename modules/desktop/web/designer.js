@@ -1,7 +1,7 @@
 // Design the desktop: what the sysop chooses for the board, tried on a small desktop beside it. Nothing changes for anybody until Save.
 import { h, act, confirmBox, plural } from '/ui.js';
 import { call } from '/app.js';
-import { icon } from './icons.js';
+import { icon, restyle } from './icons.js';
 import { SPEEDS, dialing } from './dial.js';
 import { PIC, START, THEMES, WALLS, paint, themeOf, wallFor } from './look.js';
 
@@ -45,7 +45,7 @@ export function designer(ctx) {
       const s = d.seasons[trying] || d, look = { ...START, theme: s.theme, wall: s.wall }, can = to => ctx.reach(to, sees), list = (d.icons ? d.icons.map(x => x.in ? { ...x, in: x.in.filter(y => can(y.to)) } : x).filter(x => x.in ? x.in.length : can(x.to)) : ctx.usual(sees)).slice(0, 12), sky = h('canvas'), f = d.featured && can(d.featured.to) ? d.featured : null, name = d.name || ctx.boardName, line = s.banner || d.banner;
       const head = h('div', { class: 'ld-try-as' }, ...[['member', 'As a new member'], ['guest', 'As a guest']].map(([k, t]) => h('button', { class: 'btn', type: 'button', 'aria-pressed': String(k === as), onclick: () => { as = k; look_(); } }, t))), box = h('div', { class: 'ld-sample', 'data-look': themeOf(look), inert: true }, sky, h('div', { class: 'ld-try-top' }, h('b', {}, name)), h('ul', { class: 'ld-try-icons' }, list.map(x => h('li', {}, icon(x.in ? 'folder' : ctx.pic(x.to), PIC.small), h('span', {}, x.name)))),
         h('div', { class: 'ld-win on' }, h('header', { class: 'ld-title' }, h('h2', {}, `Welcome, ${sees.name || ''}`)), h('div', { class: 'ld-body' }, h('div', { class: 'ld-hello' }, d.pics.logo ? h('img', { src: `/dpic/${d.pics.logo}`, alt: '' }) : null, h('h1', {}, 'Good evening'), h('p', {}, line || `This is ${name}.`)), f ? h('p', { class: 'ld-front-one' }, icon(ctx.pic(f.to), .67), h('span', {}, f.text || ctx.nameOf(f.to))) : null, d.steps && !sees.guest ? h('p', { class: 'ld-try-steps' }, h('b', {}, 'First steps'), h('br'), d.hello || 'Say hello in Chat') : null)));
-      show.replaceChildren(head, box, h('p', { class: 'quiet' }, d.seasons[trying] ? `${s.name}, as it will look then.` : `${plural(list.length, 'shortcut')} for ${sees.guest ? 'a guest' : 'a new member'}.`)); paint(sky, 640, 760, look, d.pics.wall ? `/dpic/${d.pics.wall}` : '');
+      restyle(box); show.replaceChildren(head, box, h('p', { class: 'quiet' }, d.seasons[trying] ? `${s.name}, as it will look then.` : `${plural(list.length, 'shortcut')} for ${sees.guest ? 'a guest' : 'a new member'}.`)); paint(sky, 640, 760, look, d.pics.wall ? `/dpic/${d.pics.wall}` : '');
     }
     async function look_() { const mine = as, r = await act(() => call('desktop.design.preview', { as })); if (r?.mods && mine === as) { sees = r; sample(); } }
     async function save() { const r = await act(() => call('desktop.design.save', { value: d })); if (!r?.pics) return; const { since: _, ...x } = r; d = x; saved = JSON.stringify(d); note = 'Saved.'; bad = false; fill(); }

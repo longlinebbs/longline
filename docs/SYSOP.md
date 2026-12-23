@@ -210,6 +210,12 @@ Members can hide what they are doing, under Your account or in the Control Panel
 
 Themes, shortcuts, layouts, groups of friends, muted names and members' own keywords are kept with the account, are in every backup, and go when the account does. What a guest changes lasts until they leave. A shortcut to something you have turned off says so and offers to remove itself.
 
+### Themes
+
+Longline is the green one that everybody begins with. Beside it are Classic 95, Online 1996, Midnight, Amber Terminal, Green Screen, Platinum, Neon Nights and Modern, each with a wallpaper, windows, letters, pictures and sounds of its own. **High contrast** is for people who need it, and always has a black background. **Automatic** follows the light or dark setting of the computer.
+
+Members choose in the Control Panel, under **Look**. A wallpaper they chose stays when they change the theme. Under **Sounds**, on the same page, they can keep Longline's own sounds with any theme. A theme changes only the desktop: ANSI art, pictures and the ordinary pages look as they did. To make one of them the look that new members begin with, see below.
+
 ### Your board's own desktop
 
 **Design the desktop** is in the Console, under Modules, Desktop, and on the desktop under Go. Only somebody with the SYSOP key can open it. A small desktop at the side shows what you are making, as a new member or as a guest would see it. Nobody else sees any of it until you press **Save**.

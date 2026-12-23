@@ -9,7 +9,7 @@ import { begin as visit, goodbye, visited } from './bye.js';
 import { designer } from './designer.js';
 import { dialing } from './dial.js';
 import { keywords } from './keys.js';
-import { START, bannerOf, boardLook, paint, picUrl, seasonOf, setBoard, undress, wear } from './look.js';
+import { START, bannerOf, boardLook, plainLook, paint, picUrl, seasonOf, setBoard, undress, wear } from './look.js';
 import { controlPanel } from './panel.js';
 import { mailRoom } from './mail.js';
 import { people } from './people.js';
@@ -190,7 +190,7 @@ function openShortcut(x, remove) {
 }
 async function pinPage(w) { const name = await promptBox('Add to the desktop', 'Name', (w.at.length > 1 && w.pageEl.querySelector('h1')?.textContent.trim() || w.title).slice(0, 40), 'Add'); if (name?.trim() && await desk.icons.add(name.trim(), '#/' + w.at.map(enc).join('/'))) toast(`${name.trim()} is on the desktop.`); }
 async function addShortcut() { const v = await keyboard().choose({ title: 'Add a shortcut', name: 'Name', yes: 'Add', fill: true, people: !guest() }); if (v && await desk.icons.add(v.name, v.to)) toast(`${v.name} is on the desktop.`); }
-const control = part => controlPanel({ look, keepLook: async l => { await store_('look', l); dress(); }, guest, dial: () => desk.dial, speed, setSpeed: v => { pref.set('dial', '1'); pref.set('speed', v); }, boardSpeed: () => desk.design.speed || 'classic', usualLook, hasLook: () => { const l = boardLook({ ...desk.design, seasons: [] }); return l.theme !== 'classic' || l.wall !== 'lines' || !!desk.design.seasons.length; }, pref, wm: desk.wm, shortcuts: desk.icons, addShortcut, resetIcons: async () => { if (await keep('icons', null)) desk.icons.draw(); }, words: () => desk.mine.words || [], keepWords: async l => { if (await keep('words', l)) desk.wm.get('control')?.lists(); }, word: wordBox, nameOf, allWords: keywordList, muted: () => desk.mine.muted || [], unmute: n => folk().mute(n, false), nodoing: () => !!state.me.settings.nodoing, setDoing: async v => { state.me = await call('account.settings', { nodoing: v }); }, layouts: () => desk.layouts.names(), compact: () => desk.compact.on, setCompact: v => desk.compact.set(v) }, ['look', 'icons', 'words', 'talk', 'sounds', 'start'].includes(part) ? part : 'look');
+const control = part => controlPanel({ look, keepLook: async l => { await store_('look', l); dress(); }, guest, dial: () => desk.dial, speed, setSpeed: v => { pref.set('dial', '1'); pref.set('speed', v); }, boardSpeed: () => desk.design.speed || 'classic', usualLook, hasLook: () => { const l = boardLook({ ...desk.design, seasons: [] }); return !plainLook(l) || !!desk.design.seasons.length; }, pref, wm: desk.wm, shortcuts: desk.icons, addShortcut, resetIcons: async () => { if (await keep('icons', null)) desk.icons.draw(); }, words: () => desk.mine.words || [], keepWords: async l => { if (await keep('words', l)) desk.wm.get('control')?.lists(); }, word: wordBox, nameOf, allWords: keywordList, muted: () => desk.mine.muted || [], unmute: n => folk().mute(n, false), nodoing: () => !!state.me.settings.nodoing, quiet, setDoing: async v => { state.me = await call('account.settings', { nodoing: v }); }, layouts: () => desk.layouts.names(), compact: () => desk.compact.on, setCompact: v => desk.compact.set(v) }, ['look', 'icons', 'words', 'talk', 'sounds', 'start'].includes(part) ? part : 'look');
 
 /* ---------- Help, and what each member can choose ---------- */
 function help() {

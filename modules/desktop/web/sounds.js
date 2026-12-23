@@ -1,8 +1,10 @@
 // Sounds of the desktop, all made from tones and noise. They keep to the board's own sound switch, and to what each member turned off.
 import { sound } from '/sound.js';
+import { TONES } from './themes.js';
 let ac = null, out = null, playing = [], loud = .8, off = new Set();
 const PART = { arrive: 'friends', leave: 'friends', sent: 'message' };
-export function tune({ volume, quiet }) { loud = volume; off = new Set(quiet); if (out) out.gain.value = loud; }
+let set = ''; // the theme whose sounds are heard, or none for the board's own
+export function tune({ volume, quiet }, theme = '') { set = theme; loud = volume; off = new Set(quiet); if (out) out.gain.value = loud; }
 const ready = () => { if (!sound.on || document.hidden || (navigator.userActivation && !navigator.userActivation.hasBeenActive)) return false; try { if (!ac) { ac = new AudioContext(); out = ac.createGain(); out.gain.value = loud; out.connect(ac.destination); } if (ac.state === 'suspended') ac.resume(); return true; } catch { return false; } };
 const keep = n => { playing.push(n); n.onended = () => { playing = playing.filter(x => x !== n); }; return n; };
 function tone(f, at, d, v = .1, type = 'sine', to = f) { const t = ac.currentTime + at, o = keep(ac.createOscillator()), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to !== f) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + .006); g.gain.setValueAtTime(v, t + Math.max(.007, d - .03)); g.gain.linearRampToValueAtTime(.0001, t + d); o.connect(g).connect(out); o.start(t); o.stop(t + d + .02); }
@@ -30,6 +32,7 @@ const S = {
   mail() { bell(784, 0, .5, .1); bell(988, .16, .5, .1); bell(1319, .32, .9, .11); },
   welcome() { [523, 659, 784, 1047].forEach((f, i) => bell(f, i * .11, .9, .07)); },
 };
+const MUCH = { sent: 0, message: 1, mail: 2, welcome: 3 }, sing = (name, how, theme = set) => TONES[theme] && name in MUCH ? TONES[theme](MUCH[name], { t: tone, b: bell, x: hiss }) : S[name](how);
 // `sure` plays one to try it, at a loudness that may not be saved yet.
-export function play(name, after = 0, sure = null, how) { if (sure !== null) { if (ready()) { out.gain.value = sure; try { S[name](); } catch { /* as below */ } setTimeout(() => { out.gain.value = loud; }, 1500); } return; } if (off.has(PART[name] || name)) return; const go = () => { if (ready()) try { S[name](how); } catch { /* a missing sound is no reason to stop */ } }; after ? setTimeout(go, after) : go(); }
+export function play(name, after = 0, sure = null, how) { if (sure !== null) { if (ready()) { out.gain.value = sure; try { sing(name, null, how?.theme ?? set); } catch { /* as below */ } setTimeout(() => { out.gain.value = loud; }, 1500); } return; } if (off.has(PART[name] || name)) return; const go = () => { if (ready()) try { sing(name, how); } catch { /* a missing sound is no reason to stop */ } }; after ? setTimeout(go, after) : go(); }
 export function hush() { for (const n of playing.splice(0)) try { n.stop(); } catch { /* over already */ } }

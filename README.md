@@ -63,6 +63,8 @@ Or without installing anything:
 
 ![Designing the desktop: a season with snow, tried on a small desktop at the side](docs/images/desktop-design.png)
 
+![Eight themes for the desktop: Classic 95, Online 1996, Midnight, Amber Terminal, Green Screen, Platinum, Neon Nights and Modern](docs/images/desktop-themes.png)
+
 ![Mail on the desktop, with folders and a pane to read in](docs/images/desktop-mail.png)
 
 ![The same desktop in its Midnight theme, with the Control Panel open](docs/images/desktop-midnight.png)

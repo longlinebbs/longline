@@ -1,4 +1,5 @@
 // The pictures. Each is 24 by 24 dots, made of boxes and lines, so there are no files to load and none came from anywhere else.
+import { LINES, STYLE } from './themes.js';
 const C = { k: '#10201f', w: '#ffffff', g: '#9aa8a5', d: '#55656a', t: '#0f6a66', T: '#5cc8bf', y: '#ffd75e', o: '#d9822b', r: '#c8313f', b: '#2f5fb0', B: '#8db8f0', n: '#7a4a1e', N: '#b98246', v: '#3f9b4f', V: '#9bdc7c', p: '#8a4fa3', P: '#e3a6e6', s: '#f2c79a', c: '#f4f1e4' };
 // A box is [colour, x, y, width, height]. A line is [colour, x, y, x2, y2, 'l'].
 const ART = {
@@ -43,23 +44,31 @@ const ART = {
   closed: [['k', 6, 2, 13, 21], ['n', 7, 3, 11, 19], ['N', 9, 5, 7, 7], ['N', 9, 14, 7, 7], ['y', 16, 12, 1, 2]],
 };
 const ALSO = { libs: 'files', lib: 'files', pages: 'page', forum: 'forums', mud: 'lantern', undertow: 'lantern', ashreach: 'lantern', trivia: 'help', dropfour: 'casino', wall: 'write', farports: 'star', door: 'doors', cosysop: 'admin', module: 'star', url: 'star' };
-export function icon(name, scale = 1) {
-  const c = document.createElement('canvas'); c.width = c.height = 24; c.className = 'ld-ico'; c.style.width = c.style.height = 24 * scale + 'px'; c.setAttribute('aria-hidden', 'true');
-  const g = c.getContext('2d'); for (const [col, x, y, a, b, line] of ART[name] || ART[ALSO[name]] || ART.star) { g.fillStyle = C[col]; if (!line) { g.fillRect(x, y, a, b); continue; } const n = Math.max(Math.abs(a - x), Math.abs(b - y)); for (let i = 0; i <= n; i++) g.fillRect(Math.round(x + (a - x) * i / n), Math.round(y + (b - y) * i / n), 1, 1); } return c;
+// Every picture knows what it is, so that it can be drawn again when the theme changes under it. A sample with a look of its own is drawn in that.
+const made = new WeakMap(); let theme_ = 'classic';
+function drawn(c, theme) {
+  const { name, scale } = made.get(c), st = STYLE[theme] || {}, key = ART[name] ? name : ART[ALSO[name]] ? ALSO[name] : 'star'; c.classList.toggle('line', !!st.line);
+  if (st.line) { const n = Math.ceil(24 * scale * 2), g = (c.width = c.height = n, c.getContext('2d')), [a, b] = LINES[key] || LINES.star; g.scale(n / 24, n / 24); g.fillStyle = st.tile; g.beginPath(); g.roundRect ? g.roundRect(.5, .5, 23, 23, st.round) : g.rect(.5, .5, 23, 23); g.fill(); g.lineWidth = scale < 1 ? 1.9 : 1.5; g.lineJoin = g.lineCap = 'round'; for (const [p, col] of [[a, st.line[0]], [b, st.line[1]]]) if (p) { g.strokeStyle = col; g.stroke(new Path2D(p)); } return; }
+  c.width = c.height = 24; const g = c.getContext('2d'); for (const [col, x, y, a, b, line] of ART[key]) { g.fillStyle = C[col]; if (!line) { g.fillRect(x, y, a, b); continue; } const n = Math.max(Math.abs(a - x), Math.abs(b - y)); for (let i = 0; i <= n; i++) g.fillRect(Math.round(x + (a - x) * i / n), Math.round(y + (b - y) * i / n), 1, 1); }
+  if (st.ramp) { const d = g.getImageData(0, 0, 24, 24), p = d.data, [lo, hi] = st.ramp; for (let i = 0; i < p.length; i += 4) { const k = (p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11) / 255; for (let n = 0; n < 3; n++) p[i + n] = lo[n] + (hi[n] - lo[n]) * k; } g.putImageData(d, 0, 0); }
 }
+export function icon(name, scale = 1) { const c = document.createElement('canvas'); c.className = 'ld-ico'; c.style.width = c.style.height = 24 * scale + 'px'; c.setAttribute('aria-hidden', 'true'); made.set(c, { name, scale }); drawn(c, theme_); return c; }
+export function restyle(root, theme) { if (theme) { if (theme === theme_) return; theme_ = theme; } for (const c of root.querySelectorAll('.ld-ico')) if (made.has(c)) drawn(c, c.closest('[data-look]')?.dataset.look || theme_); }
 
 /* ---------- the telephone line: behind the windows, and on the dial-up screen ---------- */
 const pole = (g, x, foot, tall) => { g.fillStyle = '#6d4014'; g.fillRect(x, foot - tall, 3, tall); g.fillStyle = '#8f581f'; g.fillRect(x, foot - tall, 1, tall); g.fillStyle = '#7a4917'; g.fillRect(x - 9, foot - tall + 4, 21, 2); g.fillRect(x - 7, foot - tall + 11, 17, 2); g.fillStyle = '#c9d6d3'; for (const i of [-9, 10]) g.fillRect(x + i, foot - tall + 2, 2, 2); };
 const sag = (x, a, b, y, deep) => { const t = (x - a) / (b - a); return y + deep * 4 * t * (1 - t); };
 // Paints the outside, a third of its real size: the night, or first light, in the colors of the theme.
-const PLAIN = { classic: '#0f4a48', classic95: '#008080', midnight: '#191d3a', amber: '#1c1206', contrast: '#000000' };
+const PLAIN = { classic: '#0f4a48', classic95: '#008080', online96: '#3a78da', midnight: '#191d3a', amber: '#160f06', green: '#03170d', platinum: '#b9bcc6', neon: '#190d35', modern: '#e4ebf8', contrast: '#000000' };
+// The telephone line in the colors of a theme that has only a few: what a dot becomes, from how bright it is.
+const TINT = { amber: k => [18 + k * 300, 10 + k * 175, 2 + k * 40], green: k => [3 + k * 110, 20 + k * 300, 12 + k * 160], platinum: k => [150 + k * 150, 152 + k * 150, 160 + k * 145], neon: k => [22 + k * 230, 10 + k * 110, 48 + k * 250] }, SNOW = { amber: ['#ffd99a', '#c98a35'], midnight: ['#e4e6ff', '#8f95c8'], green: ['#c9ffd6', '#4fae6c'], neon: ['#f0dcff', '#9a6bd6'], platinum: ['#ffffff', '#cfd2da'] };
 export function wallpaper(c, w, h, theme = 'classic', wall = 'lines') {
   if (wall === 'plain' || theme === 'contrast') { c.width = c.height = 1; const g = c.getContext('2d'); g.fillStyle = PLAIN[theme]; g.fillRect(0, 0, 1, 1); return; }
-  night(c, w, h); const g = c.getContext('2d'), W = c.width, H = c.height; const day = theme === 'classic' || theme === 'classic95'; if (!day || wall === 'dawn') {
+  night(c, w, h); const g = c.getContext('2d'), W = c.width, H = c.height; const tint = TINT[theme], day = !tint && theme !== 'midnight'; if (!day || wall === 'dawn') {
     const d = g.getImageData(0, 0, W, H), p = d.data, dim = day ? 1 : .72;
-    for (let i = 0; i < p.length; i += 4) { const k = (p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11) / 255; if (theme === 'amber') { p[i] = 18 + k * 300; p[i + 1] = 10 + k * 175; p[i + 2] = 2 + k * 40; } else if (wall === 'dawn') { const y = (i / 4 / W) / H; p[i] = (p[i] * .8 + 150 * y) * dim; p[i + 1] = (p[i + 1] * .7 + 70 * y) * dim; p[i + 2] = (p[i + 2] * .8 + 60 * (1 - y)) * dim; } else { p[i] = p[i] * .55 + k * 90; p[i + 1] = p[i + 1] * .45 + k * 40; p[i + 2] = p[i + 2] * .8 + 34 + k * 60; } } g.putImageData(d, 0, 0);
+    for (let i = 0; i < p.length; i += 4) { const k = (p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11) / 255; if (tint) { const q = tint(k); p[i] = q[0]; p[i + 1] = q[1]; p[i + 2] = q[2]; } else if (wall === 'dawn') { const y = (i / 4 / W) / H; p[i] = (p[i] * .8 + 150 * y) * dim; p[i + 1] = (p[i + 1] * .7 + 70 * y) * dim; p[i + 2] = (p[i + 2] * .8 + 60 * (1 - y)) * dim; } else { p[i] = p[i] * .55 + k * 90; p[i + 1] = p[i + 1] * .45 + k * 40; p[i + 2] = p[i + 2] * .8 + 34 + k * 60; } } g.putImageData(d, 0, 0);
   }
-  if (wall === 'snow') snow(g, W, H, theme === 'amber' ? ['#ffd99a', '#c98a35'] : theme === 'midnight' ? ['#e4e6ff', '#8f95c8'] : ['#f2f7f6', '#9dbcba']);
+  if (wall === 'snow') snow(g, W, H, SNOW[theme] || ['#f2f7f6', '#9dbcba']);
 }
 // Snow on the ground and on the arms of the poles, and some still coming down.
 function snow(g, W, H, [bright, soft]) {

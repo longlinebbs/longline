@@ -1,5 +1,16 @@
 # Changes
 
+## 2.24.0
+
+Themes for the desktop. There are eight now, beside Longline and High contrast.
+
+- **Online 1996, Green Screen, Platinum, Neon Nights and Modern** are new. **Classic 95, Midnight and Amber Terminal** are finished. Each has its own wallpaper, windows, letters, pictures and sounds.
+- The Control Panel shows each one with its wallpaper, a window in use and one behind it, before you choose. **Play a sample** lets you hear one. Nothing changes until **Apply**, and what you are writing stays as it is.
+- **The wallpaper goes with the theme,** unless you chose another one. Somebody who has Midnight already keeps the wallpaper they had, and can choose **The theme's own**.
+- **Sounds** can go with the theme, or stay Longline's own. People who already use Classic 95, Midnight or Amber hear the new ones until they change that. Sounds that are turned off stay off.
+- With **Less movement** on, Neon Nights has no glow.
+- Titles of windows that are not in use are easier to read in Longline.
+
 ## 2.23.0
 
 Friends and messages on the desktop.
