@@ -193,7 +193,12 @@ Another assistant than Claude can connect if you add where it comes from under *
 - **Instant messages** are the same as whispers in Chat, so they follow the settings of Chat.
 - **Letters** that are not finished are kept in the member's own browser, without their files, and open again the next time. Signing off asks first, for people who share a computer.
 - **Fullscreen** is at the top right. Esc comes back.
-- **Help, How it works** lets a member open the desktop whenever they sign in, or leave out the dial-up screen.
+- **Control Panel**, on the desktop and under Go, has the theme, the wallpaper, bigger text, sounds, keywords of the member's own, and what opens at the start. A member can also open the desktop whenever they sign in, or leave out the dial-up screen. Nothing changes until **Apply**.
+- **Shortcuts** are the pictures on the desktop. Drag one to move it or put it in a folder. Right-click it, or press the small arrow beside it, to rename it, remove it, show it on the toolbar or give it a keyword. With the keyboard, Alt and an arrow key move it. The **+** in the title of a window puts that page on the desktop. Removing a shortcut leaves the page it opens as it was.
+- **The keyword box** suggests places as you type. The arrow keys and Enter choose one, and Esc puts the list away. `write Raven`, `message Raven`, `info Raven`, `forum General` and `search modem` work too. `write` opens a letter and `message` a window; neither sends anything.
+- **Show desktop**, at the bottom left, puts every window away, and brings them back.
+
+Themes, shortcuts and members' own keywords are kept with the account, are in every backup, and go when the account does. What a guest changes lasts until they leave. A shortcut to something you have turned off says so and offers to remove itself.
 
 Under Modules, Desktop, you can turn off the dial-up screen for everybody, take the notice off the main menu page, and add **keywords**, one a line: `rules=page/rules` opens a page of this board, and `club=https://example.org` another website. Every menu item is a keyword already. If you do not want the desktop at all, turn the module off.
 

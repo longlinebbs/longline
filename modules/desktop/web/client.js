@@ -4,7 +4,11 @@ import { $, h, act, clock, composer, confirmBox, attachments, dialog, inline, pe
 import { call, client, emit, fileOf, guest, has, linkFor, on, reportCaller, setBadge, signOut, state, style } from '/app.js';
 import { views as boardViews } from '/views.js';
 import { sound } from '/sound.js';
-import { callScene, icon, wallpaper } from './icons.js';
+import { callScene, icon } from './icons.js';
+import { keywords } from './keys.js';
+import { START, calm, paint, undress, wear } from './look.js';
+import { controlPanel } from './panel.js';
+import { shortcuts } from './shortcuts.js';
 import { hush, play } from './sounds.js';
 import { windows } from './wm.js';
 
@@ -14,7 +18,8 @@ const who = () => guest() ? 'guest' : state.me.id, store = { get: k => { try { r
 const pref = { get: k => store.get(`longline-desktop-${k}:${who()}`) ?? (guest() ? null : store.get('longline-desktop-' + k)), set: (k, v) => store.set(`longline-desktop-${k}:${who()}`, v) };
 const small = () => innerWidth < 760, enc = encodeURIComponent, low = s => String(s).toLowerCase(), me = () => state.me.name;
 const split = p => p.replace(/^#?\/?/, '').split('/').map(x => { try { return decodeURIComponent(x); } catch { return x; } });
-let desk = null, letGo = false, dialed = false;
+let desk = null, letGo = false, dialed = false, visitor = {}; // `visitor` is what a guest changed. It is gone when they are.
+const plain = to => split(to).map(enc).join('/'); // an address with nothing in front of it, to compare with another
 
 /* ---------- where to go ---------- */
 // While the desktop is up, an address opens a window. The page underneath never hears of it.
@@ -28,7 +33,7 @@ const signOff = async () => { if (!await settleDrafts('Sign off')) return; letGo
 
 const NATIVE = {
   '': () => { const a = desk.wm.active; a?.page ? a.close() : welcome(); }, home: () => welcome(), desktop: () => welcome(),
-  chat: ([name]) => chatRoom(name), friends: () => friendsBox(), im: ([name]) => name ? im(name) : askIm(), keywords: () => keywordList(), help: () => help(), menu: ([id]) => menuBox(id),
+  chat: ([name]) => chatRoom(name), friends: () => friendsBox(), im: ([name]) => name ? im(name) : askIm(), keywords: () => keywordList(), control: ([part]) => control(part), help: () => help(), menu: ([id]) => menuBox(id),
   mail: ([what, ref, box]) => what === 'new' ? write({ to: ref || '' }) : what === 'read' ? letter(Number(ref), box === 'out' ? 'out' : undefined) : mailbox(what === 'out' ? 'sent' : ''),
 };
 const NEEDS = { chat: 'chat', im: 'chat', mail: 'mail' };
@@ -50,7 +55,7 @@ function describe(r) {
 }
 function page(r) {
   const d = describe(r), was = desk.wm.get(d.key); if (was) { was.focus(); return show(was, r); }
-  desk.wm.open(d.key, { title: d.title, icon: d.pic, w: d.w, h: d.h, cls: 'ld-pagebody', build: w => { w.page = true; w.trail = []; w.at = r; w.pageEl = h('div', { class: 'ld-page' }); w.body.append(w.pageEl); const tall = new ResizeObserver(() => w.pageEl.style.setProperty('--tall', w.pageEl.clientHeight + 'px')); tall.observe(w.pageEl); w.onback = () => { const p = w.trail.pop(); if (p) load(w, p); }; w.onclose = () => { tall.disconnect(); w.stop?.(); }; load(w, r); } });
+  desk.wm.open(d.key, { title: d.title, icon: d.pic, w: d.w, h: d.h, cls: 'ld-pagebody', build: w => { w.page = true; w.trail = []; w.at = r; w.pageEl = h('div', { class: 'ld-page' }); w.body.append(w.pageEl); const tall = new ResizeObserver(() => w.pageEl.style.setProperty('--tall', w.pageEl.clientHeight + 'px')); tall.observe(w.pageEl); w.pin.hidden = false; w.onpin = () => pinPage(w); w.onback = () => { const p = w.trail.pop(); if (p) load(w, p); }; w.onclose = () => { tall.disconnect(); w.stop?.(); }; load(w, r); } });
 }
 function show(w, r) { if (JSON.stringify(w.at) !== JSON.stringify(r)) { w.trail.push(w.at); if (w.trail.length > 40) w.trail.shift(); } load(w, r); }
 // Gives a page of the board what it expects of the main page: its address, a place to draw, and ears that end with it.
@@ -73,7 +78,7 @@ const tile = (pic, label, fn, note, title) => h('button', { class: 'ld-tile', ty
 /* ---------- Welcome ---------- */
 const unread = () => state.badges.mail || 0;
 function welcome() {
-  desk.wm.open('welcome', { title: `Welcome, ${me()}`, icon: 'home', w: 700, h: 470, x: 24, y: 14, cls: 'ld-welcome', build: async w => {
+  desk.wm.open('welcome', { title: `Welcome, ${me()}`, icon: 'home', w: 700, h: 470, x: desk.icons.el.offsetWidth ? Math.round(desk.icons.el.offsetWidth * look().text) + 14 : 24, y: 14, cls: 'ld-welcome', build: async w => {
     const left = h('div', { class: 'ld-big' }), news = h('div', { class: 'ld-news' }, h('p', { class: 'quiet' }, 'Looking for news…')), hello = h('div', { class: 'ld-hello' }, h('h1', {}, 'Welcome, ', h('em', {}, me())), h('p', {}, ''));
     const draw = () => { const n = unread(), here = others().length, on_ = desk.friends.filter(isOn); left.replaceChildren(...[
       has('mail') && tile(n ? 'mail' : 'mail', n ? 'You have new mail' : 'No new mail', () => go('mail'), n ? `${plural(n, 'letter')} to read` : 'Write to somebody'),
@@ -187,22 +192,54 @@ function write({ to = '', subject = '', body = '', reply_to = 0, draft }) {
   } });
 }
 
-/* ---------- keywords ---------- */
-const BUILT = { welcome: 'home', home: 'home', friends: 'friends', message: 'im', im: 'im', write: 'mail/new', menu: 'menu', keywords: 'keywords', help: 'help', people: 'who', members: 'registry', terminal: 'terminal' };
-function words() {
-  const m = new Map(); const put = (w, to) => { w = low(w).trim(); if (w && !m.has(w)) m.set(w, to); }; for (const [w, to] of desk.words) put(w, to); for (const x of flat()) if (x.target !== 'module:desktop') put(x.label, linkFor(x)); for (const x of state.mods) if (x.web && x.id !== 'desktop' && x.id !== 'notices' && x.id !== 'home') put(x.name, '#/' + (x.views[0] || 'module/' + x.id));
-  for (const [w, to] of Object.entries(BUILT)) if ((!NEEDS[split(to)[0]] || has(NEEDS[split(to)[0]])) && (!['who', 'registry', 'terminal'].includes(to) || has(to)) && (to !== 'friends' || !guest())) put(w, to); return m;
+/* ---------- keywords and places ---------- */
+const BUILT = { welcome: 'home', home: 'home', friends: 'friends', message: 'im', im: 'im', write: 'mail/new', menu: 'menu', keywords: 'keywords', control: 'control', 'control panel': 'control', settings: 'control', help: 'help', people: 'who', members: 'registry', terminal: 'terminal' };
+const PICS = { home: 'home', im: 'im', menu: 'menu', keywords: 'keyword', control: 'control', help: 'help', who: 'who' }, open2 = to => !NEEDS[split(to)[0]] || has(NEEDS[split(to)[0]]);
+const hostOf = to => { try { return new URL(to).host; } catch { return ''; } };
+function picOf(to) {
+  if (/^https?:/i.test(to)) return 'url'; const r = split(to), a = plain(to), item = flat().find(m => !/^https?:/i.test(linkFor(m)) && plain(linkFor(m)) === a); if (r[0] === 'mail' && r[1] === 'new') return 'write'; if (item) return kindOf(item); if (r[0] === 'module') return r[1];
+  return PICS[r[0]] || state.mods.find(m => m.views.includes(r[0]))?.id || (r[0] === 'forum' ? 'forums' : r[0]);
 }
-function keyword(text) {
-  const q = low(text).trim(); if (!q) return keywordList(); const all = words(), hit = all.get(q) || [...all].filter(([w]) => w.startsWith(q)).map(x => x[1])[0]; if (hit) return go(hit);
-  const who = state.who.find(w => low(w.name) === q)?.name; if (who && who !== me()) return info(who); if (has('search')) return go('search/' + enc(text.trim())); toast(`There is no keyword “${text.trim()}”.`);
+function kindName(to) { if (/^https?:/i.test(to)) return hostOf(to) || 'Website'; const [a, b] = split(to); if (a === 'door') return 'Door'; if (a === 'forums' && b) return 'Forum'; if (a === 'lib') return 'Files'; if (a === 'page') return 'Page'; const m = state.mods.find(x => a === 'module' ? x.id === b : x.views.includes(a)); return m?.kind === 'game' ? 'Game' : 'Board'; }
+// Everywhere this member can go, best first: their own words, the sysop's, the menu, the parts of the board, and each forum and library.
+function places() {
+  const l = [], put = (word, to, kind) => { if (String(word).trim() && open2(to)) l.push({ word: String(word).trim(), to, kind: kind || kindName(to), pic: picOf(to) }); };
+  for (const [w, to] of desk.mine.words || []) put(w, to, 'Yours'); for (const [w, to] of desk.words) put(w, to); for (const x of flat()) if (x.target !== 'module:desktop') put(x.label, linkFor(x)); for (const x of state.mods) if (x.web && !['desktop', 'notices', 'home'].includes(x.id)) put(x.name, '#/' + (x.views[0] || 'module/' + x.id));
+  for (const [w, to] of Object.entries(BUILT)) if ((!['who', 'registry', 'terminal'].includes(to) || has(to)) && (to !== 'friends' || !guest())) put(w[0].toUpperCase() + w.slice(1), '#/' + to);
+  for (const f of desk.forums) put(f.name, '#/forums/' + f.id); for (const f of desk.libs) put(f.name, '#/lib/' + f.id); return l;
 }
-function keywordList() { desk.wm.open('keywords', { title: 'Keywords', icon: 'keyword', w: 360, h: 380, cls: 'ld-keywords', build: w => { const l = [...words()].sort((a, b) => a[0].localeCompare(b[0])); w.body.append(h('p', {}, 'Type one of these in the box at the top and press Enter. Anything else is looked for on the whole board.'), h('ul', {}, l.map(([k, to]) => h('li', {}, h('button', { class: 'link', type: 'button', onclick: () => go(to) }, k))))); } }); }
+const nameOf = to => { const a = plain(to), p = places().find(x => x.kind !== 'Yours' && (/^https?:/i.test(to) ? x.to === to : plain(x.to) === a)); if (p) return p.word; if (/^https?:/i.test(to)) return hostOf(to); const r = split(to); return r[0] === 'im' ? `Message ${r[1]}` : r[0] === 'mail' && r[2] ? `Write to ${r[2]}` : r[0] === 'registry' && r[1] ? r[1] : r.join(' '); };
+const keyboard = () => desk.keys ??= keywords({ places, people: () => [...new Set([...desk.friends, ...others().map(x => x.name)])], may: v => ({ write: has('mail'), message: has('chat'), info: has('registry') })[v], go, list: () => keywordList(), none: t => toast(`There is no keyword “${t}”.`), get search() { return has('search'); } });
+function keywordList() {
+  desk.wm.open('keywords', { title: 'Keywords', icon: 'keyword', w: 420, h: 400, cls: 'ld-keywords', build: w => { const seen = new Set(), l = places().filter(p => !seen.has(low(p.word)) && seen.add(low(p.word))).sort((a, b) => a.word.localeCompare(b.word));
+    w.body.append(h('p', {}, 'Type one of these in the box at the top, or its first letters, and choose. You can also type ', h('b', {}, 'write'), ', ', h('b', {}, 'message'), ' or ', h('b', {}, 'info'), ' and a name, ', h('b', {}, 'forum'), ' and its name, or ', h('b', {}, 'search'), ' and what to look for.'), h('ul', {}, l.map(p => h('li', {}, h('button', { class: 'link', type: 'button', title: p.kind, onclick: () => go(p.to) }, p.word)))), h('div', { class: 'ld-foot' }, !guest() && btn('Keywords of my own', () => control('words')))); } });
+}
+// A keyword of the member's own: a new one, or `i`, one to change.
+async function wordBox({ word = '', to = '', i = -1, name = '' }) {
+  const mine = desk.mine.words || [], v = await keyboard().choose({ title: i < 0 ? 'Add a keyword' : 'Change a keyword', name: 'Keyword', yes: 'Save', init: word || name, to, people: true, check: n => { const q = low(n).trim(); if (mine.some(([w], k) => k !== i && w === q)) return `You have the keyword “${n}” already. Pick another word.`; const hit = places().find(p => p.kind !== 'Yours' && low(p.word) === q); return hit ? `“${n}” already goes to ${nameOf(hit.to)}. Pick another word.` : ''; } });
+  if (!v) return; const next = mine.map(x => [...x]), w = [low(v.name).trim(), v.to]; i < 0 ? next.push(w) : next.splice(i, 1, w); if (await keep('words', next)) { desk.wm.get('control')?.lists(); toast(`Type “${w[0]}” to go to ${nameOf(w[1])}.`); }
+}
+
+/* ---------- what a member keeps ---------- */
+const look = () => ({ ...START, ...desk?.mine.look });
+async function store_(part, value) { const v = guest() ? structuredClone(value) : await call('desktop.save', { part, value }); if (guest()) visitor[part] = v; if (desk) desk.mine[part] = v; }
+// Says so when the board could not keep it, and offers to try again. What was there before stays until it can.
+async function keep(part, value) { for (;;) { try { await store_(part, value); return true; } catch (e) { if (await dialog('That was not saved', h('p', {}, e.message), [['Try again', 'yes'], ['Cancel', '']]) !== 'yes') return false; } } }
+const dress = () => { if (!desk) return; wear(look()); desk.fit(); desk.icons.draw(); };
+const usual = () => { const gm = state.menu.find(m => m.target === 'menu' && /game/i.test(m.label)); return [has('mail') && ['Mail', '#/mail'], has('chat') && ['Chat', '#/chat'], !guest() && ['Friends', '#/friends'], has('forums') && ['Forums', '#/forums'], gm && ['Games', linkFor(gm)], ['Control Panel', '#/control']].filter(Boolean).map(([name, to]) => ({ name, to })); };
+const shelf = () => desk.mine.icons || usual();
+function openShortcut(x, remove) {
+  if (/^https?:/i.test(x.to)) return open_(x.to); const r = split(x.to), there = NATIVE[r[0]] ? open2(x.to) && (r[0] !== 'menu' || !r[1] || flat().some(m => String(m.id) === r[1])) : r[0] === 'module' ? state.mods.some(m => m.id === r[1]) : ['door', 'page'].includes(r[0]) ? has(r[0] === 'door' ? 'doors' : 'pages') : !!boardViews[r[0]] || state.mods.some(m => m.views.includes(r[0]));
+  if (there) return go(x.to); dialog(`${x.name} is not here now`, h('p', {}, 'It has been turned off, or is no longer open to you.'), [['Remove the shortcut', 'yes'], ['Leave it', '']]).then(v => v === 'yes' && remove());
+}
+async function pinPage(w) { const name = await promptBox('Add to the desktop', 'Name', (w.at.length > 1 && w.pageEl.querySelector('h1')?.textContent.trim() || w.title).slice(0, 40), 'Add'); if (name?.trim() && await desk.icons.add(name.trim(), '#/' + w.at.map(enc).join('/'))) toast(`${name.trim()} is on the desktop.`); }
+async function addShortcut() { const v = await keyboard().choose({ title: 'Add a shortcut', name: 'Name', yes: 'Add', fill: true, people: !guest() }); if (v && await desk.icons.add(v.name, v.to)) toast(`${v.name} is on the desktop.`); }
+const control = part => controlPanel({ look, keepLook: async l => { await store_('look', l); dress(); }, guest, dial: () => desk.dial, pref, wm: desk.wm, shortcuts: desk.icons, addShortcut, resetIcons: async () => { if (await keep('icons', null)) desk.icons.draw(); }, words: () => desk.mine.words || [], keepWords: async l => { if (await keep('words', l)) desk.wm.get('control')?.lists(); }, word: wordBox, nameOf, allWords: keywordList }, ['look', 'icons', 'words', 'sounds', 'start'].includes(part) ? part : 'look');
 
 /* ---------- Help, and what each member can choose ---------- */
 function help() {
-  desk.wm.open('help', { title: 'Help', icon: 'help', w: 460, h: 440, cls: 'ld-help', build: w => { const box = (label, k, def, hint) => { const i = h('input', { type: 'checkbox', checked: (pref.get(k) ?? def) === '1', onchange: () => pref.set(k, i.checked ? '1' : '0') }); return h('label', { class: 'check' }, i, h('span', {}, label, hint ? h('small', {}, hint) : null)); };
-    w.body.append(h('h1', {}, 'The desktop'), h('p', {}, 'This is the same board as the ordinary pages, SSH and Telnet show, with the same people on it. Only the look is different.'), h('ul', {}, ['Drag a window by its title. Drag an edge or a corner to size it. Double-click the title to fill the desktop.', 'Every open window has a button along the bottom. A yellow one has something new in it.', 'Double-click a name to send an instant message. It reaches people on Telnet and SSH too.', 'Type a keyword at the top to go straight somewhere.', 'Fullscreen, at the top right, hides the rest of the browser. Press Esc to come back.', 'Leave the desktop, under Go, brings back the ordinary pages.'].map(x => h('li', {}, x))), h('h2', {}, 'For you, in this browser'), box('Open the desktop when I sign in', 'auto', '0'), desk.dial && box('Show the dial-up screen', 'dial', '1'), sound.toggle(h), h('p', {}, btn('Put windows back where they started', () => { desk.wm.reset(); toast('Done.'); }))); } });
+  desk.wm.open('help', { title: 'Help', icon: 'help', w: 460, h: 440, cls: 'ld-help', build: w => {
+    w.body.append(h('h1', {}, 'The desktop'), h('p', {}, 'This is the same board as the ordinary pages, SSH and Telnet show, with the same people on it. Only the look is different.'), h('ul', {}, ['Drag a window by its title. Drag an edge or a corner to size it. Double-click the title to fill the desktop.', 'Every open window has a button along the bottom. A yellow one has something new in it.', 'Double-click a name to send an instant message. It reaches people on Telnet and SSH too.', 'Type a keyword at the top to go straight somewhere. A few letters are enough, and then you choose.', 'The pictures on the desktop are shortcuts. Drag one to move it. Right-click one, or press the small arrow beside it, for more. With the keyboard, Alt and an arrow key move it.', 'To keep a page on the desktop, press the + in the title of its window.', 'Show desktop, at the bottom, puts every window away, and brings them back.', 'Fullscreen, at the top right, hides the rest of the browser. Press Esc to come back.', 'Leave the desktop, under Go, brings back the ordinary pages.'].map(x => h('li', {}, x))), h('h2', {}, 'Make it yours'), h('p', {}, 'Themes, wallpaper, bigger text, sounds, shortcuts, keywords of your own, and what opens when you sign in are in the Control Panel.'), h('div', { class: 'ld-foot' }, btn('Open the Control Panel', () => control()))); } });
 }
 
 /* ---------- fullscreen ---------- */
@@ -215,44 +252,46 @@ const sizeChanged = b => { if (!document.fullscreenElement && wide && Date.now()
 
 /* ---------- the frame around it all ---------- */
 const menus = () => ({
-  Go: [['Welcome', () => welcome()], ['Main menu', () => menuBox()], ['Keywords', () => keywordList()], null, ...state.menu.filter(m => m.target !== 'module:desktop' && m.target !== 'module:home').map(m => [m.label, () => go(linkFor(m))]), null, ['Leave the desktop', leave]],
+  Go: [['Welcome', () => welcome()], ['Main menu', () => menuBox()], ['Keywords', () => keywordList()], ['Control Panel', () => control()], null, ...state.menu.filter(m => m.target !== 'module:desktop' && m.target !== 'module:home').map(m => [m.label, () => go(linkFor(m))]), null, ['Leave the desktop', leave]],
   Mail: has('mail') && [['Read mail', () => go('mail')], ['Write mail', () => write({})], ['Sent mail', () => go('mail/out')]],
   People: [has('chat') && ['Chat', () => go('chat')], has('chat') && ['Instant message', askIm], !guest() && ['Friends', friendsBox], has('who') && ['Who is online', () => go('who')], has('registry') && ['Registry', () => go('registry')]].filter(Boolean),
-  Windows: [...(document.fullscreenEnabled ? [[document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen', fullscreen], null] : []), ['Side by side', () => desk.wm.tile()], ['One behind another', () => desk.wm.cascade()], ['Close all', closeAll], ...(desk.wm.all().length ? [null, ...desk.wm.all().map(w => [w.title, () => w.focus()])] : [])],
-  Help: [['How it works', help], ['Keywords', keywordList]],
+  Windows: [['Show desktop', () => desk.wm.bare()], ...(document.fullscreenEnabled ? [[document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen', fullscreen], null] : []), ['Side by side', () => desk.wm.tile()], ['One behind another', () => desk.wm.cascade()], ['Close all', closeAll], ...(desk.wm.all().length ? [null, ...desk.wm.all().map(w => [w.title, () => w.focus()])] : [])],
+  Help: [['How it works', help], ['Keywords', keywordList], ['Control Panel', () => control()]],
 });
 function dropdown(b, name) {
   const open = b.getAttribute('aria-expanded') === 'true'; shutMenus(); if (open) return; const items = menus()[name], box = h('div', { class: 'ld-drop', role: 'menu' }, items.map(x => x ? h('button', { role: 'menuitem', type: 'button', onclick: () => { shutMenus(); x[1](); } }, x[0]) : h('hr'))); b.setAttribute('aria-expanded', 'true'); b.after(box); box.querySelector('button')?.focus();
   box.addEventListener('keydown', e => { const l = [...box.querySelectorAll('button')], i = l.indexOf(document.activeElement); if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); l[(i + (e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length].focus(); } if (e.key === 'Escape') { shutMenus(); b.focus(); } });
 }
-const shutMenus = () => { for (const x of desk?.root.querySelectorAll('.ld-drop') || []) x.remove(); for (const b of desk?.root.querySelectorAll('.ld-menus [aria-expanded=true]') || []) b.setAttribute('aria-expanded', 'false'); };
+const shutMenus = () => { for (const x of desk?.root.querySelectorAll('.ld-menus .ld-drop') || []) x.remove(); for (const b of desk?.root.querySelectorAll('.ld-menus [aria-expanded=true]') || []) b.setAttribute('aria-expanded', 'false'); };
 function redraw() {
-  if (!desk) return; for (const w of desk.wm.all()) if (['welcome', 'friends', 'menu'].includes(w.key) || w.key.startsWith('menu:')) w.draw?.(); const n = unread(); desk.mailB?.classList.toggle('lit', n > 0); if (desk.mailN) { desk.mailN.textContent = n || ''; desk.mailN.hidden = !n; } desk.count.textContent = `${plural(new Set(state.who.map(w => w.name)).size || 1, 'person', 'people')} online`;
+  if (!desk) return; for (const w of desk.wm.all()) if (['welcome', 'friends', 'menu'].includes(w.key) || w.key.startsWith('menu:')) w.draw?.(); const n = unread(); desk.mailB?.classList.toggle('lit', n > 0); if (desk.mailN) { desk.mailN.textContent = n || ''; desk.mailN.hidden = !n; } desk.icons.count(); desk.count.textContent = `${plural(new Set(state.who.map(w => w.name)).size || 1, 'person', 'people')} online`;
 }
 function build() {
-  const area = h('div', { class: 'ld-area' }), strip = h('div', { class: 'ld-strip', 'aria-label': 'Open windows' }), sky = h('canvas', { class: 'ld-sky', 'aria-hidden': 'true' }), count = h('span', { class: 'ld-on' }), time = h('span', { class: 'ld-time' }), tools = h('div', { class: 'ld-tools', role: 'toolbar', 'aria-label': 'Shortcuts' }), bar = h('div', { class: 'ld-menus' }), word = h('input', { 'aria-label': 'Keyword', placeholder: 'Type a keyword', autocomplete: 'off', maxlength: 80 });
+  const area = h('div', { class: 'ld-area' }), strip = h('div', { class: 'ld-strip', 'aria-label': 'Open windows' }), sky = h('canvas', { class: 'ld-sky', 'aria-hidden': 'true' }), count = h('span', { class: 'ld-on' }), time = h('span', { class: 'ld-time' }), tools = h('div', { class: 'ld-tools', role: 'toolbar', 'aria-label': 'Shortcuts' }), bar = h('div', { class: 'ld-menus' }), word = h('div', { class: 'ld-wordat' }), bare = h('button', { class: 'ld-chip ld-bare', type: 'button', 'aria-pressed': 'false', title: 'Put every window away, or bring them back', onclick: () => desk.wm.bare() }, icon('desktop', .67), h('span', {}, 'Show desktop'));
   const full = h('button', { class: 'ld-full', type: 'button', title: 'Press Esc to come back', hidden: !document.fullscreenEnabled, onclick: fullscreen }, 'Fullscreen');
-  const root = h('div', { class: 'ld-root' }, h('div', { class: 'ld-top' }, h('div', { class: 'ld-head' }, bar, h('b', {}, state.name), full, h('button', { class: 'ld-off', type: 'button', onclick: signOff }, 'Sign off')), h('div', { class: 'ld-bar' }, tools, h('form', { class: 'ld-word', onsubmit: e => { e.preventDefault(); const v = word.value; word.value = ''; keyword(v); } }, word, h('button', { class: 'btn' }, 'Go')))), h('div', { class: 'ld-out' }, sky, area), h('div', { class: 'ld-under' }, strip, count, time));
-  desk = { root, area, count, friends: [], words: [], dial: true, up: true, stale: false, subs: [] }; desk.wm = windows(area, strip, { get: () => json(pref.get('windows')), set: v => pref.set('windows', JSON.stringify(v)) });
+  const root = h('div', { class: 'ld-root' }, h('div', { class: 'ld-top' }, h('div', { class: 'ld-head' }, bar, h('b', {}, state.name), full, h('button', { class: 'ld-off', type: 'button', onclick: signOff }, 'Sign off')), h('div', { class: 'ld-bar' }, tools, word)), h('div', { class: 'ld-out' }, sky, area), h('div', { class: 'ld-under' }, bare, strip, count, time));
+  desk = { root, area, count, friends: [], words: [], forums: [], libs: [], mine: guest() ? visitor : {}, dial: true, up: true, stale: false, subs: [] }; desk.wm = windows(area, strip, { get: () => json(pref.get('windows')), set: v => pref.set('windows', JSON.stringify(v)) }, () => look().text);
+  desk.icons = shortcuts({ list: shelf, keep: l => keep('icons', l), pic: picOf, open: openShortcut, count: to => { const r = split(to); return r.length === 1 && NEEDS[r[0]] ? state.badges[r[0]] || 0 : 0; }, look, wm: desk.wm, root: () => root, guest, word: x => wordBox({ to: x.to, name: x.name }), drawn: () => { desk.tools?.(); redraw(); } }); sky.after(desk.icons.el); word.replaceWith(keyboard().box());
+  root.querySelector('.ld-out').addEventListener('contextmenu', e => { if (e.target.closest('.ld-win, .ld-icons > li')) return; e.preventDefault(); desk.icons.pop([['Add a shortcut', addShortcut], ['New folder', desk.icons.addFolder], null, ['Show desktop', () => desk.wm.bare()], ['Change the look', () => control('look')]], e.clientX, e.clientY); });
   desk.tools = () => { const gm = state.menu.find(m => m.target === 'menu' && /game/i.test(m.label)), t = (pic, label, fn) => h('button', { type: 'button', class: 'ld-tool', onclick: fn }, icon(pic), h('span', {}, label)); desk.mailN = h('i', { class: 'ld-n', hidden: true }); desk.mailB = has('mail') ? t('mail', 'Read', () => go('mail')) : null; desk.mailB?.append(desk.mailN);
-    tools.replaceChildren(...[desk.mailB, has('mail') && t('write', 'Write', () => write({})), has('chat') && t('chat', 'Chat', () => go('chat')), has('chat') && t('im', 'Message', askIm), !guest() && t('friends', 'Friends', friendsBox), h('hr'), has('forums') && t('forums', 'Forums', () => go('forums')), has('libs') && t('files', 'Files', () => go('libs')), has('videos') && t('videos', 'Videos', () => go('videos')), gm && t('games', 'Games', () => menuBox(gm.id)), t('menu', 'Menu', () => menuBox())].filter(Boolean)); bar.replaceChildren(...Object.entries(menus()).filter(([, v]) => v).map(([k]) => h('span', {}, h('button', { type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: e => dropdown(e.currentTarget, k) }, k)))); };
+    tools.replaceChildren(...[desk.mailB, has('mail') && t('write', 'Write', () => write({})), has('chat') && t('chat', 'Chat', () => go('chat')), has('chat') && t('im', 'Message', askIm), !guest() && t('friends', 'Friends', friendsBox), (!guest() || has('mail') || has('chat')) && h('hr'), has('forums') && t('forums', 'Forums', () => go('forums')), has('libs') && t('files', 'Files', () => go('libs')), has('videos') && t('videos', 'Videos', () => go('videos')), gm && t('games', 'Games', () => menuBox(gm.id)), t('menu', 'Menu', () => menuBox()), ...(() => { const l = shelf().flatMap(x => x.in || [x]).filter(x => x.bar); return l.length ? [h('hr'), ...l.map(x => t(picOf(x.to), x.name, () => openShortcut(x, () => desk.icons.change(all => { for (const y of all.flatMap(z => z.in || [z])) if (y.to === x.to) delete y.bar; }))))] : []; })()].filter(Boolean)); bar.replaceChildren(...Object.entries(menus()).filter(([, v]) => v).map(([k]) => h('span', {}, h('button', { type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: e => dropdown(e.currentTarget, k) }, k)))); };
   // Links inside a window open windows. Keys pressed here are not letters of the main menu.
   root.addEventListener('click', e => { if (!e.target.closest('.ld-menus')) shutMenus(); const a = e.target.closest('a[href]'); if (!a || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || a.target === '_blank') return; const to = a.getAttribute('href'); if (to.startsWith('#')) { e.preventDefault(); go(to); } });
-  const keys = e => { if (desk?.up && !e.ctrlKey && !e.metaKey && !e.altKey) e.stopPropagation(); }, fit = () => { if (!desk?.up) return; wallpaper(sky, area.clientWidth || innerWidth, area.clientHeight || innerHeight); desk.wm.refit(); }; document.addEventListener('keydown', keys); addEventListener('resize', fit); desk.fit = fit; const sized = () => sizeChanged(full); document.addEventListener('fullscreenchange', sized); sized(); root.addEventListener('click', e => { if (wide && e.target.closest('.termwrap.full .btn')) again_ = Date.now(); }, true);
+  const keys = e => { if (desk?.up && !e.ctrlKey && !e.metaKey && !e.altKey) e.stopPropagation(); }, fit = () => { if (!desk?.up) return; paint(sky, area.clientWidth || innerWidth, area.clientHeight || innerHeight, look()); desk.wm.refit(); }; document.addEventListener('keydown', keys); addEventListener('resize', fit); desk.fit = fit; const asks = ['(prefers-color-scheme: dark)', '(prefers-contrast: more)', '(prefers-reduced-motion: reduce)'].map(q => matchMedia(q)); for (const q of asks) q.addEventListener('change', dress); const sized = () => sizeChanged(full); document.addEventListener('fullscreenchange', sized); sized(); root.addEventListener('click', e => { if (wide && e.target.closest('.termwrap.full .btn')) again_ = Date.now(); }, true);
   const tick = () => { time.textContent = clock(Date.now()); }; tick(); const timer = setInterval(tick, 5000), box = $('#toasts');
   // A message that has a window of its own needs no notice in the corner.
   const watch = new MutationObserver(l => { for (const r of l) for (const n of r.addedNodes) if (Date.now() - handled < 300 && /^.{1,40}? (says|whispers): /.test(n.textContent || '')) n.remove(); }); if (box) watch.observe(box, { childList: true });
-  desk.subs.push(() => { document.removeEventListener('keydown', keys); removeEventListener('resize', fit); document.removeEventListener('fullscreenchange', sized); if (wide && document.fullscreenElement) document.exitFullscreen().catch(() => {}); wide = false; clearInterval(timer); watch.disconnect(); },
+  desk.subs.push(() => { for (const q of asks) q.removeEventListener('change', dress); desk.icons.done(); undress(); document.removeEventListener('keydown', keys); removeEventListener('resize', fit); document.removeEventListener('fullscreenchange', sized); if (wide && document.fullscreenElement) document.exitFullscreen().catch(() => {}); wide = false; clearInterval(timer); watch.disconnect(); },
     on('hello', () => { desk.stale = true; }), on('who', redraw), on('me', redraw), on('mail', d => { setBadge('mail', d.unread); if (d.from) { play('mail', state.me.settings.sounds ? 450 : 0); mailAgain(); } redraw(); }), on('chat', d => { if (d.kind === 'whisper') gotMessage(d.from, d); }), on('page', d => gotMessage(d.from, { from: d.from, to: me(), text: d.text, at: d.at })),
     on('presence', ({ name, on: here }) => { if (name === me()) return; const mine = desk.friends.some(f => low(f) === low(name)), w = desk.wm.get('im:' + low(name)); if (w) { talk(name).log.push({ note: `${name} has signed ${here ? 'on' : 'off'}.` }); w.draw(); } if (!mine) return; const say = here ? 'opened' : 'closed'; lately.set(name, say); play(here ? 'arrive' : 'leave'); setTimeout(redraw, 60); setTimeout(() => { if (lately.get(name) === say) { lately.delete(name); redraw(); } }, 9000); }));
-  desk.tools(); return desk;
+  wear(look()); desk.icons.draw(); return desk;
 }
-function destroy() { if (!desk) return; const d = desk; hush(); d.up = false; for (const w of unsent()) w.save(); d.wm.clear(); for (const f of d.subs) f(); d.root.remove(); desk = null; }
+function destroy() { if (!desk) return; const d = desk; hush(); d.up = false; for (const w of unsent()) w.save(); d.wm.clear(); for (const f of d.subs) f(); d.root.remove(); desk = null; if (!state.me || !guest()) visitor = {}; }
 
 /* ---------- the call ---------- */
 function dialing() {
   return new Promise(done => {
-    const pic = h('canvas', { class: 'ld-call', role: 'img', 'aria-label': 'A call travelling along telephone wires from a house to the board' }), say = h('p', { class: 'ld-saying', role: 'status' }), still = matchMedia('(prefers-reduced-motion: reduce)').matches, total = still ? 900 : 5700; let over = false, raf = 0;
+    const pic = h('canvas', { class: 'ld-call', role: 'img', 'aria-label': 'A call travelling along telephone wires from a house to the board' }), say = h('p', { class: 'ld-saying', role: 'status' }), still = calm(look()), total = still ? 900 : 5700; let over = false, raf = 0;
     const end = () => { if (over) return; over = true; cancelAnimationFrame(raf); hush(); el.remove(); done(); }, again = h('input', { type: 'checkbox', checked: true, onchange: () => pref.set('dial', again.checked ? '1' : '0') });
     const el = h('section', { class: 'ld-win on ld-dial', role: 'group', 'aria-label': 'Calling the board' }, h('header', { class: 'ld-title' }, h('span', { class: 'ld-pic' }, icon('desktop', .67)), h('h2', {}, `Calling ${state.name}`)), h('div', { class: 'ld-body' }, pic, say, h('div', { class: 'ld-foot' }, h('label', { class: 'check' }, again, h('span', {}, 'Show this each time')), btn('Skip', end, 'primary')))); desk.area.append(el); el.querySelector('.btn').focus();
     const STEPS = [[0, 'Dialing 555-0142…'], [.45, 'The modems are talking…'], [.82, `Signing on as ${me()}…`]], began = performance.now(); if (!still) play('dial');
@@ -266,9 +305,10 @@ async function desktop(c) {
   const again = !!desk, d = desk || build(); d.up = true; if (!d.root.isConnected) { c.show(d.root); d.fit(); }
   // The page is drawn again after the connection drops for a moment. The windows stay, and the ones that need the board ask it again.
   c.cleanup(() => { d.up = home(); if (!d.up) destroy(); }); if (again && !d.stale) return; d.stale = false;
-  const o = await call('desktop.open'); if (c.gone || desk !== d) return; d.friends = o.friends; d.words = o.keywords; d.dial = o.dial; d.tools(); redraw();
+  // These two are asked first, so that the board says last that this member is at the desktop.
+  const near = part => has(part) ? call(part + '.list').then(l => Array.isArray(l) ? l : [], () => []) : [], [fs, ls, o] = await Promise.all([near('forums'), near('libs'), call('desktop.open')]); if (c.gone || desk !== d) return; d.friends = o.friends; d.words = o.keywords; d.dial = o.dial; d.forums = fs; d.libs = ls; if (!guest()) d.mine = o.mine || {}; dress(); redraw();
   if (again) { for (const w of d.wm.all()) if (w.page) load(w, w.at); mailAgain(); return; }
-  if (o.dial && !dialed && pref.get('dial') !== '0') { await dialing(); if (desk !== d) return; } dialed = true; if (d.root.isConnected) { play('welcome'); if (!guest() && innerWidth > 1000) friendsBox(); welcome(); if (has('mail')) { const l = Object.entries(kept()).sort((a, b) => a[1].at - b[1].at); for (const [id, x] of l) write({ ...x.base, draft: { ...x, id } }); if (l.length) toast(l.length > 1 ? `Here are the ${l.length} letters you had not sent.` : 'Here is the letter you had not sent.'); } }
+  if (o.dial && !dialed && pref.get('dial') !== '0') { await dialing(); if (desk !== d) return; } dialed = true; if (d.root.isConnected) { play('welcome'); const l = look(); if (l.friends && !guest() && innerWidth > 1000) friendsBox(); if (l.welcome) welcome(); if (has('mail')) { const l = Object.entries(kept()).sort((a, b) => a[1].at - b[1].at); for (const [id, x] of l) write({ ...x.base, draft: { ...x, id } }); if (l.length) toast(l.length > 1 ? `Here are the ${l.length} letters you had not sent.` : 'Here is the letter you had not sent.'); } }
 }
 export const views = { desktop };
 // Runs once after sign-in. People who like the desktop best start there.

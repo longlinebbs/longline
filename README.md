@@ -10,7 +10,7 @@ A bulletin board system for Linux, in the spirit of The Major BBS and Worldgroup
 
 - **Talk:** live chat, forums, private mail, polls, and news of replies by e-mail or on a phone
 - **Share:** file libraries, videos, and an ANSI art editor
-- **Look:** ordinary pages, an 80-column terminal, or a desktop with windows, friends and instant messages
+- **Look:** ordinary pages, an 80-column terminal, or a desktop with windows, themes, shortcuts, friends and instant messages
 - **Play:** a casino, two MUDs, trivia, Drop Four and more, plus DOS and Linux door games
 - **Run it:** HTTPS, nightly backups, restore and updates, each with one command
 - **Free:** [MIT-0](LICENSE). No ads, no tracking, and no packages to install besides Node.js 22.13 or newer
@@ -56,6 +56,8 @@ Or without installing anything:
 ![The main menu in a terminal](docs/images/menu-terminal.png)
 
 ![The desktop: chat, mail and friends in windows](docs/images/desktop.png)
+
+![The same desktop in its Midnight theme, with the Control Panel open](docs/images/desktop-midnight.png)
 
 ## Help and ideas
 

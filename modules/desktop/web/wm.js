@@ -5,7 +5,7 @@ import { icon } from './icons.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // `saved` keeps where windows were: get() and set(all).
-export function windows(area, strip, saved) {
+export function windows(area, strip, saved, zoom = () => 1) {
   const places = () => saved.get() || {}, keepPlace = (k, v) => saved.set({ ...places(), [k]: v });
   const all = new Map(); let top = 1, step = 0, active = null;
   const room = () => ({ w: area.clientWidth || innerWidth, h: area.clientHeight || innerHeight - 140 });
@@ -25,12 +25,12 @@ export function windows(area, strip, saved) {
   // `quiet` opens a window without taking the keyboard away from whatever the member is typing in.
   function open(key, o, quiet) {
     const was = all.get(key); if (was) { quiet ? was !== active && (was.wants = true, mark()) : focus(was); return was; }
-    const r = room(), saved_ = o.keep === false ? null : places()[o.kind || key], w = { key, def: { w: o.w || 560, h: o.h || 400 }, title: o.title, icon: o.icon || key, w: clamp(saved_?.w || o.w || 560, 220, r.w), h: clamp(saved_?.h || o.h || 400, 140, r.h), z: ++top, min: false, max: false };
+    const r = room(), saved_ = o.keep === false ? null : places()[o.kind || key], w = { key, def: { w: (o.w || 560) * zoom(), h: (o.h || 400) * zoom() }, title: o.title, icon: o.icon || key, w: clamp(saved_?.w || (o.w || 560) * zoom(), 220, r.w), h: clamp(saved_?.h || (o.h || 400) * zoom(), 140, r.h), z: ++top, min: false, max: false };
     if (saved_ && (!o.kind || ![...all.values()].some(x => x.kind === o.kind))) { w.x = saved_.x; w.y = saved_.y; } else { step = (step + 1) % 7; w.x = o.x ?? clamp((r.w - w.w) / 2 - 70 + step * 24, 4, Math.max(4, r.w - w.w)); w.y = o.y ?? clamp(14 + step * 24, 4, Math.max(4, r.h - w.h)); } w.kind = o.kind;
     w.name = h('h2', {}, o.title); w.body = h('div', { class: 'ld-body ' + (o.cls || '') }); w.pic = h('span', { class: 'ld-pic' }, icon(w.icon, .67));
     const b = (cls, label, fn) => h('button', { class: 'ld-tb ' + cls, 'aria-label': label, title: label, onclick: e => { e.stopPropagation(); fn(); } }, h('i')); w.grow = b('grow', 'Fill the desktop', () => maximize(w));
-    w.back = b('back', 'Back', () => w.onback?.()); w.back.hidden = true;
-    w.bar = h('header', { class: 'ld-title', ondblclick: e => { if (!e.target.closest('button')) maximize(w); } }, w.pic, w.back, w.name, b('min', 'Put away', () => minimize(w)), w.grow, b('shut', 'Close', () => close(w)));
+    w.back = b('back', 'Back', () => w.onback?.()); w.back.hidden = true; w.pin = b('pin', 'Add to the desktop', () => w.onpin?.()); w.pin.hidden = true;
+    w.bar = h('header', { class: 'ld-title', ondblclick: e => { if (!e.target.closest('button')) maximize(w); } }, w.pic, w.back, w.name, w.pin, b('min', 'Put away', () => minimize(w)), w.grow, b('shut', 'Close', () => close(w)));
     w.el = h('section', { class: 'ld-win', role: 'group', 'aria-label': o.title, tabindex: -1 }, w.bar, w.body, ...['e', 's', 'se', 'w', 'sw'].map(d => h('span', { class: 'ld-size ' + d, 'data-d': d })));
     w.el.addEventListener('pointerdown', () => { if (active !== w) raise(w); }, true); w.el.addEventListener('focusin', () => { if (active !== w && !w.min) raise(w); });
     const moved = () => { if (!w.max && o.keep !== false) keepPlace(o.kind || key, { x: w.x, y: w.y, w: w.w, h: w.h }); };
@@ -41,9 +41,11 @@ export function windows(area, strip, saved) {
   }
   // A window that opens by itself goes just behind the one in use, so nobody's typing ends up in it. The strip below says it is there.
   function raiseUnder(w) { const a = active; w.z = ++top; w.el.style.zIndex = w.z; a.z = ++top; a.el.style.zIndex = a.z; }
+  // Puts every window away, or brings back the ones that were put away together.
+  let away = []; const bare = () => { const v = [...all.values()].filter(w => !w.min).sort((a, b) => a.z - b.z); if (v.length) { away = v; for (const w of v) w.min = true; active = null; mark(); } else { const back = away.filter(w => all.has(w.key)); away = []; for (const w of back) raise(w); if (back.length) focus(back.at(-1)); } };
   const refit = () => { for (const w of all.values()) fit(w); }, cascade = () => { [...all.values()].filter(w => !w.min).sort((a, b) => a.z - b.z).forEach((w, i) => { setMax(w, false); w.x = 12 + i % 12 * 26; w.y = 10 + i % 12 * 26; fit(w); }); };
   return { open, close, get: k => all.get(k), get active() { return active; }, all: () => [...all.values()], refit, focus, minimize,
     tile() { const v = [...all.values()].filter(w => !w.min), r = room(), n = v.length; if (!n) return; const cols = Math.ceil(Math.sqrt(n)), rows = Math.ceil(n / cols); v.forEach((w, i) => { setMax(w, false); w.w = Math.floor(r.w / cols); w.h = Math.floor(r.h / rows); w.x = i % cols * w.w; w.y = Math.floor(i / cols) * w.h; put(w); }); },
-    cascade, reset() { saved.set({}); for (const w of all.values()) Object.assign(w, w.def); cascade(); refit(); },
+    cascade, bare, reset() { saved.set({}); for (const w of all.values()) Object.assign(w, w.def); cascade(); refit(); },
     clear() { for (const w of [...all.values()]) { all.delete(w.key); w.onclose?.(); w.el.remove(); } active = null; mark(); } };
 }

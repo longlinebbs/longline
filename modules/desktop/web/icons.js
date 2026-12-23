@@ -30,6 +30,8 @@ const ART = {
   keyword: [['k', 1, 6, 22, 13], ['g', 2, 7, 20, 11], ['w', 4, 9, 3, 2], ['w', 8, 9, 3, 2], ['w', 12, 9, 3, 2], ['w', 16, 9, 4, 2], ['w', 5, 12, 3, 2], ['w', 9, 12, 3, 2], ['w', 13, 12, 3, 2], ['w', 17, 12, 3, 2], ['y', 7, 15, 10, 2]],
   home: [['k', 11, 2, 1, 13, 'l'], ['k', 12, 2, 22, 13, 'l'], ['r', 10, 4, 4, 2], ['r', 7, 7, 10, 3], ['r', 4, 10, 16, 2], ['k', 3, 12, 18, 10], ['c', 4, 12, 16, 9], ['n', 10, 15, 4, 7], ['y', 6, 14, 3, 3], ['y', 16, 14, 3, 3]],
   desktop: [['k', 1, 3, 22, 18], ['T', 2, 4, 20, 16], ['k', 4, 6, 11, 9], ['w', 5, 9, 9, 5], ['t', 5, 7, 9, 2], ['k', 10, 10, 11, 9], ['w', 11, 13, 9, 5], ['r', 11, 11, 9, 2]],
+  folder: [['k', 1, 4, 10, 4], ['o', 2, 5, 8, 3], ['k', 1, 7, 22, 14], ['y', 2, 8, 20, 12], ['w', 2, 8, 20, 1], ['o', 2, 19, 20, 1]],
+  control: [['k', 1, 2, 22, 20], ['g', 2, 3, 20, 18], ['k', 6, 5, 1, 14], ['k', 12, 5, 1, 14], ['k', 18, 5, 1, 14], ['r', 4, 13, 5, 3], ['y', 10, 7, 5, 3], ['T', 16, 11, 5, 3]],
   opened: [['k', 6, 2, 13, 21], ['T', 7, 3, 11, 19], ['k', 3, 4, 7, 19], ['N', 4, 5, 5, 17], ['y', 7, 13, 1, 2]],
   closed: [['k', 6, 2, 13, 21], ['n', 7, 3, 11, 19], ['N', 9, 5, 7, 7], ['N', 9, 14, 7, 7], ['y', 16, 12, 1, 2]],
 };
@@ -42,8 +44,14 @@ export function icon(name, scale = 1) {
 /* ---------- the telephone line: behind the windows, and on the dial-up screen ---------- */
 const pole = (g, x, foot, tall) => { g.fillStyle = '#6d4014'; g.fillRect(x, foot - tall, 3, tall); g.fillStyle = '#8f581f'; g.fillRect(x, foot - tall, 1, tall); g.fillStyle = '#7a4917'; g.fillRect(x - 9, foot - tall + 4, 21, 2); g.fillRect(x - 7, foot - tall + 11, 17, 2); g.fillStyle = '#c9d6d3'; for (const i of [-9, 10]) g.fillRect(x + i, foot - tall + 2, 2, 2); };
 const sag = (x, a, b, y, deep) => { const t = (x - a) / (b - a); return y + deep * 4 * t * (1 - t); };
-// Paints the night outside, a third of its real size.
-export function wallpaper(c, w, h) {
+// Paints the outside, a third of its real size: the night, or first light, in the colors of the theme.
+const PLAIN = { classic: '#0f4a48', midnight: '#191d3a', contrast: '#000000' };
+export function wallpaper(c, w, h, theme = 'classic', wall = 'lines') {
+  if (wall === 'plain' || theme === 'contrast') { c.width = c.height = 1; const g = c.getContext('2d'); g.fillStyle = PLAIN[theme]; g.fillRect(0, 0, 1, 1); return; }
+  night(c, w, h); if (theme === 'classic' && wall === 'lines') return; const g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height), p = d.data, dim = theme === 'midnight' ? .72 : 1;
+  for (let i = 0; i < p.length; i += 4) { const k = (p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11) / 255; if (wall === 'dawn') { const y = (i / 4 / c.width) / c.height; p[i] = (p[i] * .8 + 150 * y) * dim; p[i + 1] = (p[i + 1] * .7 + 70 * y) * dim; p[i + 2] = (p[i + 2] * .8 + 60 * (1 - y)) * dim; } else { p[i] = p[i] * .55 + k * 90; p[i + 1] = p[i + 1] * .45 + k * 40; p[i + 2] = p[i + 2] * .8 + 34 + k * 60; } } g.putImageData(d, 0, 0);
+}
+function night(c, w, h) {
   const W = c.width = Math.ceil(w / 3), H = c.height = Math.ceil(h / 3), g = c.getContext('2d'), sky = ['#071d26', '#08242c', '#0a2c33', '#0c353a', '#0f3f41', '#164b48', '#24584b', '#45664a'], ground = H - 14, band = Math.ceil(ground / sky.length);
   for (let y = 0; y < ground; y++) for (let x = 0; x < W; x++) { const f = y / band, i = Math.floor(f), m = [[.1, .6], [.85, .35]][y & 1][x & 1]; g.fillStyle = sky[Math.min(sky.length - 1, i + (f - i > m ? 1 : 0))]; g.fillRect(x, y, 1, 1); }
   let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < W * H / 900; i++) { g.fillStyle = rnd() > .8 ? '#ffdf8a' : '#8fb3b4'; g.fillRect(rnd() * W | 0, rnd() * ground * .7 | 0, 1, 1); }

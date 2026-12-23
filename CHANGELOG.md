@@ -1,5 +1,15 @@
 # Changes
 
+## 2.16.0
+
+The desktop can be made your own.
+
+- **Control Panel**, on the desktop and under Go: themes (Classic, Midnight, High contrast, or Automatic, which follows the light or dark setting of the computer), three wallpapers, bigger text, less movement, loudness, a switch for each kind of sound, and what opens at the start. A look is tried in a small preview, and nothing changes until Apply. Everybody starts with Classic, as before.
+- **Shortcuts:** pictures on the desktop that open a part of the board, one forum, one file library, a letter or a message to somebody. Drag them into order or into folders, rename them, or show them on the toolbar. The + in the title of a window puts that page on the desktop. Everything also works from the keyboard and by touch.
+- **Keywords suggest** as you type: "ga" offers Games. When more than one place fits, nothing opens until you choose. `write`, `message` and `info` with a name, `forum` with a name, and `search` with words work too, and members can have keywords of their own.
+- **Show desktop**, at the bottom, puts every window away and brings them back.
+- What a member chooses is kept with the account, so it is the same in every browser, and goes when the account does. What a guest changes lasts until they leave. Where windows were, and opening the desktop at sign-in, are still kept in each browser.
+
 ## 2.15.0
 
 - **Desktop comes with the board.** It shows the board in windows, like an online service of the 1990s, with a dial-up screen, friends, instant messages, keywords and fullscreen. It is in the main menu, and the sysop can turn it off under Modules. A board that added it as a module goes over to this one by itself, and keeps everybody's friends and the settings.
