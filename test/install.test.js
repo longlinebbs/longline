@@ -1,7 +1,8 @@
 // install.sh, run for real into a folder of its own, with the commands that would change the machine left out: a new board, an upgrade, and one that stops half way.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import http from 'node:http';
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
@@ -58,3 +59,13 @@ test('the installer believes only the new board, running as the service', () => 
   const n = path.join(top, 'tries'); stub('curl', `echo x >> ${n}; [ $(wc -l < ${n}) -gt 9 ] || exit 7; echo "$SAYS"`); const y = place(); r = y.run(fresh, [], { FAKE_SYSTEMD: '1', SAYS: ok(VERSION) }); stub('curl', '[ -n "${SAYS:-}" ] || exit 7; echo "$SAYS"'); assert.equal(r.code, 0, r.out);
 });
 test('only this machine is told which version answers', async () => { const { board } = await import('./helpers.js'), b = await board(); try { const get = async h => (await fetch(b.url + '/api/health', { headers: h })).json(); assert.deepEqual(await get({}), { ok: true, version: VERSION }); assert.deepEqual(await get({ 'x-forwarded-for': '203.0.113.9' }), { ok: true }); } finally { await b.stop(); } });
+test('`longline update` makes one backup, and none is no update', { skip: process.getuid?.() === 0 ? false : 'needs root' }, async () => {
+  const src = pack(path.join(top, 'site', 'longline'), '99.0.0'), tgz = path.join(top, 'site', 'longline-99.0.0.tar.gz'); assert.equal(spawnSync('tar', ['-czf', tgz, '-C', path.dirname(src), 'longline']).status, 0); const body = readFileSync(tgz), sha256 = createHash('sha256').update(body).digest('hex');
+  const srv = http.createServer((q, s) => s.end(q.url === '/latest.json' ? JSON.stringify({ version: '99.0.0', file: 'longline-99.0.0.tar.gz', sha256 }) : body)); await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
+  const x = place(), go = () => new Promise(ok => { const p = spawn(x.env.BIN, ['update', '--yes', '--update-url', `http://127.0.0.1:${srv.address().port}/latest.json`], { env: x.env }); let out = ''; for (const s of [p.stdout, p.stderr]) s.on('data', d => { out += d; }); p.on('close', code => ok({ code, out })); });
+  try {
+    assert.equal(x.run(fresh).code, 0); assert.equal(x.says('config', 'board_name', 'Mine').code, 0);
+    stub('tar', `case "$1" in -czf) exit 2;; esac; exec ${real('tar')} "$@"`); let r = await go(); rmSync(path.join(tools, 'tar')); assert.notEqual(r.code, 0); assert.match(r.out, /could not be backed up first[^]*The installer stopped/); assert.ok(x.has(VERSION), 'nothing was installed without it');
+    r = await go(); assert.equal(r.code, 0, r.out); assert.ok(x.has('99.0.0')); assert.equal(r.out.match(/^Saved /gm)?.length, 1, r.out); assert.equal(held(`${x.env.BACKUPS}/longline-before-99.0.0.tar.gz`), 'Mine');
+  } finally { srv.close(); }
+});

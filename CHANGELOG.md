@@ -1,5 +1,11 @@
 # Changes
 
+## 2.24.9
+
+- **A link to the software on the sign-in page.** It says "Runs on Longline BBS" beside House rules, Privacy and Contact, and opens www.longlinebbs.tech, so that people who like your board can get one of their own. To leave it out, change **Say on the sign-in page that the board runs on Longline BBS** in the Console, under Settings.
+- **The desktop's Fullscreen button is in the middle,** with the same space on each side, between the name of the board and Sign off.
+- **`longline update` makes one backup instead of two.** It made one itself and then the installer made the same one again, so "Saved" appeared twice. The installer still makes it before anything is touched, and installs nothing without it.
+
 ## 2.24.8
 
 - **`longline demo` works again.** It stopped with an error in 2.24.2 to 2.24.7. Boards that were set up in the usual way were not affected.

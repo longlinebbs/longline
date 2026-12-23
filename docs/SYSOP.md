@@ -493,6 +493,10 @@ The terminal has a **Fullscreen** button beside the Sound effects box, for the b
 
 Every game has a **Sound effects** box, and so does the browser's terminal. One switch covers them all. It starts on, and a member who turns it off stays that way on that device. Browsers allow no sound until the member has clicked or pressed a key on the page. The caller's voice in bingo has its own box, which starts off. Over Telnet, `/sound` at a menu (or `sound` inside Undertow) rings the terminal's bell at the moments that matter.
 
+## The link to the software
+
+Under the form the sign-in page says **Runs on Longline BBS**, with a link to www.longlinebbs.tech, where people can get the software for a board of their own. To leave it out, change **Say on the sign-in page that the board runs on Longline BBS** in the Console, under Settings.
+
 ## Guests
 
 Where anyone may join straight away, the sign-in page has a **Login as guest** button. It asks for nothing. Over Telnet and SSH, typing `GUEST` at the username prompt does the same. A guest gets a name such as Guest 4186 and can read the forums, look through the libraries, watch videos, see polls and bounties, and play the casino, Trivia, Ashreach, Candlemark, Undertow and Drop Four.
