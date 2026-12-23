@@ -1,5 +1,10 @@
 # Changes
 
+## 2.24.8
+
+- **`longline demo` works again.** It stopped with an error in 2.24.2 to 2.24.7. Boards that were set up in the usual way were not affected.
+- New pictures in the README.
+
 ## 2.24.7
 
 Corrections to the installer, from a review of 2.24.6.
