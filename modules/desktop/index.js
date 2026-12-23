@@ -33,7 +33,7 @@ const flag = (v, d) => typeof v === 'boolean' ? v : d;
 function address(v) { const to = api.str(v, 300); api.need(to && !/\s/.test(to), 'A shortcut needs somewhere to go.'); return /^https?:\/\//i.test(to) ? to : '#/' + to.replace(/^#?\/?/, ''); }
 const label = v => { const n = api.str(v, 40); api.need(n, 'Give it a name.'); return n; };
 const PARTS = {
-  look: v => ({ theme: one(['board', ...THEMES], v.theme, 'classic'), wall: one(['board', ...WALLS], v.wall, 'lines'), text: one(TEXT, v.text, 1), icons: one(SIZES, v.icons, 'medium'), still: flag(v.still, false), volume: Math.min(1, Math.max(0, Number.isFinite(v.volume) ? v.volume : .8)), quiet: SOUNDS.filter(s => Array.isArray(v.quiet) && v.quiet.includes(s)), welcome: flag(v.welcome, true), friends: flag(v.friends, true), popup: flag(v.popup, true), times: flag(v.times, false), hide: flag(v.hide, false) }),
+  look: v => ({ theme: one(['board', ...THEMES], v.theme, 'classic'), wall: one(['board', ...WALLS], v.wall, 'lines'), text: one(TEXT, v.text, 1), icons: one(SIZES, v.icons, 'medium'), still: flag(v.still, false), volume: Math.min(1, Math.max(0, Number.isFinite(v.volume) ? v.volume : .8)), quiet: SOUNDS.filter(s => Array.isArray(v.quiet) && v.quiet.includes(s)), welcome: flag(v.welcome, true), friends: flag(v.friends, true), popup: flag(v.popup, true), times: flag(v.times, true), hide: flag(v.hide, false) }),
   front: v => { const ids = x => [...new Set((Array.isArray(x) ? x : []).map(y => api.str(y, 20)).filter(y => /^[a-z]+$/.test(y)))].slice(0, 20); return { order: ids(Object(v).order), hide: ids(Object(v).hide), shut: ids(Object(v).shut) }; },
   // A layout is places on the board and parts of a screen. Nothing that was written in a window comes along.
   layouts: v => {
@@ -78,7 +78,7 @@ async function terminal(line, term, ui) {
 const first = l => l.user.status === 'guest' ? null : design.steps(l, mineOf(l), listOf(l).length);
 
 export default {
-  api: 3, name: 'Desktop', version: '2.1', kind: 'service', sort: 0.5, guest: ['open', 'look'],
+  api: 3, name: 'Desktop', version: '2.2', kind: 'service', sort: 0.5, guest: ['open', 'look'],
   descr: 'The board in windows, like an online service of the 1990s, with friends, instant messages and keywords.',
   web: 'client.js', style: 'desktop.css', views: ['desktop'], background: true, terminal,
   config: {

@@ -1,5 +1,19 @@
 # Changes
 
+## 2.23.0
+
+Friends and messages on the desktop.
+
+- **A message that cannot be sent is no longer lost.** It stays in the conversation with the reason, and with **Try again**, **Copy** and **Put in a letter**. It used to disappear if you had begun the next one. When the connection drops in the middle of sending, it says that the message may have arrived, and asks before sending it again. Nothing is sent again by itself.
+- **Closing a message window keeps what you typed in it** until you sign off. Signing off or leaving the desktop with something unsent asks first.
+- When somebody signs off, what you were writing to them can go into a letter with one press.
+- **Reading back:** the list stays where you are when something new comes, and a button leads to the newest. A message counts as read when it has been in view.
+- Each message shows its time, and a conversation that runs past midnight shows the date. Members who have saved their settings before keep the choice they had.
+- **Notices** counts every unread message, so all the numbers on the desktop agree. Each notice can be cleared by itself, which leaves the messages unread, or marked as read.
+- **Friends** has a box to find somebody. At the side of the screen it can be made wider or narrower, and folded away to a strip that shows how many are on.
+- When the board starts again or your connection comes back, friends who were there all along are not announced as if they had just come.
+- Away looks different from Available without its color.
+
 ## 2.22.0
 
 - **Classic 95**, a new theme for the desktop: gray windows, navy titles and a plain teal background. A wallpaper that you chose stays as it is.

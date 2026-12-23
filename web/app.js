@@ -10,7 +10,7 @@ export const state = { me: null, line: 0, who: [], menu: [], mods: [], badges: {
 const app = $('#app'); let ws, seq = 0, tries = 0, stopView = null, refused = ''; const waits = new Map(), modSubs = new Set();
 
 /* ---------- connection ---------- */
-export function call(m, a) { return new Promise((ok, no) => { if (ws?.readyState !== 1) return no(new Error('You are disconnected. Reconnecting now.')); const id = ++seq, t = setTimeout(() => { waits.delete(id); no(new Error('The board took too long to answer. Try again.')); }, 30000); waits.set(id, { ok: r => { ok(r); emit('called', m); }, no, t }); ws.send(JSON.stringify({ id, m, a })); }); }
+export function call(m, a) { return new Promise((ok, no) => { if (ws?.readyState !== 1) return no(new Error('You are disconnected. Reconnecting now.')); const id = ++seq, t = setTimeout(() => { waits.delete(id); no(Object.assign(new Error('The board took too long to answer. Try again.'), { unsure: true })); }, 30000); waits.set(id, { ok: r => { ok(r); emit('called', m); }, no, t }); ws.send(JSON.stringify({ id, m, a })); }); }
 export const api = async (p, d) => { const r = await fetch('/api/' + p, d ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d) } : {}); const x = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(x.error || 'The board did not answer.'), { code: r.status }); return x; };
 export const on = (ev, fn) => { if (!state.on.has(ev)) state.on.set(ev, new Set()); state.on.get(ev).add(fn); return () => state.on.get(ev).delete(fn); };
 export const emit = (ev, d) => state.on.get(ev)?.forEach(f => f(d));
@@ -18,7 +18,7 @@ function connect() {
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`); let opened = false;
   ws.onmessage = e => { const d = JSON.parse(e.data); if (d.id) { const w = waits.get(d.id); if (!w) return; waits.delete(d.id); clearTimeout(w.t); d.e ? w.no(Object.assign(new Error(d.e), { code: d.code })) : w.ok(d.r); } else { if (d.ev === 'hello') { opened = true; tries = 0; } incoming(d.ev, d.d); } };
   ws.onclose = async e => {
-    for (const w of waits.values()) { clearTimeout(w.t); w.no(new Error('The connection was lost.')); } waits.clear(); if (refused || e.code === 4001 || e.code === 4002) return offline(refused || 'You were disconnected.'); $('.shell')?.classList.add('down');
+    for (const w of waits.values()) { clearTimeout(w.t); w.no(Object.assign(new Error('The connection was lost.'), { unsure: true })); } waits.clear(); if (refused || e.code === 4001 || e.code === 4002) return offline(refused || 'You were disconnected.'); $('.shell')?.classList.add('down');
     if (!opened) { try { const f = await api('front'); if (!f.user) return signedOut(f); if (tries >= 2 && !$('.shell')) noLive(); } catch { /* still down */ } } setTimeout(connect, Math.min(15000, 500 * 2 ** tries++));
   };
 }
