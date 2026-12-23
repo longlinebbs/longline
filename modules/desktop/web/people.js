@@ -30,7 +30,7 @@ export function people(ctx) {
   function groupMenu(g, x, y, from) { ctx.pop([['Rename the group', async () => { const n = await promptBox('Rename the group', 'Name', g, 'Rename'); if (n?.trim() && n.trim() !== g) act(() => call('desktop.regroup', { from: g, to: n.trim() === MAIN ? '' : n.trim() }), took); }], ['Remove the group', async () => { if (await confirmBox(`Remove the group ${g}?`, 'The people in it stay in your list.', 'Remove')) act(() => call('desktop.regroup', { from: g, to: '' }), took); }]], x, y, from); }
   function friendsBox() {
     if (guest()) return toast('Open an account to keep a list of friends.'); let pick = null; const shut = new Set(JSON.parse(ctx.pref.get('shut') || '[]'));
-    desk().wm.open('friends', { title: 'Friends', icon: 'friends', w: 248, h: 460, x: Math.max(20, desk().area.clientWidth - 248 * ctx.look().text - 20), y: 14, cls: 'ld-friends', build: w => {
+    desk().wm.open('friends', { title: 'Friends', icon: 'friends', w: 248, h: 460, x: Math.max(20, desk().area.clientWidth - 248 * ctx.look().text - 20), y: 14, sheet: 'side', cls: 'ld-friends', build: w => {
       const list = h('div', { class: 'ld-list', role: 'group', 'aria-label': 'People' }), can = n => n && n !== me(), first = f => () => can(pick) ? f(pick) : toast('Pick somebody first.');
       const mood = h('select', { 'aria-label': 'What others see about you', onchange: () => setMood(mood.value, '') }, Object.entries(MOODS).map(([k, v]) => h('option', { value: k }, v))), why = h('input', { maxlength: 80, placeholder: 'Say why, if you like', 'aria-label': 'Say why, if you like', onchange: () => setMood(state.mood?.state || 'away', why.value) }), dot = h('i', {});
       const setMood = async (s, text) => { await act(() => call('chat.mood', { state: s, text })); w.draw(); };
@@ -73,7 +73,7 @@ export function people(ctx) {
     const mine = same(m.from, me()), other = mine ? m.to : from, t = talk(other); let w = desk().wm.get('im:' + low(other)); t.log.push(m); t.at = m.at || Date.now(); if (t.log.length > 300) { t.log.shift(); w?.trim(); }
     if (mine) { w?.draw(); return listed(); } const still = muted(other), soft = still || quiet(), l = ctx.look();
     if (!looking(w)) { if (!t.unread) w?.fresh(t.log.length - 1); t.unread++; }
-    if (!w && !soft && l.popup && !l.hide) { const many = desk().wm.all().filter(x => x.kind === 'im').length; w = im(other, true); if (many > 8) desk().wm.minimize(w); w.fresh(t.log.length - 1); w.draw(); }
+    if (ctx.compact()) { if (!soft && !looking(w)) toast(l.hide ? `There is a message from ${other}.` : `${other}: ${m.text}`, 'loud', ['Read', () => im(other)]); } else if (!w && !soft && l.popup && !l.hide) { const many = desk().wm.all().filter(x => x.kind === 'im').length; w = im(other, true); if (many > 8) desk().wm.minimize(w); w.fresh(t.log.length - 1); w.draw(); }
     else if (!soft && !w) toast(l.hide ? `There is a message from ${other}.` : `Message from ${other}: ${m.text}`, 'loud', ['Read', () => im(other)]);
     if (w) { w.draw(); w.badge(t.unread); if (t.unread && !soft) w.nudge(); } if (!soft) play('message', state.me.settings.sounds ? 450 : 0); noted(); ctx.redraw();
   }
@@ -119,5 +119,5 @@ export function people(ctx) {
     const say = here ? 'opened' : 'closed'; lately.set(f.name, say); if (!quiet()) play(here ? 'arrive' : 'leave'); setTimeout(ctx.redraw, 60); setTimeout(() => { if (lately.get(f.name) === say) { lately.delete(f.name); ctx.redraw(); } }, 9000);
     if (here && f.watch) { const go = has('chat') ? ['Message', () => im(f.name)] : undefined; note(`${f.name} signed on.`, go, 'friends'); if (!quiet()) toast(`${f.name} has signed on.`, 'loud', go); }
   }
-  return { friendsBox, im, askIm, talksBox, notesBox, unread, start, mute, noteButton: () => (noteB = h('button', { class: 'ld-chip ld-bare ld-noteb', type: 'button', onclick: notesBox }, icon('notices', .67), h('span', {}, 'Notices'), badge(0))), refresh() { for (const w of desk().wm.all()) if (w.kind === 'im') w.state?.(); listed(); noted(); } };
+  return { float: (side = '') => ctx.dock(side), friendsBox, im, askIm, talksBox, notesBox, unread, start, mute, noteButton: () => (noteB = h('button', { class: 'ld-chip ld-bare ld-noteb', type: 'button', onclick: notesBox }, icon('notices', .67), h('span', {}, 'Notices'), badge(0))), refresh() { for (const w of desk().wm.all()) if (w.kind === 'im') w.state?.(); listed(); noted(); } };
 }

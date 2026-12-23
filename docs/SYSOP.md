@@ -187,7 +187,7 @@ Another assistant than Claude can connect if you add where it comes from under *
 
 ## The desktop
 
-**Desktop**, in the main menu, shows the whole board in windows, like an online service of the 1990s. It is the same board with the same people on it: a message sent from a window reaches somebody on Telnet, and the answer comes back to the window. It needs a browser and a wide screen. On a phone it suggests the ordinary pages. Over Telnet and SSH the same menu item opens the member's list of friends.
+**Desktop**, in the main menu, shows the whole board in windows, like an online service of the 1990s. It is the same board with the same people on it: a message sent from a window reaches somebody on Telnet, and the answer comes back to the window. It needs a browser. On a phone it offers a compact desktop, which shows one window at a time. Over Telnet and SSH the same menu item opens the member's list of friends.
 
 - **Friends** shows who is on, with a sound when one comes or goes. Nobody is told that they are on somebody's list. The button beside its title keeps it at a side of the screen. Right-click a name, or press the small arrow beside it, to put a friend in a group, be told when they sign on, or mute them.
 - **Available, Away, Busy, Do not disturb** are at the top of Friends. Everybody sees which, wherever they are. While Do not disturb is on, nothing sounds or opens for that member in a browser, and messages are counted for later. In a terminal and in Chat the commands are `/away`, `/busy` and `/back`, with a reason after them if you like. Somebody at a terminal has nowhere to keep a message for later, so theirs still show.
@@ -200,11 +200,15 @@ Another assistant than Claude can connect if you add where it comes from under *
 - **The keyword box** suggests places as you type. The arrow keys and Enter choose one, and Esc puts the list away. `write Raven`, `message Raven`, `info Raven`, `forum General` and `search modem` work too. `write` opens a letter and `message` a window; neither sends anything.
 - **Welcome** is made of parts: what is new, what is on today, games to go on with, friends, word from the sysop (your greeting and the bulletin) and news. A member folds a part by its title, and hides or reorders them with **Choose what shows here**.
 - **Notepad**, under Go, keeps notes. Any of them can be stuck on the desktop, in four colors, and right-clicking the desktop makes a new one. They save themselves about a second after typing stops. Each member can keep 200. No screen on the board shows a member's notes to anybody else, but they are not encrypted: they are in the board's database and its backups.
+- **Layouts**, at the top, opens a set of windows, each in its place: Social (Friends and Chat), Reading (Forums and Mail), Gaming (the games menu and Chat), and any the member saved with **Save these windows**. A member can keep 20. A layout holds which parts of the board are open and where on the screen, as parts of its size, so it fits another screen too. Letters, messages and doors are left out. A part that is turned off is skipped, and the rest opens.
+- **The picture at the left of a title** opens a menu for that window: half of the screen, on top of the others, put away, close. Right-clicking the title does the same. Dragging a title to the left or right edge gives the window that half.
+- **Ctrl and `** go to the next window, with Shift to the one before.
+- **The compact desktop** is for phones. Home shows the shortcuts, Open the windows that are open, and Friends slides in from the side. The phone's Back button goes back one step. A phone keeps it when it is turned on its side, and a narrow window on a computer goes back to windows when it is made wider, with each where it was. A member can choose either on any screen, under Go or in the Control Panel under Signing on. That choice is kept in the browser.
 - **Show desktop**, at the bottom left, puts every window away, and brings them back.
 
 Members can hide what they are doing, under Your account or in the Control Panel under Messages. Operators still see it. To hide it for everybody, turn off **Show what members are doing** under Modules, Who is online.
 
-Themes, shortcuts, groups of friends, muted names and members' own keywords are kept with the account, are in every backup, and go when the account does. What a guest changes lasts until they leave. A shortcut to something you have turned off says so and offers to remove itself.
+Themes, shortcuts, layouts, groups of friends, muted names and members' own keywords are kept with the account, are in every backup, and go when the account does. What a guest changes lasts until they leave. A shortcut to something you have turned off says so and offers to remove itself.
 
 Under Modules, Desktop, you can turn off the dial-up screen for everybody, take the notice off the main menu page, and add **keywords**, one a line: `rules=page/rules` opens a page of this board, and `club=https://example.org` another website. Every menu item is a keyword already. If you do not want the desktop at all, turn the module off.
 

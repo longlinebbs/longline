@@ -50,7 +50,7 @@ export function notebook(ctx) {
   function draw() { const held = layer.contains(document.activeElement) && document.activeElement.closest('.ld-stick')?.note; layer.hidden = hidden(); layer.replaceChildren(...(notes || []).filter(n => n.pin && !n.gone).map((n, i) => Object.assign(sticky(n, i), { note: n }))); if (held) [...layer.children].find(e => e.note === held)?.querySelector('.ld-stick-top').focus(); }
   let top = 0;
   const hide = on => { ctx.pref.set('stickiesoff', on ? '1' : '0'); draw(); if (on) toast('Notes are hidden. Right-click the desktop to show them.', '', ['Show them', () => hide(false)]); };
-  async function stick() { if (ctx.guest()) return toast('Open an account to keep notes.'); await ready(); if (hidden()) hide(false); const n = fresh(true); draw(); layer.firstChild?.querySelector('textarea')?.focus(); return n; }
+  async function stick() { if (ctx.guest()) return toast('Open an account to keep notes.'); await ready(); if (ctx.desk().wm.compact) return pad(fresh(false)); if (hidden()) hide(false); const n = fresh(true); draw(); layer.firstChild?.querySelector('textarea')?.focus(); return n; }
 
   /* ---------- the Notepad ---------- */
   async function pad(open) {

@@ -1,5 +1,18 @@
 # Changes
 
+## 2.20.0
+
+The desktop on a phone, and windows that go where you want them.
+
+- **A compact desktop for small screens.** One window fills the screen at a time. Home has your shortcuts, in your order and your theme, Open has the windows you have open, and Friends slides in from the side. A letter you are writing stays as it is while you look at something else. The phone's Back button goes back one step instead of leaving. The first time, a small screen asks whether you want it, and it can be changed under Go.
+- **Layouts:** a set of windows, each in its place. Social, Reading and Gaming are there to start with. Save the windows you have open under a name, and open them again on any screen. A layout keeps places, never what is written in a window, and asks before it closes anything unfinished.
+- **Left half and right half.** Drag a title to the left or right edge, or press the picture at the left of the title. The same menu keeps a window on top of the others.
+- **Ctrl and `** go to the next window, with Shift to the one before.
+- **Bring back every window**, and **Bring all into view**, under Windows.
+- A window that comes back has the keyboard where it was.
+- The desktop can open with the windows you had last time, or with a layout. See Signing on, in the Control Panel.
+- **Close all** asks before it closes a window with something you have written and not sent.
+
 ## 2.19.0
 
 A calendar for the board, and more to the desktop.
