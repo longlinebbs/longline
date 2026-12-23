@@ -8,6 +8,7 @@ import { callScene, icon } from './icons.js';
 import { keywords } from './keys.js';
 import { START, calm, paint, undress, wear } from './look.js';
 import { controlPanel } from './panel.js';
+import { mailRoom } from './mail.js';
 import { people } from './people.js';
 import { shortcuts } from './shortcuts.js';
 import { hush, play } from './sounds.js';
@@ -35,7 +36,7 @@ const signOff = async () => { if (!await settleDrafts('Sign off')) return; letGo
 const NATIVE = {
   '': () => { const a = desk.wm.active; a?.page ? a.close() : welcome(); }, home: () => welcome(), desktop: () => welcome(),
   chat: ([name]) => chatRoom(name), friends: () => friendsBox(), im: ([name]) => name ? im(name) : askIm(), keywords: () => keywordList(), control: ([part]) => control(part), help: () => help(), menu: ([id]) => menuBox(id),
-  mail: ([what, ref, box]) => what === 'new' ? write({ to: ref || '' }) : what === 'read' ? letter(Number(ref), box === 'out' ? 'out' : undefined) : mailbox(what === 'out' ? 'sent' : ''),
+  mail: ([what, ref, box]) => what === 'new' ? write({ to: ref || '' }) : what === 'read' ? letter(Number(ref), ['in', 'out'].includes(box) ? box : undefined) : mailbox(what === 'out' ? 'sent' : what || ''),
 };
 const NEEDS = { chat: 'chat', im: 'chat', mail: 'mail' };
 export function go(to) {
@@ -82,7 +83,7 @@ function welcome() {
   desk.wm.open('welcome', { title: `Welcome, ${me()}`, icon: 'home', w: 700, h: 470, x: desk.icons.el.offsetWidth ? Math.round(desk.icons.el.offsetWidth * look().text) + 14 : 24, y: 14, cls: 'ld-welcome', build: async w => {
     const left = h('div', { class: 'ld-big' }), news = h('div', { class: 'ld-news' }, h('p', { class: 'quiet' }, 'Looking for news…')), hello = h('div', { class: 'ld-hello' }, h('h1', {}, 'Welcome, ', h('em', {}, me())), h('p', {}, ''));
     const draw = () => { const n = unread(), here = others().length, on_ = desk.friends.filter(isOn); left.replaceChildren(...[
-      has('mail') && tile(n ? 'mail' : 'mail', n ? 'You have new mail' : 'No new mail', () => go('mail'), n ? `${plural(n, 'letter')} to read` : 'Write to somebody'),
+      has('mail') && tile(n ? 'mail' : 'mail', n ? 'You have new mail' : 'No new mail', () => go('mail'), [n ? `${plural(n, 'letter')} to read` : '', desk.drafts ? `${plural(desk.drafts, 'draft')} not sent` : ''].filter(Boolean).join(', ') || 'Write to somebody'),
       has('chat') && tile('chat', 'Chat', () => go('chat'), here ? `${plural(here, 'other member')} online now` : 'Nobody else is on just now'),
       !guest() && tile('friends', 'Friends', () => friendsBox(), !desk.friends.length ? 'Add the people you know' : on_.length ? `${on_.join(', ')} ${on_.length > 1 ? 'are' : 'is'} here` : 'None of them are on'),
       guest() && tile('account', 'Open an account', () => { letGo = true; location.hash = '#/account'; setTimeout(() => { letGo = false; }, 500); }, 'To chat, post and write mail'),
@@ -124,50 +125,15 @@ async function chatRoom(name) {
   } });
 }
 
-/* ---------- Mail ---------- */
-async function mailbox(tab) {
-  const was = desk.wm.get('mail'); if (was) { was.focus(); if (tab) was.tab(tab); else was.load(); return; }
-  desk.wm.open('mail', { title: 'Mail', icon: 'mail', w: 580, h: 390, cls: 'ld-mail', build: w => {
-    let now_ = tab || 'new', rows = [], pick = null, more = false, turn = 0, busy = false; let loading = true; const T = { new: 'New mail', old: 'Read already', sent: 'Sent' }, tabs = h('div', { class: 'ld-tabs', role: 'tablist' }), list = h('div', { class: 'ld-list', role: 'listbox', 'aria-label': 'Letters', tabindex: 0 });
-    const side = () => now_ === 'sent' ? 'out' : 'in'; const shown = () => rows, open = () => pick ? letter(pick, side()) : toast('Pick a letter first.');
-    const draw = () => { tabs.replaceChildren(...Object.entries(T).map(([k, t]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(k === now_), onclick: () => w.tab(k) }, t, k === 'new' && unread() ? ` (${unread()})` : ''))); const l = shown();
-      list.replaceChildren(...l.map(m => h('button', { class: 'ld-row ld-letter' + (m.id === pick ? ' on' : ''), type: 'button', role: 'option', 'aria-selected': String(m.id === pick), onclick: () => { pick = m.id; draw(); }, ondblclick: () => letter(m.id, side()) }, icon('mail', .67), h('span', { class: 'when' }, new Date(m.at).toLocaleDateString([], { month: 'short', day: 'numeric' })), h('span', { class: 'from' }, now_ === 'sent' ? m.to_name : m.from_name), h('span', { class: 'subj' }, m.subject, m.att ? h('small', {}, ` (${plural(m.att, 'file')})`) : ''), now_ === 'sent' && m.read_at ? h('small', {}, 'read') : null)), ...(l.length ? [] : [h('p', { class: 'quiet' }, loading ? 'Looking…' : { new: 'No new mail.', old: 'No letters here yet.', sent: 'You have not sent any mail.' }[now_])]), ...(more ? [btn('Older letters', () => w.load(true))] : [])); };
-    // Only the answer to the last question counts. One that comes late, for a folder that is not on show any more, is let go.
-    w.load = async older => { if (older && busy) return; const mine = ++turn; busy = true; const d = await act(() => call('mail.list', { box: now_ === 'sent' ? 'out' : 'in', only: now_ === 'sent' ? '' : now_, before: older ? rows.at(-1)?.id : 0 })); if (mine !== turn) return; busy = loading = false; if (!d?.rows) return draw(); rows = older ? [...rows, ...d.rows] : d.rows; more = d.more; if (!rows.some(m => m.id === pick)) pick = null; setBadge('mail', d.unread); draw(); redraw(); }; w.onclose = () => { turn++; }; w.tab = k => { now_ = k; pick = null; rows = []; more = false; loading = true; draw(); w.load(); }; w.draw = draw;
-    w.body.append(tabs, list, h('div', { class: 'ld-foot' }, btn('Read', open, 'primary'), btn('Write', () => write({})), btn('Delete', async () => { if (!pick) return toast('Pick a letter first.'); if (await confirmBox('Delete this letter?', 'This cannot be undone.', 'Delete')) act(() => call('mail.remove', { ids: [pick], box: side() }), () => { pick = null; w.load(); }); }))); draw(); w.load();
-  } });
-}
-const mailAgain = () => desk.wm.get('mail')?.load();
-async function letter(id, box) {
-  if (!id) return; const m = await act(() => call('mail.read', { id, box })); if (!m?.id) return; mailAgain(); const real = !m.from.includes('@');
-  desk.wm.open('letter:' + (m.mine ? 'out:' : '') + id, { kind: 'letter', title: m.subject, icon: 'mail', w: 520, h: 400, cls: 'ld-letterbox', build: w => { w.body.append(h('dl', { class: 'ld-meta' }, h('dt', {}, 'From'), h('dd', {}, real ? person(m.from) : m.from), h('dt', {}, 'To'), h('dd', {}, m.to.map(t => t.to_name + (m.mine && t.read_at ? ' (read)' : '')).join(', ')), h('dt', {}, 'Date'), h('dd', {}, new Date(m.at).toLocaleString([], { dateStyle: 'long', timeStyle: 'short' }))), h('div', { class: 'ld-paper' }, prose(m.body), attachments(m.files)), h('div', { class: 'ld-foot' }, !m.mine && btn('Reply', () => write({ to: m.from, subject: /^re:/i.test(m.subject) ? m.subject : 'Re: ' + m.subject, reply_to: m.id, body: m.body.split('\n').slice(0, 12).map(x => '> ' + x).join('\n') + '\n\n' }), 'primary'), btn('Forward', () => write({ subject: /^fwd:/i.test(m.subject) ? m.subject : 'Fwd: ' + m.subject, body: `\n\nFrom ${m.from}:\n${m.body.split('\n').map(x => '> ' + x).join('\n')}` })), !m.mine && real && m.from !== me() && btn('Report', () => reportCaller(m.from, m.id)), btn('Delete', async () => { if (await confirmBox('Delete this letter?', 'This cannot be undone.', 'Delete')) act(() => call('mail.remove', { ids: [m.id], box: m.mine ? 'out' : 'in' }), () => { w.close(); mailAgain(); }); }))); } });
-}
-// Letters that are not finished are kept in this browser as they change, so a restart of the board or a closed tab costs nothing. Files are not.
-const draftsAt = () => 'longline-desktop-drafts:' + who(), kept = () => json(store.get(draftsAt())) || {}, keepDraft = (id, d) => { const all = kept(); if (d) all[id] = d; else delete all[id]; store.set(draftsAt(), Object.keys(all).length ? JSON.stringify(all) : null); };
-const unsent = () => desk?.wm.all().filter(w => w.kind === 'write' && w.unsent()) || [];
-async function settleDrafts(what) {
-  const l = unsent(); if (!l.length) return true; for (const w of l) w.save(); const files = l.reduce((n, w) => n + w.files(), 0), it = l.length > 1 ? 'them' : 'it';
-  const v = await dialog(l.length > 1 ? `${l.length} letters are not sent` : 'A letter is not sent', h('div', {}, h('ul', { class: 'ld-drafts' }, l.map(w => h('li', {}, w.title))), h('p', {}, `Keep ${it} in this browser, and ${l.length > 1 ? 'they open' : 'it opens'} again when you come back to the desktop.${files ? ' Attached files are not kept.' : ''} On a computer you share, throw ${it} away.`)), [[`Keep, and ${what.toLowerCase()}`, 'keep'], ['Cancel', ''], ['Throw away', 'drop', 'danger']]);
-  if (v === 'drop') for (const w of l) w.drop(); return v === 'keep' || v === 'drop';
-}
-const closeAll = async () => { const l = unsent(); if (l.length && !await confirmBox(l.length > 1 ? `Throw away ${l.length} letters?` : 'Throw this letter away?', l.length > 1 ? 'They have not been sent.' : 'It has not been sent.', 'Throw away')) return; for (const w of l) w.drop(); for (const w of desk.wm.all()) w.close(true); };
-let drafts = 0;
-function write({ to = '', subject = '', body = '', reply_to = 0, draft }) {
-  if (!has('mail')) return toast('Mail is not open to you.', 'bad');
-  desk.wm.open('write:' + ++drafts, { kind: 'write', title: draft?.subject || subject || 'Write mail', icon: 'write', w: 540, h: 430, cls: 'ld-write', build: w => {
-    const list = h('datalist', { id: 'ld-to-' + drafts }, [...new Set([...desk.friends, ...others().map(x => x.name)])].map(n => h('option', { value: n }))), t = h('input', { value: draft?.to ?? to, list: 'ld-to-' + drafts, autocomplete: 'off', required: true }), s = h('input', { value: draft?.subject ?? subject, maxlength: 120, oninput: () => w.retitle(s.value.trim() || 'Write mail') }); let sent = false;
-    const box = composer({ label: 'Send now', placeholder: 'Your letter', signature: state.me.settings.signature, init: body, onsend: async (text, files) => { const d = await call('mail.send', { to: t.value, subject: s.value, body: text, files, reply_to }); w.drop(); play('sent'); toast(`Sent to ${d.to.join(', ')}.`); w.close(); mailAgain(); } });
-    // Closing a letter with something in it asks first.
-    if (draft) box.box.value = draft.body; let asking = false, timer = 0; const id = draft?.id || Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    w.unsent = () => !sent && (t.value.trim() !== to.trim() || s.value.trim() !== subject.trim() || box.changed()); w.files = () => box.files(); w.drop = () => { sent = true; clearTimeout(timer); keepDraft(id, null); };
-    w.save = () => { clearTimeout(timer); if (!sent) keepDraft(id, w.unsent() ? { to: t.value, subject: s.value, body: box.box.value, base: { to, subject, body, reply_to }, at: Date.now() } : null); }; w.body.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(w.save, 500); }); w.onclose = () => { clearTimeout(timer); };
-    w.leaving = () => { if (!w.unsent()) { w.drop(); return true; } if (!asking) { asking = true; confirmBox('Throw this letter away?', 'It has not been sent.', 'Throw away').then(y => { asking = false; if (y) { w.drop(); w.close(true); } }); } return false; };
-    w.first = () => to ? subject ? box.box : s : t; w.body.append(h('div', { class: 'ld-to' }, h('label', {}, h('span', {}, 'To'), t), h('label', {}, h('span', {}, 'Subject'), s)), list, box); if (body && !draft) setTimeout(() => box.box.setSelectionRange(reply_to ? body.length : 0, reply_to ? body.length : 0));
-  } });
-}
+/* ---------- Mail: see mail.js ---------- */
+// The board keeps drafts. This browser holds one only while the board cannot, and hands it over as soon as it can.
+const draftsAt = () => 'longline-desktop-drafts:' + who(), kept = () => json(store.get(draftsAt())) || {}, spare = { all: () => Object.entries(kept()), put(id, d) { const all = kept(), had = id in all; if (d) all[id] = d; else delete all[id]; if (d || had) store.set(draftsAt(), Object.keys(all).length ? JSON.stringify(all) : null); } }, run_ = Date.now().toString(36);
+const post = () => desk.post ??= mailRoom({ desk: () => desk, pref, me, redraw, near: () => [...new Set([...desk.friends, ...others().map(x => x.name)])], spare: { all: spare.all, put: (n, d) => spare.put(run_ + n, d), drop: id => spare.put(id, null) } });
+const letter = (id, box) => post().letter(id, box), write = a => post().write(a), mailbox = f => post().mailbox(f), mailAgain = () => post().again(), unsent = () => post().unsent(), settleDrafts = what => post().settle(what);
+const closeAll = async () => { if (!await settleDrafts('Close all')) return; for (const w of desk.wm.all()) w.close(true); };
 
 /* ---------- keywords and places ---------- */
-const BUILT = { welcome: 'home', home: 'home', friends: 'friends', message: 'im', im: 'im', write: 'mail/new', menu: 'menu', keywords: 'keywords', control: 'control', 'control panel': 'control', settings: 'control', help: 'help', people: 'who', members: 'registry', terminal: 'terminal' };
+const BUILT = { welcome: 'home', home: 'home', friends: 'friends', message: 'im', im: 'im', write: 'mail/new', drafts: 'mail/drafts', menu: 'menu', keywords: 'keywords', control: 'control', 'control panel': 'control', settings: 'control', help: 'help', people: 'who', members: 'registry', terminal: 'terminal' };
 const PICS = { home: 'home', im: 'im', menu: 'menu', keywords: 'keyword', control: 'control', help: 'help', who: 'who' }, open2 = to => !NEEDS[split(to)[0]] || has(NEEDS[split(to)[0]]);
 const hostOf = to => { try { return new URL(to).host; } catch { return ''; } };
 function picOf(to) {
@@ -227,7 +193,7 @@ const sizeChanged = b => { if (!document.fullscreenElement && wide && Date.now()
 /* ---------- the frame around it all ---------- */
 const menus = () => ({
   Go: [['Welcome', () => welcome()], ['Main menu', () => menuBox()], ['Keywords', () => keywordList()], ['Control Panel', () => control()], null, ...state.menu.filter(m => m.target !== 'module:desktop' && m.target !== 'module:home').map(m => [m.label, () => go(linkFor(m))]), null, ['Leave the desktop', leave]],
-  Mail: has('mail') && [['Read mail', () => go('mail')], ['Write mail', () => write({})], ['Sent mail', () => go('mail/out')]],
+  Mail: has('mail') && [['Read mail', () => go('mail')], ['Write mail', () => write({})], ['Drafts', () => go('mail/drafts')], ['Sent mail', () => go('mail/out')], ['Trash', () => go('mail/trash')]],
   People: [has('chat') && ['Chat', () => go('chat')], has('chat') && ['Instant message', askIm], !guest() && ['Friends', friendsBox], has('who') && ['Who is online', () => go('who')], has('registry') && ['Registry', () => go('registry')]].filter(Boolean),
   Windows: [['Show desktop', () => desk.wm.bare()], ...(document.fullscreenEnabled ? [[document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen', fullscreen], null] : []), ['Side by side', () => desk.wm.tile()], ['One behind another', () => desk.wm.cascade()], ['Close all', closeAll], ...(desk.wm.all().length ? [null, ...desk.wm.all().map(w => [w.title, () => w.focus()])] : [])],
   Help: [['How it works', help], ['Keywords', keywordList], ['Control Panel', () => control()]],
@@ -251,13 +217,13 @@ function build() {
     tools.replaceChildren(...[desk.mailB, has('mail') && t('write', 'Write', () => write({})), has('chat') && t('chat', 'Chat', () => go('chat')), has('chat') && desk.imB, !guest() && t('friends', 'Friends', friendsBox), (!guest() || has('mail') || has('chat')) && h('hr'), has('forums') && t('forums', 'Forums', () => go('forums')), has('libs') && t('files', 'Files', () => go('libs')), has('videos') && t('videos', 'Videos', () => go('videos')), gm && t('games', 'Games', () => menuBox(gm.id)), t('menu', 'Menu', () => menuBox()), ...(() => { const l = shelf().flatMap(x => x.in || [x]).filter(x => x.bar); return l.length ? [h('hr'), ...l.map(x => t(picOf(x.to), x.name, () => openShortcut(x, () => desk.icons.change(all => { for (const y of all.flatMap(z => z.in || [z])) if (y.to === x.to) delete y.bar; }))))] : []; })()].filter(Boolean)); bar.replaceChildren(...Object.entries(menus()).filter(([, v]) => v).map(([k]) => h('span', {}, h('button', { type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: e => dropdown(e.currentTarget, k) }, k)))); };
   // Links inside a window open windows. Keys pressed here are not letters of the main menu.
   root.addEventListener('click', e => { if (!e.target.closest('.ld-menus')) shutMenus(); const a = e.target.closest('a[href]'); if (!a || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || a.target === '_blank') return; const to = a.getAttribute('href'); if (to.startsWith('#')) { e.preventDefault(); go(to); } });
-  const keys = e => { if (desk?.up && !e.ctrlKey && !e.metaKey && !e.altKey) e.stopPropagation(); }, fit = () => { if (!desk?.up) return; paint(sky, sky.clientWidth || innerWidth, sky.clientHeight || innerHeight, look()); desk.wm.refit(); }; document.addEventListener('keydown', keys); addEventListener('resize', fit); desk.fit = fit; const asks = ['(prefers-color-scheme: dark)', '(prefers-contrast: more)', '(prefers-reduced-motion: reduce)'].map(q => matchMedia(q)); for (const q of asks) q.addEventListener('change', dress); const sized = () => sizeChanged(full); document.addEventListener('fullscreenchange', sized); sized(); root.addEventListener('click', e => { if (wide && e.target.closest('.termwrap.full .btn')) again_ = Date.now(); }, true);
+  const keys = e => { if (desk?.up && !e.ctrlKey && !e.metaKey && !e.altKey) e.stopPropagation(); }, fit = () => { if (!desk?.up) return; paint(sky, sky.clientWidth || innerWidth, sky.clientHeight || innerHeight, look()); desk.wm.refit(); }; document.addEventListener('keydown', keys); addEventListener('resize', fit); const hold = () => desk?.post?.spareNow(); addEventListener('pagehide', hold); desk.fit = fit; const asks = ['(prefers-color-scheme: dark)', '(prefers-contrast: more)', '(prefers-reduced-motion: reduce)'].map(q => matchMedia(q)); for (const q of asks) q.addEventListener('change', dress); const sized = () => sizeChanged(full); document.addEventListener('fullscreenchange', sized); sized(); root.addEventListener('click', e => { if (wide && e.target.closest('.termwrap.full .btn')) again_ = Date.now(); }, true);
   const tick = () => { time.textContent = clock(Date.now()); }; tick(); const timer = setInterval(tick, 5000);
-  desk.subs.push(() => { for (const q of asks) q.removeEventListener('change', dress); desk.icons.done(); undress(); document.removeEventListener('keydown', keys); removeEventListener('resize', fit); document.removeEventListener('fullscreenchange', sized); if (wide && document.fullscreenElement) document.exitFullscreen().catch(() => {}); wide = false; clearInterval(timer); },
-    on('hello', () => { desk.stale = true; }), on('who', redraw), on('me', redraw), on('mail', d => { setBadge('mail', d.unread); if (d.from) { if (!quiet()) play('mail', state.me.settings.sounds ? 450 : 0); mailAgain(); } redraw(); }), ...folk().start());
+  desk.subs.push(() => { for (const q of asks) q.removeEventListener('change', dress); desk.icons.done(); undress(); document.removeEventListener('keydown', keys); removeEventListener('resize', fit); removeEventListener('pagehide', hold); document.removeEventListener('fullscreenchange', sized); if (wide && document.fullscreenElement) document.exitFullscreen().catch(() => {}); wide = false; clearInterval(timer); },
+    on('hello', () => { desk.stale = true; setTimeout(() => desk?.post?.retry(), 1500); }), on('who', redraw), on('me', redraw), on('mail', d => { setBadge('mail', d.unread); if (d.from) { if (!quiet()) play('mail', state.me.settings.sounds ? 450 : 0); mailAgain(); } redraw(); }), ...folk().start());
   wear(look()); desk.icons.draw(); return desk;
 }
-function destroy() { if (!desk) return; const d = desk; hush(); d.up = false; for (const w of unsent()) w.save(); d.wm.clear(); for (const f of d.subs) f(); d.root.remove(); desk = null; if (!state.me || !guest()) visitor = {}; }
+function destroy() { if (!desk) return; const d = desk; hush(); d.up = false; if (has('mail')) { d.post?.spareNow(); d.post?.keepAll(); } d.wm.clear(); for (const f of d.subs) f(); d.root.remove(); desk = null; if (!state.me || !guest()) visitor = {}; }
 
 /* ---------- the call ---------- */
 function dialing() {
@@ -279,7 +245,7 @@ async function desktop(c) {
   // These two are asked first, so that the board says last that this member is at the desktop.
   const near = part => has(part) ? call(part + '.list').then(l => Array.isArray(l) ? l : [], () => []) : [], [fs, ls, o] = await Promise.all([near('forums'), near('libs'), call('desktop.open')]); if (c.gone || desk !== d) return; d.friends = o.friends; d.about = o.about; d.words = o.keywords; d.dial = o.dial; d.forums = fs; d.libs = ls; if (!guest()) d.mine = o.mine || {}; dress(); redraw();
   if (again) { for (const w of d.wm.all()) if (w.page) load(w, w.at); mailAgain(); return; }
-  if (o.dial && !dialed && pref.get('dial') !== '0') { await dialing(); if (desk !== d) return; } dialed = true; if (d.root.isConnected) { play('welcome'); const l = look(); if (l.friends && !guest() && innerWidth > 1000) friendsBox(); if (l.welcome) welcome(); if (has('mail')) { const l = Object.entries(kept()).sort((a, b) => a[1].at - b[1].at); for (const [id, x] of l) write({ ...x.base, draft: { ...x, id } }); if (l.length) toast(l.length > 1 ? `Here are the ${l.length} letters you had not sent.` : 'Here is the letter you had not sent.'); } }
+  if (o.dial && !dialed && pref.get('dial') !== '0') { await dialing(); if (desk !== d) return; } dialed = true; if (d.root.isConnected) { play('welcome'); const l = look(); if (l.friends && !guest() && innerWidth > 1000) friendsBox(); if (l.welcome) welcome(); if (has('mail')) post().greet(); }
 }
 export const views = { desktop };
 // Runs once after sign-in. People who like the desktop best start there.

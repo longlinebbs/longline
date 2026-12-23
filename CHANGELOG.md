@@ -1,5 +1,19 @@
 # Changes
 
+## 2.18.0
+
+Mail, on the desktop and on the ordinary pages.
+
+- **Drafts are kept on the board**, with their files, a moment after you stop typing. They are the same in every browser, and only the one who writes them can see them. Closing a letter or leaving the desktop asks nothing any more: it is in Drafts. When the board cannot save, the letter says so, with **Try again**. A letter that is not accepted stays in Drafts with its files, and sending it takes away only its own draft. Letters that a browser kept for an older version go to Drafts by themselves.
+- **Trash.** Deleting a letter puts it there, with **Undo**, and **Put back** later. The trash is emptied of letters after 30 days. The sysop can choose another number under Modules, Mail, and 0 means no trash. It works in the terminal too, with T. Until a letter goes for good, it and its files still take up room.
+- **Mail on the desktop has folders:** Inbox, Unread, Starred, Drafts, Sent and Trash, a pane to read in, and boxes to pick several letters at once. The arrow keys go from letter to letter, and Delete deletes.
+- **Search** looks in the letters themselves, as well as names and subjects, in every folder but the trash.
+- **Stars**, and **Mark as unread**.
+- **Forward takes the files along.** It used to leave them behind without a word.
+- The To box offers usernames on the desktop too, also after a comma.
+- "Tell me when it is opened" tells once, even if the letter is marked as unread and opened again.
+- The copy of your data has your drafts and what is in your trash.
+
 ## 2.17.0
 
 Friends and messages on the desktop.

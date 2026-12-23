@@ -57,6 +57,8 @@ Or without installing anything:
 
 ![The desktop: chat, mail and friends in windows](docs/images/desktop.png)
 
+![Mail on the desktop, with folders and a pane to read in](docs/images/desktop-mail.png)
+
 ![The same desktop in its Midnight theme, with the Control Panel open](docs/images/desktop-midnight.png)
 
 ## Help and ideas

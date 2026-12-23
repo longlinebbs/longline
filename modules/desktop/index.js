@@ -65,7 +65,7 @@ async function terminal(line, term, ui) {
 }
 
 export default {
-  api: 3, name: 'Desktop', version: '1.5', kind: 'service', sort: 0.5, guest: ['open'],
+  api: 3, name: 'Desktop', version: '1.6', kind: 'service', sort: 0.5, guest: ['open'],
   descr: 'The board in windows, like an online service of the 1990s, with friends, instant messages and keywords.',
   web: 'client.js', style: 'desktop.css', views: ['desktop'], background: true, terminal,
   config: {

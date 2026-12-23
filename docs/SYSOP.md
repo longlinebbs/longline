@@ -193,7 +193,7 @@ Another assistant than Claude can connect if you add where it comes from under *
 - **Available, Away, Busy, Do not disturb** are at the top of Friends. Everybody sees which, wherever they are. While Do not disturb is on, nothing sounds or opens for that member in a browser, and messages are counted for later. In a terminal and in Chat the commands are `/away`, `/busy` and `/back`, with a reason after them if you like. Somebody at a terminal has nowhere to keep a message for later, so theirs still show.
 - **Message**, on the toolbar, lists the conversations of this visit, with how many messages are unread. They are not stored anywhere, and go when the page is closed. **Notices**, at the bottom right, does the same for replies, mail and mentions.
 - **Instant messages** are the same as whispers in Chat, so they follow the settings of Chat.
-- **Letters** that are not finished are kept in the member's own browser, without their files, and open again the next time. Signing off asks first, for people who share a computer.
+- **Mail** has folders, a pane to read in and a search. Letters that are not finished are in Drafts. See Mail, below.
 - **Fullscreen** is at the top right. Esc comes back.
 - **Control Panel**, on the desktop and under Go, has the theme, the wallpaper, bigger text, sounds, keywords of the member's own, and what opens at the start. A member can also open the desktop whenever they sign in, or leave out the dial-up screen. Nothing changes until **Apply**.
 - **Shortcuts** are the pictures on the desktop. Drag one to move it or put it in a folder. Right-click it, or press the small arrow beside it, to rename it, remove it, show it on the toolbar or give it a keyword. With the keyboard, Alt and an arrow key move it. The **+** in the title of a window puts that page on the desktop. Removing a shortcut leaves the page it opens as it was.
@@ -205,6 +205,16 @@ Members can hide what they are doing, under Your account or in the Control Panel
 Themes, shortcuts, groups of friends, muted names and members' own keywords are kept with the account, are in every backup, and go when the account does. What a guest changes lasts until they leave. A shortcut to something you have turned off says so and offers to remove itself.
 
 Under Modules, Desktop, you can turn off the dial-up screen for everybody, take the notice off the main menu page, and add **keywords**, one a line: `rules=page/rules` opens a page of this board, and `club=https://example.org` another website. Every menu item is a keyword already. If you do not want the desktop at all, turn the module off.
+
+## Mail
+
+Members write to each other from the browser, the desktop and the terminal, and it is all one mailbox.
+
+- **Drafts** are saved on the board while somebody writes in a browser, with the files attached so far. Only that member can see them. They count towards the member's room for files, are in every backup, and go when the letter is sent or the account is closed. A member can have 100.
+- **Trash** holds deleted letters for 30 days. **Modules, Mail, Empty the trash of letters this many days old** changes that, and 0 turns the trash off, so that a deleted letter is gone at once. Each person's copy is their own: deleting yours does not touch theirs. A letter's files stay on the disk until everybody who had it has let it go.
+- **Delete mail this many days after it is read** takes letters straight away, not to the trash.
+
+In a terminal, `T` in the mailbox opens the trash, and `P` puts a letter back. Drafts are in the browser only.
 
 ## Doors
 
