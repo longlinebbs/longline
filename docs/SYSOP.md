@@ -198,6 +198,8 @@ Another assistant than Claude can connect if you add where it comes from under *
 - **Control Panel**, on the desktop and under Go, has the theme, the wallpaper, bigger text, sounds, keywords of the member's own, and what opens at the start. A member can also open the desktop whenever they sign in, or leave out the dial-up screen. Nothing changes until **Apply**.
 - **Shortcuts** are the pictures on the desktop. Drag one to move it or put it in a folder. Right-click it, or press the small arrow beside it, to rename it, remove it, show it on the toolbar or give it a keyword. With the keyboard, Alt and an arrow key move it. The **+** in the title of a window puts that page on the desktop. Removing a shortcut leaves the page it opens as it was.
 - **The keyword box** suggests places as you type. The arrow keys and Enter choose one, and Esc puts the list away. `write Raven`, `message Raven`, `info Raven`, `forum General` and `search modem` work too. `write` opens a letter and `message` a window; neither sends anything.
+- **Welcome** is made of parts: what is new, what is on today, games to go on with, friends, word from the sysop (your greeting and the bulletin) and news. A member folds a part by its title, and hides or reorders them with **Choose what shows here**.
+- **Notepad**, under Go, keeps notes. Any of them can be stuck on the desktop, in four colors, and right-clicking the desktop makes a new one. They save themselves about a second after typing stops. Each member can keep 200. No screen on the board shows a member's notes to anybody else, but they are not encrypted: they are in the board's database and its backups.
 - **Show desktop**, at the bottom left, puts every window away, and brings them back.
 
 Members can hide what they are doing, under Your account or in the Control Panel under Messages. Operators still see it. To hide it for everybody, turn off **Show what members are doing** under Modules, Who is online.
@@ -215,6 +217,19 @@ Members write to each other from the browser, the desktop and the terminal, and 
 - **Delete mail this many days after it is read** takes letters straight away, not to the trash.
 
 In a terminal, `T` in the mailbox opens the trash, and `P` puts a letter back. Drafts are in the browser only.
+
+## Calendar
+
+**Calendar**, in the main menu, shows what is on. To put something up, open it and press **Add an event**. Give it a name, when it starts and ends, and where it is, which makes a button that takes people there. Choose who sees it: everybody, one class, or the holders of a key.
+
+- **How often** can be once, every day or every week. A weekly event keeps its time by your clock, so 7 PM stays 7 PM when the clocks change. Everybody else sees the same moment by their own clock, in the browser. The terminal shows the board's own time and says so.
+- **Call it off** leaves the event on the calendar, marked as called off. For an event that repeats you can call off one day or all of them. **Delete** takes it away.
+- **Remind me** is for each member to choose, from the moment it starts to a day before. The reminder comes once. For somebody who is away it goes with their other notices (see E-mail and notices), and shows on the board when they come back, if the event is not over.
+- When you move an event or call it off, everybody who asked to be reminded is told.
+
+Members press **Add an appointment** for something of their own. Only they see it. You do not, on any screen, but appointments are in the board's database and its backups like everything else.
+
+Under Modules, Calendar, you can choose who may put up events for everybody. To do without the calendar, turn the module off.
 
 ## Doors
 

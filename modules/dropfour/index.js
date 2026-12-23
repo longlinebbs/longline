@@ -65,6 +65,7 @@ function draw(t, uid, ui) { const o = ['', `|12● ${ui.safe(t.names[0])}|07 aga
 export default { guest: true,
   name: 'Drop Four', version: '1.0', descr: 'Line up four before the other player does.', web: 'client.js', rpc,
   config: { grace: [60, 'Seconds a player may be disconnected before they lose', { min: 5, max: 3600 }], swing: [24, 'Most rating points one game can move', { min: 1, max: 100 }] },
+  playing: l => { const t = mine(l.user.id), me = t?.seats.indexOf(l.user.id), r = api.store.get('r:' + l.user.id); return t ? { text: !t.seats[1] ? 'Your table is open' : `${t.turn === me ? 'Your turn' : 'Waiting for'}${t.turn === me ? ', against' : ''} ${t.names[1 - me]}`, now: !!t.seats[1] && t.turn === me } : r ? { text: `Rating ${Math.round(r.r)}` } : null; },
   scores: () => ({ unit: 'wins', rows: api.store.list('r:').map(([k, r]) => [Number(k.slice(2)), r.w || 0]) }), // for bounties
   init(a) { api = a; api.personal('r:'); api.onRemoved(uid => { const t = mine(uid); if (t) { if (t.seats[1]) finish(t, 1 - t.seats.indexOf(uid), 'They left the board.'); else tables.delete(t.id); push(t); } api.store.del('r:' + uid); }); api.onOffline(u => { const t = mine(u.id); if (t) setTimeout(() => { if (!api.isOnline(u.id) && !t.over) { if (!t.seats[1]) tables.delete(t.id); else finish(t, 1 - t.seats.indexOf(u.id), `${u.name} left.`); push(t); } }, api.cfg('grace') * 1000).unref(); }); },
   async terminal(l, t, ui) {

@@ -30,7 +30,7 @@ export function people(ctx) {
   function groupMenu(g, x, y, from) { ctx.pop([['Rename the group', async () => { const n = await promptBox('Rename the group', 'Name', g, 'Rename'); if (n?.trim() && n.trim() !== g) act(() => call('desktop.regroup', { from: g, to: n.trim() === MAIN ? '' : n.trim() }), took); }], ['Remove the group', async () => { if (await confirmBox(`Remove the group ${g}?`, 'The people in it stay in your list.', 'Remove')) act(() => call('desktop.regroup', { from: g, to: '' }), took); }]], x, y, from); }
   function friendsBox() {
     if (guest()) return toast('Open an account to keep a list of friends.'); let pick = null; const shut = new Set(JSON.parse(ctx.pref.get('shut') || '[]'));
-    desk().wm.open('friends', { title: 'Friends', icon: 'friends', w: 248, h: 460, x: Math.max(20, desk().area.clientWidth - 268), y: 14, cls: 'ld-friends', build: w => {
+    desk().wm.open('friends', { title: 'Friends', icon: 'friends', w: 248, h: 460, x: Math.max(20, desk().area.clientWidth - 248 * ctx.look().text - 20), y: 14, cls: 'ld-friends', build: w => {
       const list = h('div', { class: 'ld-list', role: 'group', 'aria-label': 'People' }), can = n => n && n !== me(), first = f => () => can(pick) ? f(pick) : toast('Pick somebody first.');
       const mood = h('select', { 'aria-label': 'What others see about you', onchange: () => setMood(mood.value, '') }, Object.entries(MOODS).map(([k, v]) => h('option', { value: k }, v))), why = h('input', { maxlength: 80, placeholder: 'Say why, if you like', 'aria-label': 'Say why, if you like', onchange: () => setMood(state.mood?.state || 'away', why.value) }), dot = h('i', {});
       const setMood = async (s, text) => { await act(() => call('chat.mood', { state: s, text })); w.draw(); };
@@ -100,7 +100,12 @@ export function people(ctx) {
 
   /* ---------- what the board tells ---------- */
   function start() {
-    porter.knock = d => { if (d.from) return true; note(d.text, d.action, /^Mail from /.test(d.text) ? 'mail' : /replied in /.test(d.text) ? 'forums' : 'notices'); return false; }; // messages are told by got()
+    porter.knock = d => {
+      if (d.from) return true; note(d.text, d.action, d.what ? 'calendar' : /^Mail from /.test(d.text) ? 'mail' : /replied in /.test(d.text) ? 'forums' : 'notices'); if (d.what !== 'remind' || quiet()) return false;
+      // A reminder stays until somebody has seen it, and takes the keyboard from nobody.
+      const r = document.querySelector('.ld-area').getBoundingClientRect(), area = { w: r.width, h: r.height }, z = ctx.look().text, open = document.querySelectorAll('.ld-remind').length % 6;
+      desk().wm.open('remind:' + d.text, { kind: 'remind', keep: false, over: true, title: 'Reminder', icon: 'calendar', w: 340, h: 150, x: Math.max(0, area.w - 340 * z - 16), y: Math.max(0, area.h - (250 + 34 * open) * z), cls: 'ld-remind', build: w => { w.body.append(h('div', { class: 'ld-foot' }, icon('calendar', 1.5), h('p', {}, h('b', {}, d.text))), h('div', { class: 'ld-foot' }, d.action && btn(d.action[0], () => { w.close(); d.action[1](); }, 'primary'), btn('Close', () => w.close()))); } }, true); play('welcome'); return true;
+    }; // messages are told by got()
     porter.ping = d => d.from && muted(d.from) ? false : d.from && ctx.look().hide ? { body: '' } : null;
     const back = () => { const w = desk()?.wm.active; if (w?.kind === 'im' && looking(w)) w.onraise(); }; document.addEventListener('visibilitychange', back);
     return [() => { porter.knock = porter.ping = null; document.removeEventListener('visibilitychange', back); for (const t of goneSoon.values()) clearTimeout(t); goneSoon.clear(); }, on('mood', () => { ctx.redraw(); desk().wm.get('notes')?.draw(); }),

@@ -32,6 +32,7 @@ async function terminal(l, t, ui) {
 }
 export default { clears: true, guest: true,
   name: 'Candlemark', version: '1.0', descr: 'A world shared by everyone who visits. Take up a lantern, find company, and bring the light home.', web: 'client.js', style: 'mud.css', rpc, terminal,
+  playing: l => { const p = world.players.get(l.user.id) || api.store.get('p:' + l.user.id); return p ? { text: `Level ${p.lv}` } : null; },
   scores: () => { const m = new Map([...api.store.list('p:').map(([k, p]) => [Number(k.slice(2)), p]), ...world.players]); return { unit: 'experience', rows: [...m].map(([id, p]) => { let n = p.xp || 0; for (let i = 1; i < p.lv; i++) n += need(i); return [id, n]; }) }; }, // for bounties
   config: {
     xp: [100, 'Experience, in percent of normal', { min: 10, max: 1000 }], gold: [100, 'Gold from creatures, in percent of normal', { min: 0, max: 1000 }], respawn: [100, 'How fast creatures come back, in percent of normal', { min: 10, max: 1000 }],

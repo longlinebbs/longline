@@ -35,6 +35,7 @@ async function terminal(l, t, ui) {
 
 export default { clears: true, guest: true,
   name: 'Ashreach', version: VERSION, descr: 'A great dark realm of 1,638 rooms: fifteen callings, gangs, quests, raids and red moons.', web: 'client.js', style: 'ashreach.css', rpc, terminal,
+  playing: l => { const p = (g && [...g.all()].find(s => s.uid === l.user.id)?.p) || api.store.get('p:' + l.user.id); return p?.level ? { text: `Level ${p.level}` } : null; },
   scores: () => { const m = new Map(api.store.list('p:').map(([k, p]) => [Number(k.slice(2)), p.exp || 0])); if (g) for (const s of g.all()) m.set(s.uid, s.p.exp); return { unit: 'experience', rows: [...m] }; }, // for bounties
   config: {
     xp: [100, 'Experience, in percent of normal', { min: 10, max: 1000 }], loss: [5, 'Experience lost on falling, in percent of a level', { max: 50, hint: 'Nobody drops a level, and below level 4 nothing is lost. 0 also lets people keep their coins.' }], events: [40, 'Minutes between raids, champions, hoards and red moons', { max: 480, hint: 'Roughly. They happen only while somebody is playing. 0 turns them off.' , check: v => v && v < 10 ? 'Minutes between events: use 0, or 10 or more.' : '' }],

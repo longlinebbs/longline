@@ -68,6 +68,7 @@ function command(p, s) {
 export default { clears: true, guest: true,
   name: 'Undertow', version: '1.0', descr: 'A drowned town, shared by everyone who visits. Mind the tide.',
   config: { low: [4, 'Minutes the tide stays out', { min: 1, max: 120 }], high: [2, 'Minutes the tide stays in', { min: 1, max: 120 }], xp: [100, 'Experience from fights, in percent of normal', { min: 10, max: 1000 }], loss: [25, 'Shells lost on going under, in percent', { max: 100 }] },
+  playing: l => { const p = players.get(l.user.id) || api.store.get('p:' + l.user.id); return p ? { text: `Level ${p.lv || 1}` } : null; },
   scores: () => { const m = new Map(api.store.list('p:').map(([k, p]) => [Number(k.slice(2)), p.xp || 0])); for (const p of players.values()) m.set(p.uid, p.xp || 0); return { unit: 'experience', rows: [...m] }; }, // for bounties
   init(a) { api = a; api.personal('p:'); for (const [r, v] of Object.entries(rooms)) for (const k of v.spawn || []) alive.push({ k, room: r, hp: mobs[k].hp, target: null, deadAt: 0 }); api.every(2000, tick); },
   async terminal(l, t, ui) {

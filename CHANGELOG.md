@@ -1,5 +1,17 @@
 # Changes
 
+## 2.19.0
+
+A calendar for the board, and more to the desktop.
+
+- **Calendar.** The sysop puts up trivia nights, game nights and anything else, once or repeating every day or every week, with a button that takes people straight there. Everybody sees the time by their own clock. Members can keep appointments of their own, which nobody else sees, the sysop included. It is on the ordinary pages, the desktop and the terminal, and guests can look at it. An event can be for one class or for the holders of a key.
+- **Reminders**, from the moment something starts to a day before. Each comes once, also after connecting again. If you are away, it waits for you, or goes to your e-mail or phone if you asked for notices there. When an event is moved or called off, whoever asked to be reminded is told.
+- **Welcome, on the desktop, has six parts:** what is new since your last visit, what is on today, games you have going (with "Your turn" first), friends who are on, word from the sysop, and news. Fold a part by its title. **Choose what shows here** hides parts and puts them in another order. New members get places to start.
+- **Notepad and sticky notes, on the desktop.** They save themselves, and the board keeps them, so they are on every computer you use. Nobody else sees them in Longline. If the board cannot save, the note says so and keeps your words. If the same note was changed in two windows, you choose, or keep both.
+- With bigger text, the Friends window no longer opens partly off the screen.
+- For people who write modules: `playing(l)` says what a member has going, and the api is now 4.
+- The copy of your data has your appointments, reminders, notes and drafts.
+
 ## 2.18.0
 
 Mail, on the desktop and on the ordinary pages.

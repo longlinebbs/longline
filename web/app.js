@@ -62,7 +62,7 @@ export const onModule = (id, fn) => { const f = m => m.id === id && fn(m.d); mod
 // such as the desktop can tell it in its own way: `porter.knock` returns true when it has, and `porter.ping` false for no sound or notice, or what the notice may say.
 export const moodText = w => !w.away ? '' : `${{ busy: 'Busy', dnd: 'Do not disturb' }[w.mood] || 'Away'}${/^(away|busy|do not disturb)$/.test(w.away) ? '' : ': ' + w.away}`; // “Away: walking the dog”
 export const porter = { knock: null, ping: null }, quiet = () => state.mood?.state === 'dnd';
-export function knock(text, kind = '', action, from = '') { if (!porter.knock?.({ text, kind, action, from }) && !quiet()) toast(text, kind, action); }
+export function knock(text, kind = '', action, from = '', what = '') { if (!porter.knock?.({ text, kind, action, from, what }) && !quiet()) toast(text, kind, action); }
 let ac; function ping(tag, title, body, from = '') {
   if (quiet()) return; const p = porter.ping?.({ tag, title, body, from }); if (p === false) return; if (p) body = p.body;
   if (state.me?.settings.sounds) try { ac ||= new AudioContext(); const t = ac.currentTime; for (const [i, f] of [[0, 440], [0, 480]]) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.06, t + i); g.gain.setValueAtTime(0, t + 0.35); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.36); } } catch { /* no sound */ }

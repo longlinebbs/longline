@@ -1,6 +1,7 @@
 // Longline Desktop: the board as an online service of the 1990s, in windows you can move about.
 // This file keeps each member's friends and choices, and the sysop's keywords. Everything you see is in web/.
 import { MOODS, linesOf } from '../../lib/core.js';
+import * as notes from './notes.js';
 let api;
 const moodOf = u => MOODS[linesOf(u.id).find(l => l.mood)?.mood] || '';
 const MOST = 150; // friends one member may keep
@@ -32,6 +33,7 @@ function address(v) { const to = api.str(v, 300); api.need(to && !/\s/.test(to),
 const label = v => { const n = api.str(v, 40); api.need(n, 'Give it a name.'); return n; };
 const PARTS = {
   look: v => ({ theme: one(THEMES, v.theme, 'classic'), wall: one(WALLS, v.wall, 'lines'), text: one(TEXT, v.text, 1), icons: one(SIZES, v.icons, 'medium'), still: flag(v.still, false), volume: Math.min(1, Math.max(0, Number.isFinite(v.volume) ? v.volume : .8)), quiet: SOUNDS.filter(s => Array.isArray(v.quiet) && v.quiet.includes(s)), welcome: flag(v.welcome, true), friends: flag(v.friends, true), popup: flag(v.popup, true), times: flag(v.times, false), hide: flag(v.hide, false) }),
+  front: v => { const ids = x => [...new Set((Array.isArray(x) ? x : []).map(y => api.str(y, 20)).filter(y => /^[a-z]+$/.test(y)))].slice(0, 20); return { order: ids(Object(v).order), hide: ids(Object(v).hide), shut: ids(Object(v).shut) }; },
   muted: v => { api.need(Array.isArray(v), 'Not a list of names.'); api.need(v.length <= 200, 'You can mute 200 people.'); return [...new Map(v.map(n => [label(n).toLowerCase(), label(n)])).values()]; },
   icons: v => { api.need(Array.isArray(v), 'Not a list of shortcuts.'); let n = 0; const item = (x, deep) => { api.need(x && typeof x === 'object', 'Not a shortcut.'); api.need(++n <= MANY, `The desktop holds ${MANY} shortcuts. Remove one first.`); if (!deep && Array.isArray(x.in)) return { name: label(x.name), in: x.in.map(y => item(y, true)) }; return { name: label(x.name), to: address(x.to), ...(x.bar === true ? { bar: true } : {}) }; }; return v.map(x => item(x, false)); },
   words: v => { api.need(Array.isArray(v), 'Not a list of keywords.'); api.need(v.length <= WORDS, `You can keep ${WORDS} keywords. Remove one first.`); const seen = new Set(); return v.map(x => { api.need(Array.isArray(x), 'Not a keyword.'); const w = label(x[0]).toLowerCase(); api.need(!seen.has(w), `You have the keyword ${w} already.`); seen.add(w); return [w, address(x[1])]; }); },
@@ -65,7 +67,7 @@ async function terminal(line, term, ui) {
 }
 
 export default {
-  api: 3, name: 'Desktop', version: '1.6', kind: 'service', sort: 0.5, guest: ['open'],
+  api: 3, name: 'Desktop', version: '1.7', kind: 'service', sort: 0.5, guest: ['open'],
   descr: 'The board in windows, like an online service of the 1990s, with friends, instant messages and keywords.',
   web: 'client.js', style: 'desktop.css', views: ['desktop'], background: true, terminal,
   config: {
@@ -81,6 +83,6 @@ export default {
   home: () => api.cfg('front') ? {} : null,
   rpc: {
     open: l => { l.at('Desktop'); return { friends: l.user.status === 'guest' ? [] : names(l), about: l.user.status === 'guest' ? [] : about(l), keywords: keywords(), dial: api.cfg('dial'), mine: mineOf(l) }; },
-    add: (l, { name }) => add(l, name), remove: (l, { name }) => remove(l, name), friend, regroup, save,
+    add: (l, { name }) => add(l, name), remove: (l, { name }) => remove(l, name), friend, regroup, save, notes: notes.list, 'note.save': notes.save, 'note.drop': notes.drop,
   },
 };

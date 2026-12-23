@@ -98,6 +98,7 @@ export default { clears: true, guest: true,
     start: [1000, 'Chips a new player gets', { min: 10, max: 1000000 }], daily: [250, 'Chips for coming in each day', { max: 1000000 }], broke: [100, 'The cashier helps players with fewer chips than this', { max: 1000000 }], stake: [500, 'Chips the cashier gives', { min: 10, max: 1000000 }], rest: [30, 'Minutes before the cashier helps the same player again', { max: 10080 }],
     ...Object.fromEntries(Object.entries(NAMES).map(([k, n]) => [k, [true, `Open the room: ${n}`]])),
   },
+  playing: l => { const w = purse(l.user.id); return w ? { text: `${(w.chips || 0).toLocaleString('en')} chips` } : null; },
   scores: () => ({ unit: 'chips', rows: api.store.list('w:').map(([k, w]) => [Number(k.slice(2)), w.chips || 0]) }), // for bounties
   init(a) {
     api = a; api.personal('w:', ...Object.keys(NAMES).map(k => `e:${k}:`)); for (const [k, n] of api.store.list('e:')) { const uid = k.split(':')[2], w = purse(uid); if (w) { w.chips += n; put(uid, w); } api.store.del(k); } // the board stopped in mid-game: give the stakes back
