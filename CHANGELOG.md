@@ -1,5 +1,32 @@
 # Changes
 
+## 2.24.2
+
+Corrections, from five reviews of 2.24.1. **If your board was first installed with 2.14.10 or newer, run `sudo longline check` after this:** it says whether backups work.
+
+Backups
+
+- **A new installation had no folder for its nightly backups,** so they failed. The installer makes it now, also when it upgrades. If a file is in the way, it stops and leaves the file alone.
+- **A backup that failed could say that it worked.** It counts now only when it has been written, opened again and looked through. If not, the command fails, the Checkup shows why, and you get an e-mail.
+- **A backup that failed could destroy the older one under the same name.** The older one stays until the new one is whole.
+- **Two boards that share a folder no longer delete each other's backups,** or write over them when they have the same name.
+- Only the board's own account can read a new backup. The Checkup also says when files and videos were last backed up, since the nightly backup leaves them out.
+- An attachment or file that is missing from the disk, as after a backup without files was put back, says so instead of "Something went wrong".
+
+Members and records
+
+- **A file in the libraries costs credits when it is sent.** Looking at its details, asking for a part that is not there, and a file that is missing cost nothing and are not counted as downloads.
+- **A poll keeps its questions and choices once somebody has voted.** Before, putting the choices in another order gave the votes to other choices.
+- **The Wall** knows a note by its writer's account, so that a new name, or an old name taken by somebody else, no longer mixes them up. A sysop can take a note down. Notes from before this version have only a name, and stay until you take them down or newer ones push them off.
+- `longline module add` no longer says that no board is running when one is and could not be reached.
+
+Desktop
+
+- With the largest letters in a small window, what a letter says about being saved no longer lies over its buttons, and all of them can be reached.
+- Welcome scrolls as a whole when its window is short. The search in Mail and the month in the Calendar fit a narrow window.
+- On a phone, all the folders of Mail and all the pages of the Control Panel show. Where such a row scrolls, an arrow says that there is more.
+- The last choice above Videos, **Your channel**, is no longer cut off on a phone, on the desktop and on the ordinary pages.
+
 ## 2.24.1
 
 Corrections, from a review of 2.24.0. There is nothing to set.

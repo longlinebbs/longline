@@ -46,9 +46,11 @@ export function welcomeWindow(ctx) {
     }
     const small = h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: ctx.starts(), onchange: e => ctx.setStarts(e.target.checked) }), h('span', {}, 'Show this when the desktop opens'));
     w.body.append(hello, above, grid, h('div', { class: 'ld-foot' }, small, btn('Choose what shows here', ctx.choose))); w.draw = draw; draw(); let turn = 0;
+    // When there is little room left between the greeting and the foot, everything scrolls together.
+    const fits = () => { const foot = w.body.lastElementChild, left = w.body.clientHeight - hello.offsetHeight - above.offsetHeight - foot.offsetHeight; w.body.classList.toggle('tight', w.body.clientHeight > 0 && left < 190); }, watch = new ResizeObserver(fits); for (const e of [w.body, hello, above, w.body.lastElementChild]) watch.observe(e);
     // One part that does not work leaves the others as they are.
     w.load = async () => { const mine = ++turn; try { const x = await call('home.get'); if (mine !== turn) return; bad = ''; const got = new Map(); await Promise.all(x.panels.filter(p => p.id !== 'desktop').map(async p => { try { const m = await client(p.id), own = state.mods.find(y => y.id === p.id); if (own?.style) await style(fileOf(own, own.style)); if (m) got.set(p.id, { rows: m.rows, el: m.panel && p.id !== 'calendar' ? m.panel(p.data, { redraw: () => { got.get(p.id).el = null; draw(); } }) : null }); } catch (e) { console.error('desktop news:', e); } })); if (mine !== turn) return; d = x; panels = new Map(x.panels.filter(p => got.has(p.id)).map(p => [p.id, got.get(p.id)])); } catch (e) { bad = e.message; } draw(); };
-    w.onclose = () => { turn++; }; await w.load();
+    w.onclose = () => { turn++; watch.disconnect(); }; await w.load();
   } });
 }
 

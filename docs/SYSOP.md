@@ -515,6 +515,10 @@ It shows on the main menu page with who is leading. At the end of the last day t
 
 When the forums are nearly empty, Checkup offers a few first threads and a poll. Change them, untick any you do not want, and post them. They go up under your own name.
 
+Once somebody has voted in a poll, its questions and choices stay as they are, so that no vote comes to mean something else. The title, the description, the key and whether it is open can still change. To ask something else, close it and add another.
+
+A sysop who opens The Wall in a terminal can take a note down by its number.
+
 ## Moderating
 
 - In a thread, operators see Pin, Lock, Edit and Remove.

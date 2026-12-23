@@ -151,6 +151,10 @@ sudo longline restore /var/backups/longline/longline-bbs-board-2026-12-21.tar.gz
 
 A backup is named for the board, the kind and the day: a board called Longline BBS makes `longline-bbs-board-2026-12-21.tar.gz` and `longline-bbs-database-2026-12-21.tar.gz`. `sudo longline backup` with no folder after it uses `/var/backups/longline`. Backing up is safe while the board runs. The board's account writes the files, so choose a folder that account can write to.
 
+Only the board's account can read a backup. Each one is opened again after it is written, and takes its place only when it is whole, so one that fails leaves the older copy under the same name as it was. When a backup fails the command says so, the Checkup shows why, and the board e-mails you.
+
+`--keep 14` removes older backups of the same kind, and needs a folder that is there already. A board removes only its own: if two boards use one folder, each keeps its own count, and backups it does not know are left alone. The Checkup also says when the last backup with files and videos was made, since the nightly one leaves them out.
+
 `restore` stops the board, puts the backup in place, and starts the board again. Members who are on are disconnected. The board as it was a moment before goes into a folder in `/var/lib/longline` called `before-restore-` and the date; delete it once you are happy. A backup made without files and videos leaves the ones on the board as they are. A backup from a newer version of Longline is refused until you install that version.
 
 ### Backups somewhere else
@@ -171,7 +175,7 @@ It makes the board a key of its own and shows it. On the other server, add that 
 sudo longline offsite gdrive:bbs-backups
 ```
 
-where `gdrive` is the name you gave it in rclone. If you have more than one board, give each a folder of its own, since boards with the same name make backups with the same names. The board keeps its own copy of rclone's settings, in `/var/lib/longline/offsite`.
+where `gdrive` is the name you gave it in rclone. If you have more than one board, give each a folder of its own, since there the newer of two with the same name replaces the older. The board keeps its own copy of rclone's settings, in `/var/lib/longline/offsite`.
 
 Google Drive needs a client ID of your own: the one rclone comes with is shared by everyone and is usually refused with `rate_limit_exceeded`. In the Google Cloud console, make a project, turn on the Google Drive API, and under Google Auth Platform fill in the branding (an app name, your e-mail address, and your board's address as its home page and privacy page), add the `drive.file` scope, publish the app ("In production"), and make an OAuth client of the kind "Desktop app". Give its client ID and secret to `sudo rclone config` when it asks, and leave the other questions at their defaults.
 

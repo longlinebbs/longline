@@ -14,9 +14,14 @@ export function pollGet(l, { id }) {
   }
   return { id: p.id, title: p.title, descr: p.descr, open: p.open, questions: p.questions, mine: mine ? JSON.parse(mine.answers) : null, results };
 }
-export function vote(l, { id, answers }) {
+// Votes are kept as places in the list of choices, so once somebody has voted the list has to stay as it is.
+export function check(v, old) {
+  if (!old || v.questions === undefined || !get('SELECT 1 FROM ballots WHERE poll=?', old.id)) return; const plain = s => JSON.stringify(JSON.parse(s).map(q => [q.kind, q.text, q.options || []]));
+  need(plain(v.questions) === plain(old.questions), 'People have voted in this poll, so its questions and choices have to stay as they are, or their votes would come to mean something else. To ask something else, close this one and add another.', 409);
+}
+export function vote(l, { id, answers, asked }) {
   need(!isGuest(l.user), 'Open an account to vote.', 403);
-  const p = poll(l, id); need(p.open, 'This poll has closed.'); need(!get('SELECT 1 FROM ballots WHERE poll=? AND uid=?', p.id, l.user.id), 'You have already voted in this poll.');
+  const p = poll(l, id); need(p.open, 'This poll has closed.'); need(!get('SELECT 1 FROM ballots WHERE poll=? AND uid=?', p.id, l.user.id), 'You have already voted in this poll.'); need(asked === undefined || JSON.stringify(p.questions) === JSON.stringify(asked), 'The questions were changed while you were reading them. Open the poll again.', 409);
   const out = p.questions.map((q, i) => {
     const a = answers?.[i]; if (q.kind === 'text') return text(a, 2000);
     const pick = [...new Set([].concat(a ?? []).map(Number))].filter(n => Number.isInteger(n) && n >= 0 && n < q.options.length); need(pick.length, `Answer “${q.text}”.`); return q.kind === 'multi' ? pick : pick[0];

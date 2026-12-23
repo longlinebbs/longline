@@ -31,7 +31,7 @@ Use SSH keys rather than a password if you can. Port 8023 stays closed on purpos
 Copy the download to the server, then:
 
 ```
-tar xzf longline-2.24.1.tar.gz
+tar xzf longline-2.24.2.tar.gz
 cd longline
 sudo ./install.sh --domain bbs.example.org
 ```

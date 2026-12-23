@@ -1,6 +1,7 @@
 // Mail: folders, a list, a pane to read in, and letters being written. The board keeps the letters, the drafts and the trash; this only shows them.
 import { h, act, attachments, clock, composer, confirmBox, dialog, person, plural, prose, toast } from '/ui.js';
 import { call, client, has, reportCaller, setBadge, state } from '/app.js';
+import { strip } from './strip.js';
 import { icon } from './icons.js';
 import { play } from './sounds.js';
 
@@ -37,7 +38,7 @@ export function mailRoom(ctx) {
     if (folder && !Object.hasOwn(FOLDERS, folder)) folder = ''; const was = wm().get('mail'); if (was) { was.focus(); if (folder) was.turn(folder); else was.load(); return; }
     wm().open('mail', { kind: 'mailbox', title: 'Mail', icon: 'mail', w: 800, h: 560, cls: 'ld-mail', build: w => {
       let now = folder || (state.badges.mail ? 'unread' : 'inbox'), rows = [], more = false, turn = 0, busy = false, loading = true, q = '', cur = null, open = null, reading = 0, n = {}; const picked = new Set(); let pane = ctx.pref.get('mailpane') !== '0';
-      const side = h('div', { class: 'ld-folders', role: 'tablist', 'aria-label': 'Folders' }), list = h('div', { class: 'ld-list ld-letters', role: 'group', 'aria-label': 'Letters' }), view = h('div', { class: 'ld-view' }), top = h('div', { class: 'ld-foot ld-mailbar' }), find = h('input', { type: 'search', placeholder: 'Search all mail', 'aria-label': 'Search mail', maxlength: 60 }), said = h('p', { class: 'ld-tally', role: 'status' });
+      const side = strip(h('div', { class: 'ld-folders', role: 'tablist', 'aria-label': 'Folders' })), list = h('div', { class: 'ld-list ld-letters', role: 'group', 'aria-label': 'Letters' }), view = h('div', { class: 'ld-view' }), top = h('div', { class: 'ld-foot ld-mailbar' }), find = h('input', { type: 'search', placeholder: 'Search all mail', 'aria-label': 'Search mail', maxlength: 60 }), said = h('p', { class: 'ld-tally', role: 'status' });
       const chosen = () => picked.size ? rows.filter(m => picked.has(key(m))) : rows.filter(m => key(m) === cur), title = () => w.retitle(`Mail: ${q ? 'search' : FOLDERS[now][0]}`);
       const whose = m => now === 'drafts' ? m.to_name || 'Nobody yet' : m.box === 'out' ? (now === 'sent' && !q ? m.to_name : `To ${m.to_name}`) : m.from_name;
       const blank = () => { open = null; view.replaceChildren(h('p', { class: 'quiet' }, rows.length ? now === 'drafts' ? 'Press a draft to go on writing it.' : 'Pick a letter to read it here.' : '')); };
@@ -57,7 +58,7 @@ export function mailRoom(ctx) {
         said.textContent = picked.size ? `${picked.size} picked` : q ? `${rows.length}${more ? ' or more' : ''} found` : now === 'trash' && n.days ? `Letters are deleted for good after ${plural(n.days, 'day')} here.` : `${plural(n.inbox || 0, 'letter')}, ${n.unread || 0} unread`;
       }
       function draw() {
-        const held = list.contains(document.activeElement) && document.activeElement.closest('[data-k]')?.dataset.k, was = list.scrollTop, cls = held && document.activeElement.className; side.replaceChildren(...Object.entries(FOLDERS).map(([k, [t, pic]]) => { const c = { unread: n.unread, drafts: n.drafts, starred: n.starred, trash: n.trash, inbox: n.inbox }[k], on = k === now && !q; return h('button', { type: 'button', role: 'tab', 'aria-selected': String(on), class: 'ld-row' + (on ? ' on' : ''), onclick: () => w.turn(k) }, icon(pic, .67), h('span', {}, t), c ? k === 'unread' ? h('i', { class: 'ld-n' }, c > 99 ? '99+' : c) : h('small', {}, c) : null); }));
+        const held = list.contains(document.activeElement) && document.activeElement.closest('[data-k]')?.dataset.k, was = list.scrollTop, cls = held && document.activeElement.className; side.replaceChildren(...Object.entries(FOLDERS).map(([k, [t, pic]]) => { const c = { unread: n.unread, drafts: n.drafts, starred: n.starred, trash: n.trash, inbox: n.inbox }[k], on = k === now && !q; return h('button', { type: 'button', role: 'tab', 'aria-selected': String(on), class: 'ld-row' + (on ? ' on' : ''), onclick: () => w.turn(k) }, icon(pic, .67), h('span', {}, t), c ? k === 'unread' ? h('i', { class: 'ld-n' }, c > 99 ? '99+' : c) : h('small', {}, c) : null); })); side.show();
         list.replaceChildren(...rows.map(row), ...(rows.length ? [] : [h('p', { class: 'quiet' }, loading ? 'Looking…' : q ? 'No mail matches that.' : EMPTY[now])]), ...(more ? [btn('Older letters', () => w.load(true))] : [])); list.scrollTop = was; if (held) list.querySelector(`[data-k="${held}"] ${cls ? '.' + cls.split(' ')[0] : 'input'}`)?.focus({ preventScroll: true }); tools(); title();
       }
       // Only the answer to the last question counts. One that comes late, for a folder that is not on show any more, is let go.

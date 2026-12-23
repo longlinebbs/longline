@@ -30,11 +30,12 @@ const file = (l, id) => { const f = get('SELECT * FROM files WHERE id=?', int(id
 export function approve(l, { id }) { const { f, b, mod } = file(l, id); need(mod, 'Only this library\'s moderators can approve files.', 403); if (f.approved) return; tx(() => { run('UPDATE files SET approved=1, at=? WHERE id=?', now(), f.id); publish(f.id, b); }); tell(f.uid, 'notice', { text: `${f.name} is now in ${b.name}.` }); audit(l.user.name, `Approved ${f.name} in ${b.name}`); }
 export function edit(l, a) { const { f, mod } = file(l, a.id); need(mod || f.uid === l.user.id, 'That is not your file.', 403); const descr = text(a.descr ?? f.descr, 2000), name = uploads.cleanName(a.name || f.name); run('UPDATE files SET name=?, descr=?, cost=? WHERE id=?', name, descr, mod && a.cost !== undefined ? Math.max(0, int(a.cost)) : f.cost, f.id); run('UPDATE file_fts SET name=?, descr=? WHERE rowid=?', name, descr, f.id); audit(l.user.name, `Edited file ${f.name}${name === f.name ? '' : `, now ${name}`}`); }
 export function remove(l, { id }) { const { f, b, mod } = file(l, id); need(mod || f.uid === l.user.id, 'That is not your file.', 403); tx(() => { run('DELETE FROM files WHERE id=?', f.id); run('DELETE FROM file_fts WHERE rowid=?', f.id); uploads.drop('file', f.id); }); audit(l.user.name, `Removed file ${f.name} from ${b.name}`); }
-// Opening a file charges once per member; a resumed or repeated download is free.
+// A file charges once per member; a resumed or repeated download is free. `taken` is called when the file is really about to go out: looking at it, or asking for
+// a part of it that is not there, costs nothing and counts for nothing.
 export function openFile(l, id) {
   const { f, mod } = file(l, id); need(f.approved || mod || f.uid === l.user.id, 'That file is waiting for approval.', 403); need(l.can('DOWNLOAD'), 'You need the DOWNLOAD key.', 403);
-  if (!get('SELECT 1 FROM paid WHERE uid=? AND file=?', l.user.id, f.id)) { if (f.cost && f.uid !== l.user.id) charge(l.user, f.cost, f.name); run('INSERT INTO paid(uid,file,at) VALUES(?,?,?)', l.user.id, f.id, now()); run('UPDATE files SET downloads=downloads+1 WHERE id=?', f.id); count('downloads'); }
-  const u = uploads.row(f.upload); need(u, 'That file is missing from disk.', 404); return { name: f.name, size: u.size, path: uploads.full(u.path) };
+  const taken = () => tx(() => { if (get('SELECT 1 FROM paid WHERE uid=? AND file=?', l.user.id, f.id)) return; if (f.cost && f.uid !== l.user.id) charge(l.user, f.cost, f.name); run('INSERT INTO paid(uid,file,at) VALUES(?,?,?)', l.user.id, f.id, now()); run('UPDATE files SET downloads=downloads+1 WHERE id=?', f.id); count('downloads'); });
+  const u = uploads.row(f.upload); need(u, 'That file is missing from disk.', 404); return { name: f.name, size: u.size, path: uploads.full(u.path), taken };
 }
 // Short-lived links for terminal members, who have no browser session.
 const links = new Map();

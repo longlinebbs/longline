@@ -36,6 +36,8 @@ domain=$(printf %s "$domain" | sed 's#^https\{0,1\}://##; s#/.*$##' | tr '[:uppe
 [ -z "$domain" ] || printf %s "$domain" | grep -Eq '^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$' || die "$domain does not look like a domain name."
 [ -z "$domain" ] || [ -z "$lan" ] || die "Choose --domain or --lan, not both."
 
+[ ! -e "$BACKUPS" ] || [ -d "$BACKUPS" ] || die "$BACKUPS is a file, and backups need a folder there. It may be a backup itself, so it was left alone. Move it somewhere safe, then run this again."
+
 # ---- packages ----
 install_() { if have apt-get; then DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "$@"; elif have dnf; then dnf install -y "$@"; elif have pacman; then pacman -S --noconfirm --needed "$@"; elif have zypper; then zypper --non-interactive install "$@"; else return 1; fi; }
 if have apt-get; then apt-get update >/dev/null 2>&1 || true; fi
@@ -59,7 +61,8 @@ fi
 id longline >/dev/null 2>&1 || useradd --system --home-dir "$DATA" --shell /usr/sbin/nologin longline
 for d in bin lib web modules docs deploy; do rm -rf "${PREFIX:?}/$d.new"; cp -R "$src/$d" "$PREFIX/$d.new"; rm -rf "${PREFIX:?}/$d"; mv "$PREFIX/$d.new" "$PREFIX/$d"; done
 for f in package.json README.md LICENSE CREDITS.md THIRD-PARTY.md CHANGELOG.md SECURITY.md install.sh; do cp "$src/$f" "$PREFIX/"; done
-chown -R root:root "$PREFIX"; chmod -R u=rwX,go=rX "$PREFIX"; chown longline:longline "$DATA"; chmod 750 "$DATA"; [ ! -d "$DATA/modules" ] || chown -hR longline:longline "$DATA/modules"; [ ! -d "$DATA/offsite" ] || chown -R longline:longline "$DATA/offsite"; # rclone run by root rewrites its settings as root's install -d -o longline -g longline -m 750 "$BACKUPS"
+chown -R root:root "$PREFIX"; chmod -R u=rwX,go=rX "$PREFIX"; chown longline:longline "$DATA"; chmod 750 "$DATA"; [ ! -d "$DATA/modules" ] || chown -hR longline:longline "$DATA/modules"; [ ! -d "$DATA/offsite" ] || chown -R longline:longline "$DATA/offsite"; # rclone run by root rewrites its settings as root's
+install -d -o longline -g longline -m 750 "$BACKUPS"
 "$PREFIX/bin/longline" help >/dev/null || die "Node.js does not run here. Try again with --with-node."
 
 # ---- where it answers ----
@@ -131,7 +134,7 @@ fi
 if boss=$("$BIN" hassysop); then say; say "The sysop account is already set up: $boss. If you have forgotten its password: sudo longline passwd ${boss%%,*}"
 else say; say "Now choose the sysop account. Use a password you use nowhere else."; if [ -n "${LONGLINE_SYSOP:-}" ]; then "$BIN" setup "$LONGLINE_SYSOP"; else "$BIN" setup; fi || die "The sysop account was not made. Run this again when you are ready."; fi
 if [ -n "$domain" ]; then "$BIN" config public_url "https://$domain" >/dev/null; fi
-if [ -n "$systemd" ]; then systemctl enable longline.service >/dev/null 2>&1; systemctl restart longline.service; systemctl enable --now longline-backup.timer >/dev/null 2>&1; systemctl start longline-backup.service || say "The first backup failed. See: journalctl -u longline-backup"; fi
+if [ -n "$systemd" ]; then systemctl enable longline.service >/dev/null 2>&1; systemctl restart longline.service; systemctl enable --now longline-backup.timer >/dev/null 2>&1; if systemctl start longline-backup.service; then saved=1; else saved=; fi; fi
 
 # ---- HTTPS ----
 if [ -n "$domain" ]; then
@@ -161,4 +164,4 @@ at=$(sed -n 's/^LONGLINE_HTTP=//p' "$CONF"); if [ -n "$domain" ]; then say "Your
 again="sudo $src/install.sh${domain:+ --domain $domain}"; host=${domain:-${name:-$(hostname)}}
 case $sec in ''|off) say "SSH: off. Turn it on with: $again --ssh" ;; 127.0.0.1:*|'[::1]:'*) say "SSH: localhost, port ${sec##*:}, this machine only" ;; *) say "SSH: ssh -p ${sec##*:} $host. To turn it off, add --no-ssh" ;; esac
 case $tel in ''|off) say "Telnet: off. Turn it on with: $again --telnet" ;; 127.0.0.1:*|'[::1]:'*) say "Telnet: localhost, port ${tel##*:}, this machine only" ;; *) say "Telnet: $host, port ${tel##*:}. It is not encrypted. To turn it off, add --no-telnet" ;; esac
-if [ -n "$systemd" ]; then say "Logs: journalctl -u longline -f     Backups: $BACKUPS, every night"; else say "There is no systemd here, so start the board yourself: sudo longline start"; fi
+if [ -n "$systemd" ]; then say "Logs: journalctl -u longline -f     Backups: $BACKUPS, every night"; [ -n "$saved" ] && say "The first one is there now." || say "The backup just now FAILED, so there is none from today. See: journalctl -u longline-backup"; else say "There is no systemd here, so start the board yourself: sudo longline start"; fi

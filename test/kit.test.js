@@ -3,10 +3,12 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, statSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import os from 'node:os'; import path from 'node:path'; import zlib from 'node:zlib';
+import net from 'node:net'; import os from 'node:os'; import path from 'node:path'; import zlib from 'node:zlib';
 import { BIN, board, sleep, until } from './helpers.js';
 import { readModule } from '../lib/pack.js';
 
+// Some places that run tests do not let a program make a socket file. A board there still runs, and cannot be asked to take a module on.
+const noSocket = await new Promise(ok => { const d = mkdtempSync(path.join(os.tmpdir(), 'll-so-')), s = net.createServer().once('error', e => ok(`this place does not allow socket files (${e.code})`)).listen(path.join(d, 's'), () => s.close(() => ok(false))); });
 let at; const env = { ...process.env, LONGLINE_DATA: '' }; delete env.LONGLINE_DATA;
 before(() => { at = mkdtempSync(path.join(os.tmpdir(), 'll-kit-')); }); after(() => rmSync(at, { recursive: true, force: true }));
 const kit = (...a) => { const r = spawnSync(BIN, ['module', ...a], { cwd: at, env, input: '', encoding: 'utf8' }); return { code: r.status, out: r.stdout + r.stderr }; };
@@ -58,7 +60,7 @@ test('a hostile or broken archive is refused', () => {
   put('linked', { 'index.js': mod() }); symlinkSync('/etc/hostname', path.join(at, 'linked/secret.txt')); assert.match(kit('check', 'linked').out, /link to another file/);
 });
 
-test('adding, replacing and removing on a board', async () => {
+test('adding, replacing and removing on a board', { skip: noSocket }, async () => {
   const b = await board({ signup_limit: 100 }), run = (...a) => { const r = spawnSync(BIN, ['module', ...a], { cwd: at, env: b.env, input: '', encoding: 'utf8' }); return { code: r.status, out: r.stdout + r.stderr }; }, flat = m => m.flatMap(x => [x, ...(x.items || [])]);
   try {
     kit('new', 'bell'); let r = run('add', 'bell'); assert.equal(r.code, 1); assert.match(r.out, /reach everything[^]*--yes/); assert.ok(!existsSync(path.join(b.dir, 'modules/bell'))); r = run('add', 'bell', '--yes'); assert.equal(r.code, 0, r.out); assert.match(r.out, /Bell 1\.0 is added\.\nIt is on the board now\. Nobody was disconnected\./); await b.restart();
@@ -85,7 +87,7 @@ test('the practice board starts again with each change, and cleans up', { timeou
   } finally { p.kill('SIGKILL'); }
 });
 
-test('modules come, change and go while people are on', { timeout: 60000 }, async () => {
+test('modules come, change and go while people are on', { timeout: 60000, skip: noSocket }, async () => {
   const b = await board({ signup_limit: 100 }), run = (...a) => { const r = spawnSync(BIN, ['module', ...a, '--yes'], { cwd: at, env: b.env, input: '', encoding: 'utf8' }); return { code: r.status, out: r.stdout + r.stderr }; }, flat = m => m.flatMap(x => [x, ...(x.items || [])]), on = async c => flat((await c.call('shell')).menu).find(m => m.target === 'module:live');
   // One that ticks, keeps its version in a file of its own, and says when it is stopped.
   const make = v => put('live', { 'index.js': `import { v } from './inner.js'; let api;\nexport default { api: 1, name: 'Live', version: v, descr: 'x', web: 'client.js', rpc: { v: () => v, n: () => { api.store.set('n', api.store.get('n', 0) + 1); return api.store.get('n'); } },\n init(a) { api = a; a.menuItem({ keys: 'Z', label: 'Live', descr: 'x' }); a.every(100, () => a.broadcast({ v })); a.onRemoved(() => a.store.set('heard', [...a.store.get('heard', []), v])); }, stop() { api.store.set('stopped', v); },\n async terminal(l, t) { try { for (;;) { await t.line('version ' + v + '> '); } } finally { api.store.set('left', v); } } };\n`, 'inner.js': `export const v = '${v}';\n`, 'web/client.js': `export function mount(r, h) { r.append('${v}'); }\n` });
