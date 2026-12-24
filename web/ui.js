@@ -100,3 +100,9 @@ export const act = async (fn, done) => { try { const r = await fn(); if (typeof 
 export const head = (title, ...actions) => h('header', { class: 'head' }, h('h1', {}, title), actions.filter(Boolean).length ? h('div', { class: 'row' }, actions) : null);
 export const empty = (text, ...b) => h('div', { class: 'empty' }, h('p', {}, text), b);
 export const crumb = (href, label) => h('a', { class: 'crumb', href }, '‹ ', label);
+// The question that goes with "why may the board show this", for videos, music and the radio. It fits what was chosen, says when it may stay empty, and is not there for what somebody made themselves.
+const PROOF = { allowed: ['Who gave permission?', 'Jane Smith, by e-mail'], free: ['Which license does it have?', 'CC BY 4.0'], old: ['Why is it in the public domain? (optional)', 'Released in 1925'] };
+export function proof(sel, value = '', name = '') {
+  const i = h('input', { maxlength: 200, value }), t = h('span'), eg = h('small'), el = h('label', { class: 'field' }, t, i, eg), draw = () => { const p = Object.hasOwn(PROOF, sel.value) && PROOF[sel.value]; el.hidden = !p; if (!p) return; t.textContent = p[0]; eg.textContent = `For example: ${p[1]}. Everybody can read what you write here.`; if (name) i.setAttribute('aria-label', `${p[0]} ${name}`); };
+  sel.addEventListener('change', draw); draw(); return { el, say: () => el.hidden ? '' : i.value.trim(), missing: () => sel.value === 'allowed' && !i.value.trim() ? 'Say who gave permission.' : sel.value === 'free' && !i.value.trim() ? 'Say which license it has.' : '' };
+}

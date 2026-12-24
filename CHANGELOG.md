@@ -1,5 +1,11 @@
 # Changes
 
+## 2.27.2
+
+- **It is clear now what to write about a video or a song that you share.** The box in Longline Theater was easy to take for a question about who may watch. It has a label that fits what you chose: who gave permission, which license, or why it is in the public domain. An example stands below it. The same goes for Music and Longline Radio.
+- **There is no such box for what you made yourself.**
+- **For the public domain** you can leave it empty.
+
 ## 2.27.1
 
 Fixes for Music, and for Videos where it had the same faults. **Look at your long videos:** `longline check` and the Console name the ones that may have lost their end.
