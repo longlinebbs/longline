@@ -1,0 +1,34 @@
+// Homepages in a browser: the street, one page, one journal entry, the editor, and the operators' desk.
+import { h, toast, head, prose, dialog, field, confirmBox, plural, empty, stamp } from '/ui.js';
+import { guest, joinHint, onModule } from '/app.js';
+import { AUDIENCE } from './looks.js';
+import { evening, house } from './street.js';
+import { at, btn, call, day, dress, go, link, page, report } from './page.js';
+import { stop } from './tune.js';
+import { edit } from './edit.js';
+const to = x => { location.hash = x; };
+
+// The main menu page has no stylesheet of ours, so what it needs is written here.
+export const panel = d => h('section', {}, h('h2', {}, 'Homepages'), d.waiting ? h('p', {}, h('a', { href: '#/homes/edit/people' }, `${plural(d.waiting, 'person', 'people')} ${d.waiting === 1 ? 'waits' : 'wait'} to be let into your guestbook`)) : null, d.fresh.length ? h('ul', {}, d.fresh.map(x => h('li', {}, h('a', { href: at(x.name) }, x.title), h('small', {}, ` ${x.name}`)))) : null, d.none ? h('p', {}, h('a', { href: '#/homes/edit' }, 'Make a page of your own')) : null);
+export const results = rows => ['Homepages', h('ul', {}, rows.map(x => h('li', {}, h('a', { href: at(x.name) }, x.title), h('small', {}, ` ${x.name}${x.status ? `. ${x.status}` : ''}`))))];
+
+async function street(c) {
+  const d = await call('street'); if (c.gone) return; const night = evening(), blocks = new Map(); for (const x of d.homes) { const b = Math.floor((x.no - 1) / 10); (blocks.get(b) || blocks.set(b, []).get(b)).push(x); }
+  const fresh = [...d.homes].sort((a, b) => b.at - a.at).slice(0, 6), any = d.homes.filter(x => !x.mine);
+  c.show(head('Homepages', any.length > 1 ? btn('Visit somebody', () => to(at(any[Math.floor(Math.random() * any.length)].name))) : null, d.mod ? h('a', { class: 'btn', href: '#/homes/desk' }, 'Reports') : null, d.guest ? null : h('a', { class: 'btn primary', href: '#/homes/edit' }, d.mine ? 'Change your page' : 'Make your page')), joinHint('to have a page here'), h('div', { class: 'hm' }, d.waiting ? h('p', {}, h('a', { href: '#/homes/edit/people' }, `${plural(d.waiting, 'person', 'people')} ${d.waiting === 1 ? 'waits' : 'wait'} to be let into your guestbook`)) : null,
+    d.homes.length ? [[...blocks].map(([b, l]) => h('section', { class: `hm-street${night ? ' night' : ''}` }, h('h2', {}, d.streets.length ? d.streets[b % d.streets.length] : 'The street'), h('ul', {}, l.map(x => h('li', {}, h('a', { href: at(x.name), title: x.status || undefined }, house(x.house), h('b', {}, x.name), h('span', {}, x.title), x.mine ? h('small', {}, 'Your house') : null)))))), h('section', {}, h('h2', {}, 'Changed lately'), h('ul', { class: 'hm-lately' }, fresh.map(x => h('li', {}, h('a', { href: at(x.name) }, x.title), ` ${x.name}, `, stamp(x.at)))))] : empty('Nobody has moved in yet. A page can hold what you want to say, drawings, photos, a journal and a guestbook.', d.guest ? [] : h('a', { class: 'btn primary', href: '#/homes/edit' }, 'Build the first house'))));
+}
+async function visit(c, name) {
+  let all = false; const draw = async o => { if (o?.all) all = true; const v = await call('visit', { name, all }); if (c.gone) return; stop(); const n = v.next;
+    c.show(h('nav', { class: 'hm-nav', 'aria-label': 'Neighborhood' }, h('a', { href: '#/homes' }, 'The street'), n ? [h('a', { href: at(n.prev) }, `‹ ${n.prev}`), h('a', { href: at(n.next) }, `${n.next} ›`)] : null, h('span', { class: 'grow' }), v.owner ? [h('span', { class: 'quiet' }, `Open to: ${AUDIENCE[v.aud].toLowerCase()}`), h('a', { class: 'btn', href: '#/homes/edit' }, 'Change your page')] : guest() ? null : link('Report this page', () => report(v.name, 'page', 0))), page(v, { redraw: draw })); };
+  await draw(); c.cleanup(stop); c.cleanup(onModule('homepages', d => { if (d.signed && !document.activeElement?.closest('.hm-sign')) draw().catch(() => {}); }));
+}
+async function entry(c, name, id) {
+  const e = await call('entry', { name, id }); if (c.gone) return; const turn = (i, t) => i ? h('a', { href: `${at(name)}/journal/${i}` }, t) : null;
+  c.show(h('nav', { class: 'hm-nav', 'aria-label': 'Journal' }, h('a', { href: at(e.name) }, `‹ ${e.name}'s page`), h('span', { class: 'grow' }), e.owner ? [h('a', { class: 'btn', href: `#/homes/edit/journal/${e.id}` }, 'Change it')] : guest() ? null : link('Report this', () => report(e.name, 'journal', e.id))), dress(h('div', { class: `hm-page hm-porch hm-f-${e.look.font}` }, h('article', { class: 'hm-sheet hm-read' }, h('h1', {}, e.title), h('p', { class: 'hm-who' }, day(e.at), e.edited ? `, changed ${day(e.edited)}` : '', e.owner ? `. Open to: ${AUDIENCE[e.aud].toLowerCase()}` : ''), prose(e.body), h('footer', { class: 'hm-foot hm-turn' }, turn(e.older, '‹ Older'), turn(e.newer, 'Newer ›')))), e.look));
+}
+async function desk(c) {
+  let d = await call('desk'); if (c.gone) return; const set = r => { if (r && !c.gone) { d = r; draw(); toast('Done.'); } }, close = async n => { const i = h('input', { maxlength: 200, required: true, autofocus: true }); if (await dialog(`Close ${n}'s page?`, field('Why', i, `${n} will read this.`), [['Close it', 'yes'], ['Cancel', '']]) === 'yes') set(await go('close', { name: n, why: i.value })); };
+  const draw = () => c.show(h('a', { class: 'crumb', href: '#/homes' }, '‹ Homepages'), head('Reported homepages'), h('div', { class: 'hm' }, d.reports.length ? h('ul', { class: 'hm-desk' }, d.reports.map(r => h('li', {}, h('p', {}, h('b', {}, r.name), `, ${r.kind === 'page' ? 'the whole page' : r.kind}`), r.kind === 'page' ? null : h('blockquote', {}, String(r.what).slice(0, 300)), h('p', {}, `${r.by}: ${r.reason || 'No reason given.'} `, h('small', {}, stamp(r.at))), h('div', { class: 'hm-acts' }, h('a', { href: r.kind === 'journal' ? `${at(r.name)}/journal/${r.ref}` : at(r.name) }, 'Look at it'), link('Nothing is wrong', async () => set(await go('dismiss', { id: r.id }))), r.kind === 'page' ? null : link('Delete it', async () => { if (await confirmBox(`Delete this ${r.kind === 'guestbook' ? 'guestbook entry' : r.kind === 'journal' ? 'journal entry' : 'photo'}?`, 'This cannot be undone.', 'Delete it')) set(await go('clear', r)); }), link('Close the page', () => close(r.name)))))) : h('p', { class: 'quiet' }, 'Nothing is reported.'), h('h2', {}, 'Closed pages'), d.closed.length ? h('ul', { class: 'hm-desk' }, d.closed.map(x => h('li', {}, h('p', {}, h('b', {}, x.name), `: ${x.why}`), h('div', { class: 'hm-acts' }, link('Open it again', async () => set(await go('reopen', { name: x.name }))))))) : h('p', { class: 'quiet' }, 'None. Closing a page keeps everything on it, and only its owner and operators can see it.'))); draw();
+}
+export const views = { homes(c) { const [a, b, x, y] = c.args; return a === 'of' && b ? x === 'journal' && y ? entry(c, b, y) : visit(c, b) : a === 'edit' && !guest() ? edit(c, b, x) : a === 'desk' ? desk(c) : street(c); } };

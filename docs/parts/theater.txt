@@ -1,0 +1,69 @@
+LONGLINE THEATER
+Watch videos together on a Longline BBS, at an hour that everybody knows, and talk about
+them while they run.
+
+It shows what is in the Videos of your board. Everybody in the room sees the same moment of
+the same video. Whoever comes late joins where the others are. In a terminal there is no
+picture, but the guide, reminders, stars and the talk in the room are all there.
+
+
+HOW IT GOES
+
+  The guide    What is planned, with its hour. Members can say that they are coming, and
+               can ask to be reminded ten minutes before. A reminder comes once. Whoever is
+               not on the board then gets it when they come, as long as the showing runs.
+  The room     Opens half an hour before, and stays open for an hour afterward. Take a
+               seat, and the curtain opens by itself. The picture has no pause button,
+               because it is the same for everybody.
+  Channels     The Main Screen belongs to the board. Members can open a channel of their
+               own. Whoever follows a channel is reminded of all its showings.
+               A channel shows one thing at a time. If a showing takes longer, because the
+               host held the picture or went back, the next one begins when it is over. The
+               guide and the room say so.
+  Every week   A program can show the next video of a list each week, or the same ones. It
+               is in the guide four weeks ahead, and each showing can be moved or canceled
+               by itself.
+  Stars        One to five, from members who saw at least half of it. With a long program,
+               ten minutes are enough.
+
+
+FOR THE HOST
+
+  Whoever planned a showing, and the host named in it, find these under the picture:
+
+  Hold the picture   It stands still for everybody, and goes on by itself after 20 minutes.
+  Go to              Another place in the program, for everybody.
+  Next, End          The next video, or the end of the showing.
+  Wait for me        Before the start: the curtain stays closed until you say so.
+  Talk               Everybody talks, or messages go to the host first, or only the host
+                     talks. The host can take messages away and keep somebody quiet.
+
+
+FOR THE PEOPLE WHO RUN IT
+
+  Studio       Operators plan the Main Screen, unless you choose another key in the settings
+               of this module.
+  Accepting    Members' showings are in the guide at once. You can change that in the
+               settings, and then each waits until somebody from the studio accepts it.
+               A weekly program is accepted or refused as a whole. A change to one of its
+               dates is decided by itself. What was accepted before stays in the guide until
+               a change to it is accepted, and also when it is refused.
+  Premieres    Show a video that is still waiting for approval in Videos. Members can plan
+               one with their own video, and it always waits for the studio. Members
+               can see it here while it is on the screen, and at no other time. Approve it
+               in Videos afterward, and it is in the library.
+  Reports      Members can report showings, channels and messages. You find them in the
+               Console and in the Office of the theater.
+
+
+GOOD TO KNOW
+
+  Rights       Whoever plans a showing says for each video why the board may show it, and
+               the audience sees that. Whoever runs the board answers for it. That a film is
+               on the Internet does not mean that you may show it.
+  Your line    Every viewer gets the video from your server, all at the same time. Twenty
+               viewers of a video with 2 Mbit/s need 40 Mbit/s.
+  Browsers     If a browser cannot play a video, or it does not arrive after four tries,
+               the screen says so, and the talk goes on beside it.
+  Private      If you lock Videos with a key, only members with that key see the picture.
+               The others can still follow the talk.

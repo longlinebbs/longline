@@ -1,0 +1,96 @@
+LONGLINE CITY
+A town that the members of a Longline BBS build together, with a house for each of them.
+
+Everybody gets a house, a few hours a day, and something to add. Members bring materials,
+work a shift, furnish their home, run a shop, visit each other and decide together what
+the town builds next. A browser shows a map in pixels. A terminal shows the same town with
+a number for every place. It is one town, so what somebody does in one is there in the
+other.
+
+
+HOW IT GOES
+
+  Move in      Choose a house and a color. It costs nothing. You begin with 20 coins and
+               a few things for your room.
+  Hours        Ten a day. What is left over is kept for one more day, so missing a day
+               costs nothing.
+  Outdoors     An hour in the woods, the quarry, at the river or in the scrapyard brings
+               three pieces of wood, stone, clay or copper. Now and then an old curio
+               turns up as well.
+  Work         A shift takes two hours and is one small question. A right answer earns 10
+               coins or more, and a wrong one half. The more you do of a job, the better it
+               pays.
+  Building     The town always has one building under way. Anybody can give materials and
+               coins to it. When it is finished, everybody who helped gets a framed
+               blueprint, and the building does something for the whole town for good.
+  Voting       Then the residents choose the next one out of three. The vote is open for
+               two days, or until everybody has voted who was there these last two weeks.
+               In a tie, the smaller one wins.
+  At home      Buy furniture at the store, which has something new every day, or make it
+               at the Workbench. Put it where you like, build the room bigger, and choose
+               who can come in: everybody, members, friends or nobody.
+  Neighbors    Wave at a door, or leave flowers once the Greenhouse stands.
+  Curios       Four sets of six. A full set brings a piece of furniture that cannot be
+               bought.
+  Shops        For 40 coins a member can open a shop, and set the prices. It sells whether
+               or not its owner is on the board.
+  The square   A bench, a pond or a monument is paid for by whoever likes the idea. If
+               there is not enough in 14 days, everybody gets their coins back.
+  The mayor    Is elected every four weeks. The mayor sets what the town takes of shop
+               sales, from 0 to 15 percent, can call a holiday once a week, puts one
+               building of their own on each vote, and spends the chest. Nobody can see
+               who voted for whom on any screen.
+
+  What a building needs grows with the number of members who were there in the last two
+  weeks, so it is as much work for one person as for twenty. One person alone can build
+  the whole town. If only one lives there, that person decides each vote.
+
+  There are twelve buildings, such as a bandstand, a library, a museum and a tram. After
+  those come town fairs and tree plantings, for as long as people like.
+
+
+SETTINGS
+
+  Console, Modules, Longline City.
+
+  Hours in a day        10. More hours make everything go faster.
+  Days to vote          2.
+  Mayor                 Turn it off if you want a town without elections.
+  Credits               What everybody gets who helped to finish a building. 0 at first.
+  Names of the streets  Ten houses stand in each.
+
+  Coins of the town are not the credits of the board, and cannot be changed into them.
+
+
+WITH OTHER ADD-ONS
+
+  None is needed. If they are there:
+
+  Achievements 1.1     Badges for the first brick, a full set, a shop, the mayor and more.
+  The Longline Daily   Prints when a building is finished and who was elected mayor.
+  Tournaments          Can hold a contest in giving to the town. So can Bounties, which
+                       come with Longline.
+  Critter House        An animal whose owner shows it on their homepage lives in their house
+                       in the city as well.
+
+
+FOR THE SYSOP
+
+  Members give names to houses, shops and animals, and the mayor writes a motto. All of
+  these can be reported. Reports are in the Console under what waits for you, and at the
+  bottom of the map for operators. "Take it away" removes only the name that was
+  reported. If it has been changed since, the new one stays.
+
+  A member who is not listed in the Registry has a house, but is on no list, on no map
+  and in no news. Their shop is not shown to others either.
+
+  Guests can look at the town, and into houses that are open to guests. They cannot do
+  anything else.
+
+  When an account is deleted, its house, shop and name go. What it gave to buildings
+  stays, without the name. Coins it had put into a collection stay in there, and go to
+  the town if the collection fails.
+
+  Everything is in the board's database, so your backups include it. The database keeps
+  the mayor's votes with the number of the member until they are counted, and then deletes
+  them.

@@ -9,9 +9,11 @@ A bulletin board system for Linux, in the spirit of The Major BBS and Worldgroup
 **See one running:** [longlinebbs.tech](https://longlinebbs.tech). Press **Login as guest**, or `telnet longlinebbs.tech` and type `GUEST`. No account needed.
 
 - **Talk:** live chat, forums, private mail, polls, a calendar with reminders, and news of replies by e-mail or on a phone
-- **Share:** file libraries, videos, and an ANSI art editor
+- **Share:** file libraries, videos, a radio station, a theater for watching together, homepages, a marketplace, and an ANSI art editor
+- **Come back for:** a daily newspaper, twelve small puzzles every day, badges, and tournaments
 - **Look:** ordinary pages, an 80-column terminal, or a desktop with windows, themes, shortcuts, friends and instant messages, which works on a phone too
-- **Play:** a casino, two MUDs, trivia, Drop Four and more, plus DOS and Linux door games
+- **Play:** a casino, two MUDs, trivia, Drop Four, a town to build, a galaxy, rival realms, a stock exchange, mysteries to solve and animals to bring up, plus DOS and Linux door games
+- **Connect:** share forums, chat, letters and games with other Longline boards
 - **Run it:** HTTPS, nightly backups, restore and updates, each with one command
 - **Free:** [MIT-0](LICENSE). No ads, no tracking, and no packages to install besides Node.js 22.13 or newer
 
@@ -79,10 +81,11 @@ Report a problem or suggest something under [Issues](https://github.com/longline
 | --- | --- |
 | `bin`, `lib` | The server. It handles connections, sign-in, the database, the menu and the Console, and nothing else. |
 | `web` | The browser client. |
-| `modules` | Everything members can open, one folder each. Parts of the board: chat, mail, forums, polls, bounties, videos, ANSI art, libraries, registry, who is on, search, information pages, the calendar, e-mail and notices, the co-sysop, doors, the browser terminal, the desktop, the main menu page and the account page. Games: the casino (bingo, slots, poker, craps, roulette, blackjack), Candlemark and Ashreach (MUDs in pictures and text), Trivia (a live quiz), Undertow (a shared adventure), Drop Four, and The Wall. |
+| `modules` | Everything members can open, one folder each. Parts of the board: chat, mail, forums, polls, bounties, videos, ANSI art, libraries, registry, who is on, search, information pages, the calendar, e-mail and notices, the co-sysop, doors, the browser terminal, the desktop, the main menu page, the account page, the newspaper, the radio, the theater, homepages, the marketplace, achievements, tournaments, LongNet and the catalog of modules. Games: the casino (bingo, slots, poker, craps, roulette, blackjack), Candlemark and Ashreach (MUDs in pictures and text), Trivia (a live quiz), Undertow (a shared adventure), Drop Four, The Wall, the Daily Puzzle Arcade, Charter Space, Longline City, Longline Exchange, Rival Realms, the Case Room and Critter House. |
+| `devkit` | A kit for people who write modules: it makes a small game to begin with, tries it on a practice board, tests it and packs it. |
 | `deploy` | The systemd units, and Caddy and nginx examples. |
 | `test` | Run with `npm test`. |
-| `docs` | [Opening a public board](docs/PUBLIC.md), [installing](docs/INSTALL.md), [running the board](docs/SYSOP.md), [writing modules](docs/MODULES.md), [building areas for Ashreach](docs/ASHREACH.md), [design and comparison with Worldgroup](docs/DESIGN.md). |
+| `docs` | [Opening a public board](docs/PUBLIC.md), [installing](docs/INSTALL.md), [running the board](docs/SYSOP.md), [writing modules](docs/MODULES.md), [the larger parts](docs/parts), [building areas for Ashreach](docs/ASHREACH.md), [design and comparison with Worldgroup](docs/DESIGN.md). |
 
 Longline BBS is under the [MIT No Attribution license](LICENSE) (MIT-0). You can use, change, share and sell it, and you do not have to credit anyone or keep the notice. Two fonts inside it keep their own licenses. [THIRD-PARTY.md](THIRD-PARTY.md) has the details.
 

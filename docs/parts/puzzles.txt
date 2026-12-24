@@ -1,0 +1,64 @@
+DAILY PUZZLE ARCADE
+Twelve small puzzles for Longline BBS, new every midnight and the same for everybody.
+
+Word Scramble, Number Puzzle, Five Letters, Riddle, Little Crossword, Around the
+World, Sudoku, Word Search, Who Is Who, Memory, Lost Mines and Typing Challenge.
+They play in a browser and in a terminal. Begin one on your phone and finish it
+over Telnet: it is the same puzzle, as you left it.
+
+
+FOR THE PEOPLE WHO PLAY
+
+  A day begins at midnight by the board's clock. Somebody in the middle of a
+  puzzle then has a quarter of an hour to finish it. Yesterday's answers appear
+  when that is over.
+
+  Each puzzle is worth up to 100 points. Hints and mistakes cost some. The same
+  points share a place in the rankings. In Around the World every right answer
+  counts for points, also with fewer than the three that make it solved.
+
+  Typing is also ranked by speed, for browsers and terminals apart, because they
+  are different to type in.
+
+  Solving one puzzle a day keeps a count of days in a row going. Anybody can turn
+  that off, or take their name out of the rankings, under Preferences.
+
+  A result can be shown to the others, or copied. It never gives the answer away.
+
+  Yesterday's answers are under Yesterday.
+
+
+FOR THE SYSOP   (Console, Modules, Daily Puzzle Arcade)
+
+  Credits for each      10 to begin with, once for each puzzle and day. 0 gives
+                        none
+  The twelve puzzles    Turn off any you do not want
+  Words of your own     WORD | clue, one a line. They join the ones in the
+                        crossword and the scramble
+  Riddles of your own   question | answer, another answer
+
+"Puzzle queue", which only you can see, shows the puzzles and their answers for
+today and the next 14 days. Replace puts another in the place of one you do not
+like. If it is today's, everybody starts that one again, and nobody is paid twice.
+
+Guests can play. They are not ranked and get no credits. One who opens an account
+keeps the points and the days in a row, and is ranked from the next puzzle on.
+
+If you use Bounties, this can be the game for one. It counts points.
+
+
+FOR PEOPLE WHO WRITE MODULES
+
+  games/         one file for each puzzle. To add one, write another like them
+                 and put it in games/index.js, and its looks in web/boards.js
+  data/          the words, riddles, passages, places and themes
+  arcade.js      days, points, rankings and rewards. It knows nothing of screens
+  hub.js         tells other modules when a puzzle is solved
+  terminal.js    the terminal side
+  index.js       joins it to the board
+
+Change anything you like. Try it with: longline module try puzzles
+
+The Daily Puzzle Arcade is free, under the MIT-0 license in the file LICENSE. The
+list of words that count as a guess in Five Letters comes from SCOWL, and its own
+notice is in SCOWL-NOTICE.txt.

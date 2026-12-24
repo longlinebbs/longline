@@ -1,0 +1,8 @@
+// A small drawing for each puzzle, nine squares by nine. Letters are colours: a the board's accent, b yellow, c red, d blue, e the ink, f green.
+const ART = {
+  scramble: '.........|.aaa.....|.aea.bbb.|.aaa.beb.|.....bbb.|..ccc....|..cec.dd.|..ccc.dd.|.........', numbers: '.........|..a......|..a...bb.|aaaaa..b.|..a...b..|..a...bbb|.........|.ccccccc.|.........', fiveletters: '.........|ff.ee.bb.|ff.ee.bb.|.........|ff.ff.ee.|ff.ff.ee.|.........|ff.ff.ff.|ff.ff.ff.',
+  riddle: '..bbbbb..|.bb...bb.|......bb.|.....bb..|....bb...|....bb...|.........|....bb...|....bb...', crossword: 'eeeeeeeee|e..e..e.e|eee.eee.e|e.....e.e|e.aaaaaae|e.....e.e|eee.eee.e|e..e..e.e|eeeeeeeee', geography: '..ddddd..|.dffdddd.|dfffddffd|dfffdfffd|ddffddffd|dddfddddd|ddddffddd|.dddfddd.|..ddddd..',
+  sudoku: 'eeeeeeeee|ea.e..e.e|e..eb.e.e|eeeeeeeee|e..e.ce.e|e.de..e.e|eeeeeeeee|e..ea.eae|eeeeeeeee', wordsearch: 'e.e.e.e.e|.........|e.bbbbb.e|..b...b..|e.b.e.b.e|..b...b..|e.bbbbb.e|.......b.|e.e.e.e.b', logic: '.........|aa.bb.cc.|aa.bb.cc.|.e..e..e.|.e..eeee.|.eeee..e.|.e..e..e.|bb.cc.aa.|bb.cc.aa.',
+  memory: 'eeee.eeee|eaae.ecce|eaae.ecce|eeee.eeee|.........|eeee.eeee|ecce.eaae|ecce.eaae|eeee.eeee', minefield: '....e....|.e.eee.e.|..eeeee..|.eebeeee.|eeeeeeeee|.eeeeeee.|..eeeee..|.e.eee.e.|....e....', typing: '.........|.........|eeeeeeeee|e.a.a.a.e|e.......e|e.a.a.a.e|e.......e|e..aaa..e|eeeeeeeee',
+};
+export const icon = (h, id) => { const c = h('span', { class: 'pz-icon', 'aria-hidden': 'true' }); if (ART[id]) c.append(...ART[id].split('|').flatMap(r => [...r].map(x => h('i', { class: x === '.' ? '' : 'k' + x })))); return c; };

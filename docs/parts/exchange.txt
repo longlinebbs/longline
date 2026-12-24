@@ -1,0 +1,114 @@
+LONGLINE EXCHANGE
+A stock market that a whole board plays in, for Longline BBS.
+
+Sixteen companies, six kinds of goods, a newspaper that moves prices, property that
+pays rent, and companies that members found and run themselves. Prices change once a
+day, so somebody who calls every evening misses nothing. It works in a browser and in
+a terminal, and both are on the same floor.
+
+
+THE MONEY
+
+  Marks are play money. Everybody starts a season with 10,000. They cannot be bought,
+  and are not worth any of the board's credits.
+
+  That is on purpose. Shares grow, and a good season doubles what somebody has.
+  Credits that could go in and out would flood the Casino and everything else that
+  takes them. So nothing connects the two, not even a prize.
+
+
+HOW IT PLAYS
+
+  Prices      New ones at midnight by the board's clock. In between, only orders move
+              them: buying 1% of a company's shares moves its price by 2%.
+  Why         Every price says why it moved: the cycle, news, materials, a pull back
+              to what the company is worth, buyers and sellers, chance and dividends.
+              The parts add up to the whole.
+  News        The Ticker comes out with the prices. "How it works" has a table of
+              what each kind of news does, that night and the next. The game reads
+              the same table, so it is what happens.
+  Rumors      Six in ten are true. The paper says the next day which it was.
+  Reports     Each company reports once a week and pays its holders.
+  Cycle       Recovery, boom, slowdown and slump, 7 to 16 days each.
+  New         Three times a season a new industry opens. Half of them come to
+              something.
+  Deals       You pay the sum that was shown when you said yes, or nothing is
+              bought. The same goes for selling, and for houses and companies.
+  Orders      Buy or sell now, or leave an order that waits for a price. Those are
+              looked at after midnight, the oldest first. Nothing is set aside for
+              them. One that cannot be paid is taken off, and its owner is told.
+  Goods       Grain, timber, cloth, ore, copper and oil. Trade them, or bring them to
+              your own company.
+  Property    Sixteen houses, one of each, four at most for each member. They pay
+              rent, can be improved, and can be sold to others or to the city.
+
+
+A COMPANY OF YOUR OWN
+
+  It costs 5,000 marks. Choose from six trades, and more when a new industry opens.
+  Hire workers, sellers and inventors, set the pay and the price, and build on. It
+  works every night, also when its founder is away, and buys its own materials unless
+  told not to. Members who make the same thing share the customers.
+
+  After seven days and a week with a profit it can go to the Exchange. It sells 400
+  new shares, and its founder gets 600. Others can buy it then, and once a week it
+  pays out part of its profit.
+
+  It never owes anybody. If it cannot pay its staff, half of them leave.
+
+
+SEASONS
+
+  60 days, or 14 to 365 as you set it. When one ends everybody starts again, and the
+  ten richest are remembered under Rankings. Somebody who joins late gets 100 marks
+  more for each day. You can start a new season in the Console, under Modules.
+
+
+THE BOOKS
+
+  Every mark that comes or goes is a line in its owner's ledger, and no account can
+  go below nothing. Whatever belongs together, like the two sides of a sale, is
+  written down as one before it is done. A board that stops in the middle finishes it
+  when it starts.
+
+  "Check the books" in the Console adds up one account from its ledger, or all of
+  them, and compares each price with what the paper printed.
+
+  A ledger keeps its last 300 lines, and what came before as one sum. Papers are kept
+  for 130 days, also those of earlier seasons, with the names things had then. If the
+  name of a company was reported and nobody had looked at it when its season ended,
+  the old papers say "a company of a member" instead.
+
+
+WHO CAN SEE WHAT
+
+  Everybody who can use the add-on, also guests, sees the prices, the paper, who owns
+  which house, the companies of members with their last days, and what each member is
+  worth in all. That includes members who are unlisted in the Registry, once they
+  trade. The Longline Daily does not name those.
+
+  What somebody holds, their orders and their ledger are shown only to them. Somebody
+  who can read the board's database can read all of it.
+
+
+FOR THE SYSOP
+
+  Settings    Days in a season, and what somebody gets who joins late.
+  Names       Members can report the name of a company. It waits for you on the
+              operators' page. A report ends with the company, and with the season.
+  Accounts    When an account is deleted, everything it had goes with it. Whoever held
+              shares in its company is paid the price that was printed that day. The
+              day's own orders do not count, so nobody can push it first. The list of
+              past seasons says "somebody who left".
+
+  One thing nobody can prevent: somebody with two accounts can use one to push a price
+  up while the other sells. A price can move 20% a day by orders, and every deal costs
+  a fee, so it is slow and it shows in the paper as buyers and sellers.
+
+
+FOR PEOPLE WHO MAKE ADD-ONS
+
+  exchange.js has the rules, and knows nothing of the board. web/rules.js has every
+  name and number in the game. Both screens and "How it works" read it too.
+
+It is free to use, change and share, under the MIT-0 license. See LICENSE.

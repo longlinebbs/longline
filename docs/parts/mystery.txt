@@ -1,0 +1,132 @@
+CASE ROOM
+A mystery that a whole Longline BBS solves together.
+
+A case lasts a week. Every day more evidence comes out: newspaper articles,
+statements, interviews, photographs with a description, maps, documents and coded
+messages. Some of the alibis contradict each other. Members talk about it in an
+ordinary forum, send in their answers privately, and on the day after the last one
+the solution comes out. It works in a browser and in a terminal.
+
+Three cases come with it, so there is something to do from the first day:
+
+  The Captain's Whistle        a harbor museum, and a locked display case
+  The Black Lantern            a flower show, and an orchid that is gone
+  The Last Song of Lila Marsh  a radio station, and a blank tape
+
+If you want to play along yourself, do not open the files in the folder cases. The
+solutions are in there.
+
+
+HOW A CASE GOES
+
+  Evidence    New every day at midnight, by the board's clock. Whoever comes late
+              finds everything that is out so far.
+  Notebook    Each member has one, that nobody else can read here. It is for this
+              case, and gone when the solution comes out.
+  Discussion  Any member who may post in a forum can open it from the case. That
+              starts one thread there, under the member's own name.
+  Answers     From day 5 on: who, how, why, and up to four pieces of evidence that
+              prove it. An answer can be changed until the last day is over.
+  Teams       Up to five members, with one notebook and one answer. What somebody
+              wrote in their own notebook before goes into the team's, and if the
+              two do not fit into one, nothing changes until they do. Whoever
+              joins gives up an answer of their own, and whoever leaves takes
+              nothing along.
+  Solution    It comes out the day after, with everybody's points.
+  Stars       For three days more, each member can give one star to somebody's
+              explanation of how they worked it out. This is the scoring for
+              reasoning: it is done by the members and not by a machine.
+
+  Points      What stands beside each question. Evidence that proves the solution
+              brings 2 each, and evidence that does not takes 2 away again, but
+              never more than the other pieces brought. Stars bring 1 each, up to
+              5. Everybody in a team gets the team's points.
+
+  Solved cases stay in a library with all their evidence. The solution is folded
+  there until somebody opens it, so an old case can still be worked on for fun.
+
+  The points are the Case Room's own. They are not the board's credits.
+
+
+IF THE BOARD IS OFF
+
+  A case goes by the calendar, so nothing is lost: when the board is back, all
+  that was due is out. A case that ended meanwhile is closed then, once. One that
+  should have begun meanwhile begins on the day the board is back, and has its full
+  length.
+
+
+IF IT IS OPEN TWICE
+
+  Nothing that somebody wrote takes the place of something newer without a word. If
+  a notebook, an answer or a draft was changed in another window, or by somebody in
+  the team, both are shown and the member chooses. What was written for a case that
+  is over by now does not end up in the next one. It is shown, to be copied.
+
+
+CASES THAT MEMBERS WRITE
+
+  Under Write a case there is a template with a place for everything. The Case Room
+  says in words what is still missing. A finished case goes to the sysop, who takes
+  it or sends it back with a note. Whoever wrote it cannot answer it.
+
+  A case can be copied as text, and put in on another board that has the Case Room.
+  Pictures are made smaller in the browser. There can be six in a case.
+
+
+WHO CAN SEE WHAT
+
+  Everybody who can use the add-on, also guests, can read the evidence that is out,
+  the solved cases and the rankings. Guests need an account to answer.
+
+  Evidence that is not out yet is not sent to anybody's browser or terminal. Nor is
+  the solution. Until the end others see how many have answered, and not who.
+
+  Afterwards everybody sees every answer, the points, and what each one wrote about
+  how they worked it out. Members who are unlisted in the Registry are named there
+  too, but not in the paper.
+
+  Whoever runs the board can of course look into its database.
+
+
+FOR THE SYSOP
+
+  Your desk is in the Case Room, on the last tab but one, in a browser.
+
+  Next case   By itself, on the Monday after the last one was solved, as long as
+              there is one that has not been played. You can plan another, put cases
+              aside, or turn this off in the settings and plan each one yourself.
+              When there are none left, it says so on the operators' page.
+  Reading     If you read a case with its solution, you cannot answer it. You can
+              plan cases without reading them. If you take part in the case that
+              runs, you have to leave it first: your answer goes, and a team goes on
+              without you.
+  From others What you decide is for the text you have read. If the author has sent
+              another one meanwhile, you are shown that first.
+  Calling off A case that runs can be called off. The answers and notes are deleted.
+              This cannot be undone.
+  Reports     Members can report a team's name or an explanation. It waits on the
+              operators' page.
+  Accounts    When an account is deleted, its answers go with it, and its name goes
+              from teams, results and cases. Places in solved cases stay as they
+              were, so a winner who left is there as "somebody who left", and nobody
+              moves up. The rankings leave them out. A team's answer stays with
+              the others.
+              A case of theirs that you had taken stays, without the name. What
+              they posted in the forums is up to Longline.
+
+
+WHAT IT DOES NOT DO
+
+  Writing a case and the sysop's desk need a browser. Playing does not.
+  A picture is not shown in a terminal. Its description is, and it says everything
+  that matters.
+
+
+FOR PEOPLE WHO MAKE ADD-ONS
+
+  room.js has the rules, and knows nothing of the board. rules.js says what a case
+  is made of. To put a case into the add-on itself, write a file like those in
+  cases and name it in index.js.
+
+It is free to use, change and share, under the MIT-0 license. See LICENSE.

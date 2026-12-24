@@ -1,0 +1,70 @@
+CHARTER SPACE
+A galaxy that a whole board plays in, for Longline BBS.
+
+Most of it is on no chart. Pilots trade between stations, sell the charts they make,
+settle worlds that earn while they sleep, and found companies that make war and peace.
+Every night the Galactic Herald prints what happened. It plays in a browser and in a
+terminal, and both are in the same galaxy.
+
+It is a different game from Far Ports, and both can be on one board. In Far Ports you
+are a captain with stories and jobs. Here the long game is colonies and companies.
+
+
+HOW IT PLAYS
+
+  Turns       120 a day, at midnight by the board's clock. Two days can be saved up.
+              A jump takes 1 to 4, as the ship goes.
+  Trade       A station sells what it makes and buys what it needs. Every unit
+              bought makes the next one dearer, for everybody. Shelves fill again
+              in a day or two.
+  Crates      Four a day, for fixed pay. Each pilot is offered their own, so a
+              newcomer has work also when others have emptied the shelves.
+  Route       Shows the way to any star you know, and which trades pay. A chart to
+              look at in a browser, and the same in words in a terminal.
+  Charts      What you find is yours until you sell the chart. Then everybody has it,
+              and the Herald says who made it.
+  Ships       Eight, with holds, hull, guns, shields and scanner to improve.
+  Colonies    Five each. People grow, eat and work every night. The credits go to
+              the bank. The goods wait for a ship.
+  Relics      Ten in a galaxy, one of each, lost with the ship that has them. A
+              relic that nobody takes out of a wreck in 14 days is in some ruins
+              again.
+  Companies   A vault, officers, alliances, and wars that begin the day after they
+              are declared.
+  Drones      Hold a sector, stop enemies, take a toll.
+  Bounties    On another pilot's ship, for whoever destroys it: in an attack, in
+              defense, or with drones or a colony's guns. The Herald does not say
+              who posted them.
+
+
+WHO CAN BE ATTACKED
+
+  Nobody in the Core, unless they are wanted for attacking others. Nobody who is
+  docked. Nobody in their first five days, unless they attacked first. Nobody twice in
+  one day by the same pilot. You can turn attacks off for the whole board.
+
+  A colony can be raided in the Deep, or by a company at war with its owner's. It is
+  only taken in a war, after three raids that succeed. It gets one of them back
+  every day, so there is time to do something about it.
+
+  Whoever loses a ship gets a new skiff, and half the listed price of the old ship in
+  the bank. Fittings are not insured, and neither is a skiff. The bank is safe.
+
+  A ship docked at a friend's colony is safe there as long as they are friends and the
+  colony is there. If that ends, its pilot is told that it is in open space.
+
+
+FOR THE SYSOP
+
+  Console, Modules, Charter Space:
+    Turns a day, sectors (80 to 500), days until the galaxy closes (120, 0 for
+    never), pirates, attacks on or off, colonies for each pilot, extra credits for
+    a late start, board credits for the winner, and Start a new galaxy
+
+  Rankings, at the bottom, for operators: take away the name of a company, colony or
+  ship that does not belong on your board. It goes from the Herald too.
+
+  If you use Bounties, Charter Space can be the game for one. It counts what a pilot
+  is worth.
+
+  Guests can read the Herald and the rankings. They need an account to fly.

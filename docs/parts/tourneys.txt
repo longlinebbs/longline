@@ -1,0 +1,52 @@
+TOURNAMENTS
+Contests over several games at once, for Longline BBS.
+
+You choose one to six games that are on your board, a first day and how long it lasts.
+Everybody who plays them is in it, and there is nothing to sign up for. It works in a
+browser and in a terminal.
+
+
+HOW IT WORKS
+
+  Start one   Open Tournaments as the sysop and choose New tournament. It can begin
+              today or up to a year from now, and come again every week or every four
+              weeks by itself.
+  What counts What somebody gains in each game from the first day on. What they had
+              before does not count, and neither does what a game hands to somebody
+              who begins, like the first chips in the Casino or a new realm.
+  Points      The eight who gain most in a game get 10, 8, 6, 5, 4, 3, 2 and 1. The
+              points of all games are added up. If two are even, whoever is first in
+              more games is ahead, and otherwise they share the place.
+  The end     After the last day, at midnight by the board's clock. A result stands,
+              and a tournament that is over cannot be called off.
+  The prize   Is paid in credits, once. Winners who are even share it, and each share
+              is rounded up: of 11 credits two winners get 6 each. The result says what
+              was paid. If a payment fails, it is tried again until it is made.
+
+Which games can be in it: every one that says what its players have earned. Those are
+the Casino, Trivia, Drop Four, Undertow, both MUDs, doors with a list of scores, and
+of the modules the Puzzle Arcade, Charter Space, the Longline Exchange and Rival
+Realms. On older versions of Longline some of its own games do not say it yet, and
+are not in the list.
+
+In the Casino somebody can win a lot and lose it again. The most they were ahead
+counts, not what is left.
+
+
+GOOD TO KNOW
+
+  Games are looked at every half minute while the board runs, for as long as the
+  tournament does. If the board is off on the last evening, what was seen last counts.
+
+  Everybody sees the names and points, also guests, and also of members who are
+  unlisted in the Registry. The Longline Daily does not name those.
+
+  Rival Realms from 1.0.1, the Longline Exchange from 1.0.2 and Charter Space from 1.0.2
+  say what each player began with. With older versions a newcomer can seem to gain a
+  little at the start. They also say when a new season or galaxy begins, and then what
+  was gained before it is kept.
+
+  When an account is deleted its points go, and old results say "somebody who left".
+
+  It reads the scores the way Bounties do, straight from the board's own list of
+  modules. If a later Longline changes that, this says so and does nothing else.

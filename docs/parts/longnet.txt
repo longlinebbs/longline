@@ -1,0 +1,163 @@
+LONGNET
+Independent boards that share what their sysops choose to share.
+
+Each Longline BBS stays its own board, with its own members and rules. Over LongNet
+they can have forums in common, and also news, a chat room, letters between
+members, games and files. Members write on their own board, and appear on the others
+as Mary@HOME: their username, and the short name of the board they come from.
+
+
+JOIN TWO BOARDS
+
+  One board opens the network. The others join it, and it passes everything on. Only
+  that one has to be reachable from outside. A board at home, behind a router, can
+  join without opening a port.
+
+  On both       LongNet, Sysop's desk: give the board a short name, such as HOME.
+                It cannot be changed once another board knows it.
+  On the first  Press Invite a board, and send the text to the other sysop. It works
+                once, for a week. Send it to that sysop only, since whoever has it
+                can join.
+  On the other  Press Join a network, and paste it.
+  On the first  Under What you share, press A forum. Take a new one or one you have.
+  On the other  The forum is offered now. Press Take it, and choose a forum for it.
+
+  LongNet uses the web address that your board has already, under /longnet/1. No other
+  port has to be opened. If the board that opens the network has no https, posts can be
+  read on the way, though not changed. The desk says so.
+
+
+WHAT IS SHARED
+
+  Forums    Threads that begin after a forum is shared go to all boards that have
+            it, with their replies, edits and removals. What was there before stays on
+            your board, and so does whatever is written in those older threads. A
+            forum that needs a key to read cannot be shared. LongNet adds a line to
+            the forum's description, so members know who reads along. Files attached
+            to a post are not sent. The post says that they are there.
+  News      Operators post announcements, with a date if it is an event.
+  Chat      One room for all boards. It keeps the last 200 lines.
+  Games     Reversi between members of different boards, with points for a win (3)
+            and a draw (1), and 5 days for a move. The best lists of games that you
+            choose, such as Trivia. Contests, which count what each member gains
+            between two moments. A board counts with its best three.
+  Files     A sysop offers single files from a library, and the others choose which
+            ones to take into theirs. Nothing comes in by itself. The board that opens
+            the network sets how large a file can be and how much each board can
+            share.
+  Listings  If the Marketplace, an add-on of its own, is on the board too, members can
+            show a listing on the other boards. Pictures and contact details are not
+            sent. Whoever is interested answers with a letter.
+  Letters   From member to member, as name on a board. They are closed so that the
+            board in the middle cannot read them.
+
+  All but the letters are areas that the first board opens one by one, for all boards or
+  only for some, and that each of the others takes or leaves. Letters work between all
+  boards of a network. Members can turn them off for themselves.
+
+
+WHO DECIDES WHAT
+
+  You, on your own board
+    Pause       Nothing goes out or comes in. Your forums go on as always, and what
+                was written meanwhile goes out afterwards.
+    Stop one    What is there stays, and nothing more comes or goes. It stays stopped
+                until you take it again, whatever the other board does.
+    Remove      A post that you or your moderators remove from another board is gone on
+                your board only, and does not come back.
+    Block       A member of another board, or all of a board.
+    Words       Whatever has one of your words in it waits for you to look at.
+  The board that opened the network, in addition
+    Remove      A post that it removes is gone on every board. So is a thread that it
+                locks locked everywhere, and one that it moves out of the shared forum
+                goes from the others.
+    Look first  Everything from a board waits until its sysop has looked at it.
+    Pause       One board gets nothing and sends nothing until it goes on.
+    Take out    A board is out until it gets a new invitation. All that came from it
+                can be taken away everywhere.
+  Whoever wrote a post
+    Edits and removals go to all boards. If an account is deleted, its name goes from
+    its posts there too. It stays in finished games of Reversi, in news and in the last
+    lines of the chat.
+
+  What another board does not take comes back to your desk, with the reason. You can
+  choose which boards you join. You cannot make another sysop delete anything on a
+  board that has left the network.
+
+
+HOW BOARDS KNOW EACH OTHER
+
+  Each board makes a key for itself. Every request, every answer and every single post
+  is signed with it. No board can pose as another, and the one in the middle cannot
+  change what others wrote. A board vouches for its own members only. What it says
+  about their scores rests on trust.
+
+  The key is in the board's database, and so in its backups. Whoever has a backup can
+  pose as your board. If you put a board back from a backup, it gets what it missed
+  from the others, and nothing appears twice.
+
+
+IF THE LINE IS DOWN
+
+  Nothing is lost. What members write waits, and goes out when the line is back. LongNet
+  tries again by itself, first after seconds and later every five minutes. If a line is
+  down for more than an hour, it says so on the operators' page.
+
+
+HOW A CONTEST COUNTS
+
+  What a member has at the first look is where they begin, and a loss is a loss.
+  Somebody who joins the game later begins with what it gives to a new player. Trivia,
+  Drop Four and the adventures give nothing. Exchange, Rival Realms, Charter Space and
+  the Casino say what they give. With another game, or an old version of one, it may not
+  be known, and then somebody begins with what they have when LongNet first sees them,
+  which is within half a minute. What they gained before that does not count.
+
+  Unlisted members are not named. Somebody who becomes unlisted is taken out of the
+  lists, also on the other boards, and of contests that are over. If they are listed
+  again before the end, they have what they gained.
+
+  A game cannot be taken out of the area while a contest about it runs. Take the
+  contest back first, on the desk. Every board that takes part reports at the end, also
+  if nobody gained anything. Until all have, the contest says which are missing, and that
+  it can still change. After three days it says that a board has not sent its results. If
+  they come later, they count. A board that does not share its scores is not waited for.
+
+
+WHO CAN SEE WHAT
+
+  Everybody who can use the add-on, also guests, can see the boards, the news and the
+  games. Chat needs the CHAT key, and letters need the MAIL key. Shared forums follow
+  the keys that you have given them.
+
+  Other boards get: the name, web address and description of yours, what is written in
+  shared areas with the username, and the best lists if you allow them. Unlisted
+  members are left out of the lists. They do not get e-mail addresses, network
+  addresses, or anything about members who write nothing there.
+
+  Letters can be read by whoever runs either of the two boards, like any letter on a
+  board.
+
+
+LIMITS
+
+  200 boards in a network. 50 areas. 600 items an hour from one board, and the rest
+  waits. 30 letters a day for each member, of 8000 letters each.
+
+
+WHAT IT DOES NOT DO
+
+  Shared chat has a room of its own, and is not part of Longline's Chat. Letters have a
+  mailbox of their own, and are not in Mail. Longline has no place for either yet.
+  It does not talk to FidoNet, DOVE-Net or other networks.
+  Setting it up needs a browser. In a terminal the sysop can see the lines and pause
+  them.
+
+
+FOR PEOPLE WHO MAKE ADD-ONS
+
+  net.js has the rules, and knows nothing of Longline. kinds.js says what can be
+  shared. wire.js has the keys and signatures. board.js is the only file that knows how
+  Longline keeps its forums and libraries, and door.js answers other boards.
+
+It is free to use, change and share, under the MIT-0 license. See LICENSE.

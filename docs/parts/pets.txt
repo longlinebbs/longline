@@ -1,0 +1,103 @@
+CRITTER HOUSE
+An animal for every member of a Longline BBS, that grows up over many visits.
+
+Eight kinds can be taken home, and three rare ones hatch from an egg. They are fed,
+played with, taught tricks, dressed and taken for walks. Members visit each other's
+animals, and there is a show every week. It works in a browser and in a terminal,
+and both show the same animal.
+
+
+IF SOMEBODY STAYS AWAY
+
+  Nothing bad ever happens to an animal. It cannot die, run away or get ill, and it
+  does not lose growth, tricks or anything it owns. After more than three days it
+  curls up and sleeps, also when others come by to pat it. When its owner comes back it wakes up, a little hungry, and
+  can be looked after at once.
+
+
+WHAT THERE IS TO DO
+
+  Feed        Three times a day. Seeds are free. Each kind loves one food and does
+              not care for another.
+  Play        Hide and seek, five times a day. It hides in one of three places.
+  Teach       Twelve tricks, three lessons a day. Each animal likes one kind of
+              praise best and learns faster for it. Which one is for you to find out.
+  Walk        One a day. There is always something to find: crumbs, things for the
+              home, sometimes a piece of a strange shell. Three pieces are an egg.
+  Dress       Sixteen things to wear. Some are only found or won.
+  Home        Six places to live, and twelve things to put there, four at a time.
+  Visit       Pat somebody's animal, once a day for each house and five in all.
+
+  Crumbs are what the shop takes. They are not the board's credits, cannot be given
+  away, and nothing here can be bought with real money.
+
+
+GROWING UP
+
+  An animal grows once a day for each kind of care: a meal, a game, a lesson, a pat
+  and a walk. More of the same on that day brings no more growth, and neither does
+  signing in again. It is half-grown in a few days, grown in about two weeks, and an
+  old friend in about six.
+
+  What it is taught decides how it turns out: bold, gentle or clever.
+
+  When one is grown, there is room for a second. The meadow takes in those that a
+  member has no room for. They stay as they are and can come back.
+
+
+THE SHOW
+
+  Every week, from Monday to Sunday by the board's clock: a race, then a trick show,
+  then a dressing-up show that members vote in. An animal can go when it is
+  half-grown, one for each member. Four animals of the house take part, so there is
+  a show on a quiet board too.
+
+  It counts how an animal was on the Sunday that ends the week, whenever the board
+  gets round to it. There is some luck in it, drawn when an animal enters and shown to nobody before
+  the end. First place brings 40 crumbs, a ribbon, and something to wear that is not
+  for sale, while the winner still lacks one. A show that ended while the board was
+  off is closed when it is back, and prizes are given once.
+
+
+WHO CAN SEE WHAT
+
+  Everybody who can use the add-on, also guests, can look in at a house. Its owner
+  can close it, under House. Operators can still open a closed one.
+
+  Visitors see the animal, its tricks, its clothes and its ribbons. They do not see
+  what happened in the house, or which praise it likes. The owner is told who gave
+  it a pat, and is not told who only looked.
+
+  Somebody who is unlisted in the Registry is not in the list of houses or in the
+  paper. Whoever enters the show is named there, also if unlisted or closed.
+
+  Guests can look at everything. They need an account to keep an animal.
+
+
+FOR THE SYSOP
+
+  Settings    How many animals each member can have at home: three, or one to eight.
+  Names       Members can report a name. It waits for you on the operators' page, where
+              you can take the name away or leave it. Taking it away also takes it off
+              the animal's ribbons and the results of old shows. If its owner has
+              renamed it, you see both names and choose which go. A paper that The
+              Longline Daily has printed keeps the name.
+  Accounts    When an account is deleted, its animals go with it, and so does its
+              name in other members' houses and in the show.
+
+
+WHAT IT DOES NOT DO
+
+  Animals do not show in Chat. Longline has no way for an add-on to put something
+  there yet.
+
+
+FOR PEOPLE WHO MAKE ADD-ONS
+
+  keep.js has the rules, and knows nothing of the board. web/kinds.js has the animals,
+  foods, tricks and clothes, and web/art.js draws them, for both screens.
+
+  Another add-on can ask for the animal somebody shows on their homepage:
+  hub().find('pets')?.card(uid). It is null unless the owner turned that on.
+
+It is free to use, change and share, under the MIT-0 license. See LICENSE.

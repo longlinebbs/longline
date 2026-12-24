@@ -1,0 +1,108 @@
+MARKETPLACE
+A place for members of a Longline BBS to buy, sell, swap and give things away.
+
+Members put up listings: for sale, wanted, trade, free, services and local
+announcements. Others answer in private. It works in a browser and in a terminal.
+
+
+MONEY
+
+  The board takes no part in any deal. It handles no payments, and does not check who
+  sells or what they have. Members settle that between themselves. The board's credits
+  have nothing to do with it.
+
+
+A LISTING
+
+  It has a title, a description, a price in the owner's own words, a place, and up to
+  four pictures. It is up for 7, 14, 30 or 60 days. Two days before the end its owner is
+  told, and can leave it up longer.
+  Pictures are made smaller in the browser. They lose what a phone writes into them,
+  such as where they were taken. Each can have a line that says what it shows.
+
+  Replies     Each one is between the owner and one member. Nobody else can read it,
+              also not the operators here, unless one of the two reports a message.
+  Contact     An address or a number is not shown in the listing. Its owner can give it
+              to one person, with one press.
+  Settled     One press, and it is out of the list. If it was settled with somebody who
+              had written, that member is asked if it is right.
+  Afterwards  Both can say how it went, in a word and a line. Neither can read what the
+              other said until both have, or 14 days have passed. It stays with the
+              member and is shown beside their listings.
+
+  When a listing has run out or is settled, nobody can write about it any more, but for
+  the two who have settled it. After 90 days it is deleted, with its messages and
+  pictures.
+
+
+AUCTIONS
+
+  Something for sale can be sold by auction, for 1 to 14 days. The owner says where the
+  bids begin and by how much each has to be higher, and can set a lowest price that
+  nobody sees. The others see how high the bids are, and not who made them.
+
+  A bid cannot be taken back. A bid in the last five minutes gives everybody five minutes
+  more. Once there is a bid, the owner cannot change the listing. They can take it down,
+  and have to say why.
+  A bid is for what the member has read. If the seller has changed it since, or put it up
+  for a new round, nothing is bid, and the member is shown how it is now.
+  An auction ends at its time, also if the board is off then. When it is back, the
+  highest bid from before counts.
+
+  A bid is a promise between members. The board cannot make anybody keep it.
+
+
+OTHER BOARDS
+
+  If LongNet 1.1 is on, and an area for the Marketplace is open there, members can tick
+  a box to show a listing on other boards as well. You say yes to each one, unless you
+  choose otherwise in the settings. Pictures and contact details are not sent. Whoever
+  is interested writes a letter over LongNet. When the listing is settled or over, it goes
+  from the other boards too. If it is up for longer, that is so there as well.
+  Your yes is for the words you have read. When the owner changes them, the listing goes
+  from the other boards until you have said yes again.
+  If LongNet is off, or you have stopped the area, a listing cannot be taken back from the
+  others at that moment. That is done as soon as the area is on again. If it never is, it
+  goes from there when its time is up.
+
+
+WHO CAN SEE WHAT
+
+  Everybody who can use the add-on, also guests, can read the listings, who has put
+  them up, and what is said about members. Writing, bidding and putting something up need
+  the POST key, and an account.
+
+  Members who are unlisted in the Registry are named in their listings, but not in the
+  paper.
+
+  Somebody can block another member. That one then cannot write to them or bid. Whoever
+  is on a member's Ignore list is treated in the same way.
+
+  Whoever runs the board can of course look into its database.
+
+
+FOR THE SYSOP
+
+  Settings   Look at listings before they are up: no, the first one of each member, or all
+             of them. How many each member can have. The sign for money. Your own rules,
+             which are shown when somebody writes a listing.
+  Desk       What waits for you, and what was reported. You decide about what you have
+             read: if it was changed meanwhile, you are told to look again.
+  Take away  Any listing, with a reason for its owner. Everybody who has bid is told.
+  Accounts   When an account is deleted, its listings, messages and bids go with it. What
+             the member has said about others stays, without the name.
+
+
+WHAT IT DOES NOT DO
+
+  Pictures cannot be seen or added in a terminal.
+  It sends no e-mail. Members see what is new when they are on the board.
+  A bid is the amount that is bid at once. There is no highest bid that the board raises
+  for a member step by step.
+
+
+FOR PEOPLE WHO MAKE ADD-ONS
+
+  market.js has the rules, and knows nothing of the board.
+
+It is free to use, change and share, under the MIT-0 license. See LICENSE.

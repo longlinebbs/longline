@@ -1,0 +1,10 @@
+import { clamp, need, shuffle, spot } from '../util.js';
+const W = 5, PAIRS = 10, NAMES = ['heart', 'diamond', 'club', 'spade', 'sun', 'music', 'face', 'arrow', 'star', 'dollar'];
+export default {
+  id: 'memory', name: 'Memory', about: 'Ten pairs, face down.', how: 'Turn over two at a time. Everybody has the same cards in the same places. 14 turns or fewer is a perfect score, and each one after that costs 3 points.',
+  make: r => ({ c: shuffle(r, Array.from({ length: PAIRS * 2 }, (_, i) => i % PAIRS)) }), start: () => ({ got: [], up: -1, last: [], turns: 0 }),
+  view: (p, s) => ({ w: W, cards: p.c.map((c, i) => s.end || s.got.includes(c) || i === s.up || s.last.includes(i) ? c : -1), got: p.c.map(c => s.got.includes(c) ? 1 : 0), names: NAMES, turns: s.turns, up: s.up, left: PAIRS - s.got.length }),
+  act(p, s, a) { const i = Number(a.i); need(Number.isInteger(i) && i >= 0 && i < PAIRS * 2, 'Choose a card.'); need(!s.got.includes(p.c[i]) && i !== s.up, 'That card is face up already.'); s.last = []; if (s.up < 0) { s.up = i; return `The ${NAMES[p.c[i]]}.`; } s.turns++; const j = s.up; s.up = -1; if (p.c[i] === p.c[j]) { s.got.push(p.c[i]); if (s.got.length === PAIRS) { s.end = 'won'; return `All ten pairs, in ${s.turns} turns.`; } return `A pair: the ${NAMES[p.c[i]]}.`; } s.last = [j, i]; return `The ${NAMES[p.c[i]]}. No pair.`; },
+  points: (p, s) => clamp(100 - 3 * Math.max(0, s.turns - 14), 10, 100), answer: p => p.c.map(c => NAMES[c]).join(', '), share: (p, s) => `${s.turns} turns`,
+  text: { help: 'Type a card, such as B3.', prompt: 'Turn over: ', clear: true, lines: v => ['|03      A     B     C     D     E', ...Array.from({ length: v.cards.length / v.w }, (_, y) => [`|03  ${y + 1}  ` + Array.from({ length: v.w }, (_, x) => { const i = y * v.w + x, c = v.cards[i]; return c < 0 ? '|01[|09░░░|01] ' : `${v.got[i] ? '|10' : '|14'}[ ${'♥♦♣♠☼♫☻►*$'[c]} ] `; }).join(''), '']).flat(), `|07${v.left} pairs to find. ${v.turns} turns.`], parse: t => ({ i: spot(t, W, PAIRS * 2 / W) }) },
+};

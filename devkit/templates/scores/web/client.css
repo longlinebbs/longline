@@ -1,0 +1,7 @@
+/* Begin every rule with a class of your own, so that it touches nothing else on the board. */
+.{{id}} { max-width: 34rem; }
+.{{id}}-die { font-size: 7rem; line-height: 1; }
+.{{id}} .row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin: .75rem 0 1.5rem; }
+.{{id}} table { width: 100%; border-collapse: collapse; }
+.{{id}} th, .{{id}} td { padding: .375rem .25rem; border-top: 1px solid var(--line); text-align: right; overflow-wrap: anywhere; }
+.{{id}} th:first-child, .{{id}} td:first-child { text-align: left; }

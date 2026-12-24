@@ -1,0 +1,78 @@
+THE LONGLINE DAILY
+A newspaper for a Longline BBS that the board writes itself.
+
+Every night at midnight, by the board's clock, it prints an issue about the day that
+ended: who joined, what is new in the forums, files, videos and drawings, who took
+first place in a game, and what is coming up. With it, each member gets a private
+briefing: letters not read, replies in threads they follow, and what else waits.
+It works in a browser and in a terminal, and shows on the main menu page and in
+Desktop until it is read.
+
+
+WHAT IS IN IT
+
+  Only what the board has recorded. On a quiet day it says that it was quiet, and
+  offers a few things to do.
+
+  If the board was off for some days, the next issue covers all of them.
+
+  Late news is what has happened since the issue was printed.
+
+  A bounty is in the first paper after the board names its winner, also when that is a
+  moment after midnight.
+
+  First places are read from Ashreach, Candlemark, Undertow, Trivia and Drop Four. A
+  first place is news when it changes hands, so it is not in the first issue. Bounties
+  are told when somebody wins one. The Casino and doors are not followed.
+
+
+WHO SEES WHAT
+
+  Each issue is put together for the person who opens it. What they may not open is
+  not in it, and not in its numbers either. That goes by what they may see now: if you
+  lock a forum today, it is gone from old papers for those without the key. A post,
+  file or account that is deleted is gone from old papers too.
+
+  Somebody who is unlisted in the Registry is not named. If they start a thread, the
+  thread is listed without their name.
+
+  The briefing is made when its owner opens the paper. It is not kept, it is not in old
+  papers, and a search does not find it.
+
+  Guests can read the paper. They get no briefing and no names of who joined.
+
+
+OLD PAPERS, AND E-MAIL
+
+  Old papers can be read and searched. 400 are kept to begin with.
+
+  Members who ask for Longline's weekly letter get the week's headlines in it, with
+  links. They turn that on under Your account. It needs a mail service, which is set in
+  Console, Modules, E-mail and notices. The letter leaves out anything that needs a
+  key, and it holds no briefing. An add-on cannot send mail by itself, so there is no
+  daily letter.
+
+
+FOR THE SYSOP
+
+  Console, Modules, The Longline Daily:
+    Its name and the line under it, how many papers to keep, whether it says who
+    joined, lists files, tells of homepages, and shows on the main menu page
+
+  The paper, Sysop's desk (operators see it too):
+    Write something for today's paper or tomorrow's. It comes first
+    Take a story out, or put it back. That goes for late news and open polls too. A
+    poll that is taken out stays out of later papers, and stays open under Polls
+
+
+FOR PEOPLE WHO WRITE ADD-ONS
+
+  hub.js in this folder is how modules hear of each other.
+  To get something into the paper:
+    hub().emit('event', { id, source: 'your-module', kind, user, name, at: Date.now(),
+      audience: 'public', text: 'Ann found a new star', href: '#/module/your-module' })
+  To put something in a member's briefing:
+    hub().on('briefing', b => b.add('Your colony has goods', '#/module/x', 'x'))
+    where b.user is the member's number. Take it off again in stop() with off().
+  Give each event the same id every time you tell of it. The paper prints it once, and
+  remembers it for 400 days. News that is more than 30 days old is not taken.

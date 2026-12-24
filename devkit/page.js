@@ -1,0 +1,24 @@
+import { compare } from './release.js';
+// The page that people see at the address of a catalog. It is one file, with nothing from anywhere else.
+const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]), size = n => n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`;
+const needs = r => [r.longline ? `Longline BBS ${r.longline} or newer` : `module api ${r.api}`, r.longlineBelow ? `older than ${r.longlineBelow}` : '', r.node ? `Node.js ${r.node}` : '', ...r.needs.map(n => `${n.name || n.id} ${n.version}`.trim())].filter(Boolean).join(', ');
+export function page(c) {
+  const of = id => c.releases.filter(r => r.id === id).sort((a, b) => compare(b.version, a.version)), best = l => l.find(x => !x.withdrawn) || l[0], ids = [...new Set(c.releases.map(r => r.id))].sort((a, b) => best(of(a)).name.localeCompare(best(of(b)).name) || a.localeCompare(b)), card = id => {
+    const all = of(id), r = best(all), old = all.filter(x => x !== r);
+    return `<article id="${e(id)}"><h2>${e(r.name)} <span>${e(r.version)}</span></h2><p>${e(r.descr)}</p>
+<dl><dt>Written by</dt><dd>${r.source ? `<a href="${e(r.source)}">${e(r.author || r.source)}</a>` : e(r.author)}</dd><dt>Needs</dt><dd>${e(needs(r))}</dd><dt>License</dt><dd>${e(r.license)}</dd></dl>
+${r.withdrawn ? `<p class="bad">Withdrawn: ${e(r.withdrawn)}</p>` : `<p class="get"><a class="btn" href="${e(r.file)}" download aria-label="Download ${e(r.name)} ${e(r.version)}">Download</a> <a href="${e(r.file)}.sha256" download aria-label="Checksum of ${e(r.name)} ${e(r.version)}">Checksum</a> <small>${size(r.size)}</small></p>`}
+<details><summary>What it saves, and going back</summary><p>${e(r.saves || 'Its author does not say.')}</p>${r.dataChange ? `<p>${e(r.dataChange)}</p>` : ''}${r.goBack ? `<p>${e(r.goBack)}</p>` : ''}${r.news.length ? `<p><b>New in ${e(r.version)}</b></p><ul>${r.news.map(n => `<li>${e(n)}</li>`).join('')}</ul>` : ''}${old.length ? `<p><b>Older releases</b></p><ul>${old.map(x => `<li>${x.withdrawn ? `${e(x.version)}, withdrawn: ${e(x.withdrawn)}` : `<a href="${e(x.file)}">${e(x.version)}</a>, for ${e(needs(x))}`}</li>`).join('')}</ul>` : ''}</details></article>`;
+  };
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${e(c.name)}</title><meta name="description" content="${e(c.about || 'Add-ons for Longline BBS')}">
+<style>
+:root{--paper:#f8fbfa;--ink:#12211f;--soft:#4b615e;--line:#c2d0cd;--accent:#0d5b58;--red:#c8443c;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--paper:#0a1b1b;--ink:#dfebe8;--soft:#9bb3af;--line:#28423f;--accent:#8fd0c8;--red:#e0675f}}
+*{box-sizing:border-box}body{margin:0;font:1.0625rem/1.55 system-ui,sans-serif;background:var(--paper);color:var(--ink)}main,header{width:min(72rem,100% - 2.5rem);margin-inline:auto}header{padding:3rem 0 1rem}h1{margin:0;font-size:clamp(2rem,1.2rem + 3vw,3.25rem);line-height:1.1;letter-spacing:-.02em}header p{max-width:42rem;margin:.75rem 0 0;color:var(--soft)}
+a{color:var(--accent)}main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,21rem),1fr));gap:1.5rem;padding:1.5rem 0 4rem;align-items:start}article{border:1px solid var(--line);border-radius:2px 2px 6px 6px;padding:1rem 1.25rem 1.25rem;overflow-wrap:anywhere}h2{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;margin:0;padding-bottom:.5rem;border-bottom:2px solid var(--red);font-size:1.25rem;line-height:1.25}h2 span{font-weight:400;font-size:1rem;color:var(--soft)}
+article p{margin:.75rem 0 0}dl{display:grid;grid-template-columns:auto 1fr;gap:.125rem 1rem;margin:.75rem 0 0}dt{color:var(--soft)}dd{margin:0}.btn{display:inline-block;padding:.5rem 1rem;border-radius:5px;background:var(--accent);color:var(--paper);text-decoration:none;font-weight:650;margin-right:.75rem}small{color:var(--soft);margin-left:.5rem}details{margin-top:.875rem}summary{cursor:pointer;font-weight:600}ul{margin:.25rem 0 0;padding-left:1.25rem}.bad{color:var(--red);font-weight:650}pre{overflow-x:auto;padding:.75rem 1rem;border-radius:5px;background:#000;color:#5f5;max-width:42rem}:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+</style></head><body><header><h1>${e(c.name)}</h1>${c.about ? `<p>${e(c.about)}</p>` : ''}<p>Put one on your board with one command, while people are on. Put sudo in front unless you are root.</p><pre><code>longline module add FILE.tar.gz</code></pre><p>With the Module Catalog on your board, all of these are in your browser. For its settings, the address of this catalog is this page's, with <code>catalog.json</code> at the end.</p></header>
+<main>${ids.map(card).join('\n')}</main></body></html>
+`;
+}

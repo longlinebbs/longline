@@ -1,0 +1,71 @@
+LONGLINE RADIO
+One radio station for a whole Longline BBS. Everybody hears the same thing at the same
+time, asks for music, votes, and talks about it on the studio line.
+
+There is music from the first day: a house band with sixteen tunes, all written for this
+station by code, so they belong to nobody and need no license. To that come music from
+members, podcasts, stations from outside and live programs.
+
+In a browser you listen. Nothing sounds until you press Listen. In a terminal there is no
+sound, but the guide, requests, votes, dedications and the studio line are all there.
+
+
+HOW IT GOES
+
+  Requests     Ask for a piece, with a dedication if you like. Everybody has one vote for
+               each request, and the one with the most votes is next. It is played once. A
+               piece rests for an hour before somebody can ask for it again.
+               A request waits when a program that would cut it short is about to begin. A
+               shorter one may go first.
+  The guide    Programs, every week or on one date. A program can be requests, music with
+               one tag, a podcast, an outside station, or somebody live. Members can ask to
+               be told five minutes before one starts, if they are on the board then.
+               A program for one date goes before a weekly one at the same time.
+               It begins on time, except that whatever has less than half a minute left may
+               end first. A podcast that is cut short goes on from the same place when its
+               program is on again, today or the next time.
+  Studio line  A chat beside the radio, for browsers and terminals.
+  Favorites    What got the most votes, week by week. A vote counts in the week when it was
+               given. It does not count if it is taken back in that week, or if the request
+               is taken off before it was played.
+
+
+FOR THE PEOPLE WHO RUN IT
+
+  Open Longline Radio and choose Studio. It is for the sysop, and for whoever holds the key
+  in the settings of this module. Operators see reports there and can deal with them.
+
+  Music        Members can send in MP3 files, up to ten each. They say why the station may
+               play it and who allowed it, and listeners see that. Nothing is played before
+               somebody from the studio has listened to it and taken it.
+  Podcasts     Add episodes by hand, or give the address of a feed. Then the board looks
+               for new episodes about every six hours and keeps the newest ones.
+  Stations     Give the address of an MP3 stream, and why you may pass it on. The board is
+               connected to it only while somebody listens. If it goes silent, the station
+               plays music instead, and goes back to it between two songs once it sends
+               again. The guide and the studio line stay.
+  Go live      Two decks, with music from the collection or from your computer. A host can
+               go live from ten minutes before their own program until it ends. If the line
+               to the host is lost for twelve seconds, the music comes back.
+  Microphone   The browser asks you before it turns it on. Wear headphones, or listeners
+               hear the music twice.
+
+
+GOOD TO KNOW
+
+  Your line    Every listener gets the sound from your server: about 60 MB an hour for each
+               one with the house band or a live program, and as much as the MP3 has with
+               everything else, which is about 58 MB an hour at 128 kbit/s.
+  Rights       Whoever runs the board answers for what it plays. That a stream can be heard
+               for free does not mean that you may pass it on. Ask first, and write down who
+               said yes.
+  Room         1000 MB for music and podcasts, which you can change. All of it is in every
+               full backup.
+  Outside      Only MP3 streams can be passed on. HLS, AAC and Ogg cannot.
+  House band   When you switch it off, the tune that is on plays to its end. Requests for its
+               other tunes wait until you switch it on again, and do not use up the number
+               of requests that a member can have.
+  The clock    When the clock goes forward, a weekly program can be an hour shorter that day,
+               because the next one begins on time.
+  Later        Listeners are about seven seconds behind the clock of the board, so that a
+               short break in the line is not heard.

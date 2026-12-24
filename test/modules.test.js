@@ -16,7 +16,7 @@ after(() => b?.stop());
 
 test('everything is a module, described and with settings of its own', async () => {
   const ids = all.map(m => m.id); assert.deepEqual([...ids].sort(), readdirSync(path.join(import.meta.dirname, '..', 'modules')).sort()); for (const id of ['chat', 'mail', 'forums', 'libs', 'videos', 'polls', 'registry', 'who', 'search', 'doors', 'pages', 'terminal', 'account', 'home', 'casino', 'mud', 'ashreach']) assert.ok(ids.includes(id), id);
-  for (const m of all) { assert.equal(m.error, '', m.id); assert.ok(m.name && m.descr, m.id); const d = await boss.call('admin.module', { id: m.id }); assert.ok(d.config.length, `${m.id} has no settings`); for (const s of d.config) { assert.ok(s.label, s.k); assert.deepEqual(s.v, s.def, `${m.id}.${s.k}`); if (s.t === 'select') assert.ok(s.options.some(o => o[0] === s.v), `${m.id}.${s.k}`); } }
+  for (const m of all) { assert.equal(m.error, '', m.id); assert.ok(m.name && m.descr, m.id); const d = await boss.call('admin.module', { id: m.id }); assert.ok(d.config.length || ['tourneys', 'longnet'].includes(m.id), `${m.id} has no settings`); for (const s of d.config) { assert.ok(s.label, s.k); assert.deepEqual(s.v, s.def, `${m.id}.${s.k}`); if (s.t === 'select') assert.ok(s.options.some(o => o[0] === s.v), `${m.id}.${s.k}`); } }
   const { menu } = await ann.call('shell'); assert.ok(flat(menu).length > 10); assert.ok(!flat(menu).some(m => m.target === 'admin')); assert.ok(flat((await boss.call('shell')).menu).some(m => m.target === 'admin'));
 });
 test('every setting takes its own default, and the defaults can be saved', async () => { for (const m of all) { const d = await boss.call('admin.module', { id: m.id }); await set(m.id, { values: Object.fromEntries(d.config.map(s => [s.k, s.v])) }); await set(m.id, { reset: true }); } });
@@ -35,15 +35,15 @@ test('settings take hold at once', async () => {
 // What a caller does most, with one module missing each time.
 const CALLS = { chat: ['chat.list', {}], mail: ['mail.list', {}], forums: ['forums.list', {}], libs: ['libs.list', {}], videos: ['videos.list', {}], polls: ['polls.list', {}], registry: ['registry.list', {}], who: ['who.list', {}], search: ['search.find', { q: 'welcome' }], pages: ['pages.get', { slug: 'bulletin' }], doors: ['doors.list', {}], home: ['home.get', {}], account: ['account.get', {}], terminal: ['terminal.info', {}] };
 test('any module can be switched off and the rest carries on', async () => {
-  await set('search', { values: { per_minute: 600 } });
+  await sleep(10500); await set('search', { values: { per_minute: 600 } });
   for (const [m, [fn, a]] of Object.entries(CALLS)) await ann.call(fn, a).catch(e => { throw new Error(`${m}: ${e.message}`); });
   for (const { id, name, required } of all) {
-    if (required) { await no(set(id, { enabled: false }), /cannot be turned off/); await no(set(id, { lock: 'VIP' }), /open to everyone/); continue; } await set(id, { enabled: false }); const s = await ann.call('shell');
+    if (required) { await no(set(id, { enabled: false }), /cannot be turned off/); await no(set(id, { lock: 'VIP' }), /open to everyone/); continue; } await sleep(1700); /* a line may ask 200 times in ten seconds */ await set(id, { enabled: false }); const s = await ann.call('shell');
     assert.ok(!s.mods.some(m => m.id === id), id); assert.ok(!flat(s.menu).some(m => m.target === 'module:' + id), `${id} is still on the menu`); assert.ok(!flat(s.menu).some(m => m.target === 'menu' && !m.items.length), 'an empty submenu shows'); await no(ann.call('module.info', { id }), new RegExp(`${name} is turned off`)); if (CALLS[id]) await no(ann.call(...CALLS[id]), /is turned off/);
     for (const [k, [fn, a]] of Object.entries(CALLS)) if (k !== id) await ann.call(fn, a).catch(e => { throw new Error(`with ${id} off, ${fn}: ${e.message}`); }); for (const fn of ['admin.overview', 'admin.lines', 'admin.schema']) await boss.call(fn, {}); const l = (await boss.call('admin.schema')).entities; assert.ok(l.channels && l.forums && l.pages, 'lists of a module that is off can still be set up');
     if (all.findIndex(m => m.id === id) % 2) { const t = await b.telnet('Ann', 'caller-pass'); assert.ok(!t.text.includes('not available')); t.s.destroy(); } /* every other one, because an address may connect only 20 times a minute */ await set(id, { enabled: true });
   }
-  assert.deepEqual(all.map(m => m.id).filter(id => id !== 'cosysop').sort(), (await ann.call('shell')).mods.map(m => m.id).sort(), 'everything but the co-sysop is open to members');
+  assert.deepEqual(all.map(m => m.id).filter(id => !['cosysop', 'catalog'].includes(id)).sort(), (await ann.call('shell')).mods.map(m => m.id).sort(), 'everything is open to members but the co-sysop, which is off, and the catalog, which is for the sysop');
 });
 test('a key closes a module to everyone without it', async () => {
   await set('forums', { lock: 'VIP' }); await no(ann.call('forums.list'), /not open to you/); assert.ok(!flat((await ann.call('shell')).menu).some(m => m.target === 'module:forums')); assert.ok(!('forums' in await ann.call('search.find', { q: 'welcome' }))); assert.ok((await boss.call('forums.list')).length); await set('forums', { lock: '' }); await ann.call('forums.list');

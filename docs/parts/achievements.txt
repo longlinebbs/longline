@@ -1,0 +1,65 @@
+ACHIEVEMENTS
+Badges, titles and cards for Longline BBS.
+
+33 badges for what people do on the board, three awards every season, and badges
+that you make and give by hand. 24 cards to collect. It works in a browser and in a
+terminal.
+
+
+WHAT OTHERS SEE
+
+  Badges about when and how somebody visits (Back Again, Regular Visitor, Night Owl,
+  Old School and so on) begin private. Nobody else sees them until their owner
+  chooses to show them. Any other badge can be hidden, or all of them at once.
+
+  A title comes from a badge. If the badge is hidden, so is the title.
+
+  What is on show is in the trophy hall, on each member's page of trophies, and as a
+  number in the Registry. Somebody who is unlisted in the Registry is not in the hall.
+  Titles show in the hall and on that page. They are not
+  beside names in Chat, because Longline has no place for that yet.
+
+
+CARDS
+
+  Solving any daily puzzle brings one card that day. Three spares can be swapped for
+  a card that is missing, and a spare can be given to somebody, three a day.
+
+
+FOR THE SYSOP
+
+  Console, Modules, Achievements:
+    Credits for each badge   0 to begin with. Paid once for each badge,
+                             also when you take one back and give it again
+    South of the equator     Names the seasons the other way round
+
+  Achievements, Sysop's desk:
+    Badges of your own       Make one for something the board cannot know, such as
+                             winning a drawing contest, and give it with a reason
+    Explorer challenge       The parts of the board people have to try. One that
+                             is turned off waits until it is on again
+    Which can be earned      Turn off any you do not want
+
+  High Roller is for winning a bounty whose game is the Casino, and Community Hero is
+  for winning ten bounties. Both need you to run some. See Bounties.
+
+
+HOW IT KNOWS
+
+  It reads the board's own database, and opens it so that it cannot change anything
+  in it. It counts posts, files, drawings, votes, sign-ins and wins. For the Explorer
+  challenge it looks at whether somebody has ever sent a letter, not at what is in it.
+
+  A later version of Longline could keep some of that elsewhere. The badges it can no
+  longer find out about then wait, and the Console says so.
+
+
+FOR PEOPLE WHO WRITE MODULES
+
+  badges.js      the badges and the seasons. Add your own here
+  cards.js       the cards. web/art.js has the same drawings for the browser
+  facts.js       what the board knows about a member
+  book.js        the rules. It knows nothing of screens or of the board
+  hub.js         how modules hear of each other
+
+Achievements is free, under the MIT-0 license in the file LICENSE.

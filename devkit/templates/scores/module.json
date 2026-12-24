@@ -1,0 +1,13 @@
+{
+  "author": "Your name here",
+  "source": "",
+  "license": "MIT-0",
+  "tags": ["game", "dice"],
+  "longline": "2.11.1",
+  "needs": [],
+  "goesWith": ["achievements", "daily", "tourneys"],
+  "saves": "For each member: their best round, everything they banked, and the round they are in. It goes when their account is deleted.",
+  "dataChange": "",
+  "goBack": "Put the older version on the same way as a newer one.",
+  "news": ["The first version."]
+}

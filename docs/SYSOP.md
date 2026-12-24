@@ -481,6 +481,35 @@ Two members drop counters into seven columns, and the first with four in a line 
 
 When nobody else is on, a member can **Play the computer**, at Easy, Medium or Hard. Easy makes mistakes. Hard looks six moves ahead and is not easy to beat. Games against the computer are just for fun: ratings and bounties stay as they are. Over Telnet it is `C` at the list of tables.
 
+## The larger parts
+
+These came in 2.25.0. Before that they were modules to add. If you had added them, the board's own take over with everything they had saved, and the copies you added are put aside in the folder `modules`, under names that begin with `.replaced-`. You can delete those.
+
+All of them are on to begin with, and can be turned off or closed with a key under Modules, like everything else. Each has a page of its own that says how it works, who sees what, and what you can set.
+
+| Part | What it is |
+| --- | --- |
+| [The Longline Daily](parts/daily.txt) | A newspaper that the board writes every night, with a private briefing for each member |
+| [Daily Puzzle Arcade](parts/puzzles.txt) | Twelve small puzzles, new every midnight |
+| [Achievements](parts/achievements.txt) | Badges, titles and cards to collect |
+| [Homepages](parts/homepages.txt) | Pages that members make for themselves, on a street of their own |
+| [Longline Radio](parts/radio.txt) | One station for everybody, with requests, programs and live shows |
+| [Longline Theater](parts/theater.txt) | Watching videos together at an hour, with talk beside the screen |
+| [Marketplace](parts/market.txt) | Members buy, sell, swap and give away. The board handles no money |
+| [LongNet](parts/longnet.txt) | Shares forums, chat, letters and games with other Longline boards that you agree with. Nothing is shared until you do |
+| [Charter Space](parts/charter.txt) | A galaxy to chart, settle and fight over |
+| [Longline City](parts/city.txt) | A town that members build together, with a house for each |
+| [Longline Exchange](parts/exchange.txt) | Shares, a newspaper and companies, with play money |
+| [Rival Realms](parts/realms.txt) | Rule a realm, one turn a day |
+| [Case Room](parts/mystery.txt) | A mystery to solve together, a week at a time |
+| [Critter House](parts/pets.txt) | An animal of your own to bring up |
+| [Tournaments](parts/tourneys.txt) | Contests over several games, on days that you set |
+| [Module Catalog](parts/catalog.txt) | For the sysop: more modules, which of them fit, and what is newer |
+
+**What costs something.** Everybody who listens to the Radio or watches in the Theater gets it from your server: about 60 MB an hour for each listener, and as much as the video has for each viewer. The music that members send in is in every full backup. Whoever runs the board answers for what it plays and shows.
+
+**With several of them on,** they know of each other. A solved puzzle can bring a badge, and the Daily tells of a new homepage or a finished film.
+
 ## Mentions
 
 A member who writes `@` and a name, such as `@Bret` or `@Vera Lund`, in a forum post or in chat calls that member in. The name stands out where it is written, and most of all for the member named. If they are not reading it, they hear of it: on the board if they are on, on their phone if they turned notices on, or in the letter for members who are away. Nobody hears of it from a forum they may not read, or from somebody they ignore. An e-mail address is no mention.

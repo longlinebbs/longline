@@ -1,0 +1,25 @@
+// The files of a shared library, in pieces. The board in the middle keeps a copy of each, so that a board can take one while the board it came from is off.
+import { appendFileSync, closeSync, copyFileSync, existsSync, mkdirSync, openSync, readSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { createReadStream } from 'node:fs';
+import { need } from './wire.js';
+export const PIECE = 400000; const SHA = /^[0-9a-f]{64}$/, MB = 1048576;
+const hash = f => new Promise((ok, no) => { const h = crypto.createHash('sha256'); createReadStream(f).on('data', d => h.update(d)).on('end', () => ok(h.digest('hex'))).on('error', no); }), size = f => { try { return statSync(f).size; } catch { return 0; } }, piece = (f, off) => { const n = openSync(f, 'r'); try { const b = Buffer.alloc(PIECE), k = readSync(n, b, 0, PIECE, off); return b.subarray(0, k); } finally { closeSync(n); } };
+export function blobs({ dir, store, now, bySha, free }) {
+  const full = s => path.join(dir, 'files', s), part = (b, s) => path.join(dir, 'parts', `${b}-${s}`), ready = () => { for (const d of ['files', 'parts']) mkdirSync(path.join(dir, d), { recursive: true, mode: 0o750 }); }, rec = s => store.get('bl:' + s), used = b => store.list('bl:').reduce((n, [, r]) => n + (r.boards.includes(b) ? r.size : 0), 0), note = (s, z, b) => { const r = rec(s) || { size: z, boards: [], at: now() }; store.set('bl:' + s, { ...r, boards: [...new Set([...r.boards, b])], at: now() }); };
+  return {
+    // A piece of a file from another board. Without a piece, the answer says how much is here already, so a broken line goes on where it stopped.
+    async put(b, { sha, size: z, off, data }, cfg) {
+      need(SHA.test(sha) && Number.isSafeInteger(z) && z > 0, 'That is not a file.'); need(z <= cfg.mb * MB, `Files here can be up to ${cfg.mb} MB.`); if (rec(sha) && existsSync(full(sha))) { if (!rec(sha).boards.includes(b)) { need(used(b) + z <= cfg.total * MB, `One board can share ${cfg.total} MB here.`); note(sha, z, b); } return { have: 'all' }; } need(used(b) + z <= cfg.total * MB, `One board can share ${cfg.total} MB here.`); need(free() > z + 200 * MB, 'The other board is nearly out of disk space.'); ready();
+      const p = part(b, sha), have = size(p); if (data === undefined) { need(readdirSync(path.join(dir, 'parts')).filter(f => f.startsWith(b + '-') && f !== `${b}-${sha}`).length < 5, 'Five files from this board are on their way already.'); return { have }; } const d = Buffer.from(String(data), 'base64'); if (off !== have) return { have }; need(d.length > 0 && d.length <= PIECE && have + d.length <= z, 'That piece does not fit.'); appendFileSync(p, d); if (have + d.length < z) return { have: have + d.length };
+      if (await hash(p) !== sha) { rmSync(p, { force: true }); need(false, 'The file did not arrive whole.'); } if (existsSync(p)) renameSync(p, full(sha)); note(sha, z, b); return { have: 'all' };
+    },
+    get(s, off) { need(SHA.test(s) && existsSync(full(s)), 'That file is not here any more.'); const d = piece(full(s), Math.max(0, Math.floor(off))); return { data: d.toString('base64'), size: size(full(s)) }; },
+    async up({ sha, size: z }, ask) { const f = bySha(sha); need(f && existsSync(f), 'The file is not in the library any more.'); let { have } = await ask('put', { sha, size: z }); for (let i = 0; have !== 'all'; i++) { need(i < 2 * z / PIECE + 20, 'The other board does not take the file.'); const d = piece(f, have); need(d.length, 'The file has changed.'); ({ have } = await ask('put', { sha, size: z, off: have, data: d.toString('base64') })); } },
+    own(s, z, me) { const f = bySha(s); need(f && existsSync(f), 'The file is not in the library any more.'); ready(); if (!existsSync(full(s))) copyFileSync(f, full(s)); note(s, z, me); },
+    async down(s, z, ask, from) { need(free() > z + 200 * MB, 'This board is nearly out of disk space.'); ready(); const p = part('in', s); if (from) copyFileSync(full(s), p); else { let have = size(p); if (have > z) { rmSync(p, { force: true }); have = 0; } while (have < z) { const r = await ask('blob', { sha: s, off: have }), d = Buffer.from(String(r.data), 'base64'); need(d.length && have + d.length <= z, 'The file did not arrive whole.'); appendFileSync(p, d); have += d.length; } } if (await hash(p) !== s) { rmSync(p, { force: true }); need(false, 'The file did not arrive whole. Try again.'); } return p; }, has: s => existsSync(full(s)),
+    // Copies that nobody shares any more go after a day, and so do pieces of files that never came to an end.
+    tidy(wanted) { for (const [k, r] of store.list('bl:')) if (now() - r.at > 864e5 && !wanted.has(k.slice(3))) { rmSync(full(k.slice(3)), { force: true }); store.del(k); } try { for (const f of readdirSync(path.join(dir, 'parts'))) if (now() - statSync(path.join(dir, 'parts', f)).mtimeMs > 3 * 864e5) rmSync(path.join(dir, 'parts', f), { force: true }); } catch { /* nothing there yet */ } },
+  };
+}

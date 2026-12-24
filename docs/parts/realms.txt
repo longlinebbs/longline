@@ -1,0 +1,111 @@
+RIVAL REALMS
+A game of empires for a whole board, for Longline BBS. One turn a day.
+
+Everybody rules a realm on the same map: towns, land, troops, scholars. Orders can be
+given at any hour. When the turn ends, all of them are carried out at the same moment,
+so it makes no difference who was there first or who can stay up late. It takes five
+minutes a day, plus whatever time you spend on treaties. It works in a browser and in
+a terminal, and both are in the same world.
+
+
+HOW IT PLAYS
+
+  Goods       Food, timber, iron and gold, from land and towns, once a day.
+  Towns       Five sizes and five kinds of building. You can found more.
+  Troops      Spears beat horse, horse beats bows, bows beat spears. Rams break
+              walls. A screen says before a march whether you win for certain,
+              probably, or not at all.
+  Scholars    Twelve things to find out, in four branches.
+  Trade       At the Fair at once, or with other realms by an offer. Both sides of an
+              offer change hands together, or nothing does.
+  Treaties    Peace for 5 to 30 turns, which nobody can break or shorten, and
+              alliances. Everybody can see all of them. Allies march through each
+              other's land, see what the other sees, and fight side by side.
+  War         Is declared a turn before it begins, and everybody hears of it. Allies
+              can join in for the same turn.
+  Orders      Whatever costs something is paid when you order it, and comes back if
+              you take the order back before the turn ends.
+
+  "How it works" in the game has every number.
+
+
+HOW A SEASON IS WON
+
+  On points after the last turn, or earlier, from turn 20 on:
+
+  The crown       Rule about a third of all towns for five turns.
+  The lighthouse  Build its five parts in your capital, and keep the capital.
+  Learning        Know all twelve things, and write the Great Book.
+
+  Everybody is told when somebody is close. You can turn the early ways off.
+
+  The standings go into the hall of fame, which is kept for good, and are written down
+  together with the last turn and the new map. The next season begins at once.
+
+
+FOR PEOPLE WHO ARE NOT THERE EVERY DAY
+
+  A new realm cannot be attacked for its first seven turns, also if it joins late. If
+  the map is full, realms that nobody rules make room.
+
+  A steward builds and studies for whoever misses two turns. It never marches or makes
+  treaties, and you can turn it off.
+
+  Once a season a realm can rest for seven turns. Nobody can attack it, it cannot
+  march, and the land brings half.
+
+
+REALMS THAT THE BOARD PLAYS
+
+  Three of them, so there are neighbors on a quiet board, or none to six as you set it.
+  They play by the same rules and pay the same. They declare war from turn 12 on, only
+  on somebody much weaker, and not on somebody who was away for more than three turns.
+  They can win a season too.
+
+
+THE TURN
+
+  It ends at midnight by the board's clock, or at the hour you set. Everybody sees how
+  long it still runs. It is that hour of the calendar every day, also when the clocks
+  change. If the hour does not exist that night it is the next one, and if it comes
+  twice it is the first.
+
+  If the board was off when a turn should have ended, it makes one turn when it is
+  back, however long it was off. The season has as many turns as before. A turn is
+  written down as a whole or not at all.
+
+
+WHO CAN SEE WHAT
+
+  Everybody who can use the add-on, also guests, sees the map, who rules what, points,
+  treaties, wars and the chronicle. That includes rulers who are unlisted in the
+  Registry. The Longline Daily does not name those.
+
+  Troops are seen on your own land and your allies', and on the land beside it. Goods,
+  orders, offers and learning in progress are shown to nobody else. Somebody who can
+  read the board's database can read all of it.
+
+
+FOR THE SYSOP
+
+  Settings    Turns in a season (30, 60 or 90), the hour a turn ends, the size of the
+              map, realms that the board plays, protection, and early victories.
+  Seasons     You can start a new one in the Console, under Modules. The standings of
+              the old one are kept.
+  Names       Members can report the name of a realm. It waits for you on the
+              operators' page. A report ends with the realm, and with the season.
+  Accounts    When an account is deleted its realm goes, and its land is free again.
+              The hall of fame says "somebody who left".
+
+  Somebody with two accounts can have one realm help the other. Nothing prevents that,
+  but an alliance, a gift of land or a war that is not fought is there for everybody
+  to see.
+
+
+FOR PEOPLE WHO MAKE ADD-ONS
+
+  realms.js has the rules and knows nothing of the board, house.js plays the realms
+  that nobody rules, and map.js makes the maps. web/rules.js has every number, and both
+  screens read it too.
+
+It is free to use, change and share, under the MIT-0 license. See LICENSE.

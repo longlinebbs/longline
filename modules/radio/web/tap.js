@@ -1,0 +1,2 @@
+// Hands on what the microphone and the records sound like together, a little at a time.
+registerProcessor('radio-tap', class extends AudioWorkletProcessor { constructor() { super(); this.b = new Float32Array(2048); this.n = 0; } process([i]) { const c = i[0]; for (let k = 0; k < 128; k++) { this.b[this.n++] = c ? (i[1] ? (c[k] + i[1][k]) / 2 : c[k]) : 0; if (this.n === 2048) { this.port.postMessage(this.b.slice()); this.n = 0; } } return true; } });

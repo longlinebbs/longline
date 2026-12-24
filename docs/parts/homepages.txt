@@ -1,0 +1,75 @@
+HOMEPAGES
+A page of their own for every member of a Longline BBS, and the street they stand in.
+
+Each member gets a page with a title, a status and a mood, something about
+themselves, favorite links, their own ANSI drawings, a trophy shelf, a journal,
+photos in albums, a list of friends, a tune and a guestbook. Every page is a house,
+and the houses stand in a street that visitors walk along. It works in a browser and
+in a terminal.
+
+
+WHO CAN SEE WHAT
+
+  A new page is for its owner alone until they open it: to friends, to members, or to
+  everyone, also guests. Each journal entry has a choice of its own, and is never
+  more open than the page.
+
+  Somebody who may not see a page gets the same answer as if there were no page.
+
+  Operators can see every page but those that are for the owner alone. The same goes
+  for journal entries. Somebody who can read the board's database can read all of it.
+
+  Somebody who is unlisted in the Registry has no house in the street. Whoever knows
+  their name can still open the page, if it is open to them.
+
+  A visit counts once a day for each member. Who came is forgotten within an hour of
+  midnight, and the owner is not told. A backup made that day still has it.
+
+
+THE GUESTBOOK
+
+  A member can sign once a day, also if the entry is taken out. The owner can look at each entry first, reply, and
+  take any out. Whoever wrote one can take it out too. Members can be kept out.
+
+  A guestbook holds 300 entries, and then the oldest goes. One that waits to be let
+  in is never dropped. The owner can look after all of it even when nobody can sign
+  or the guestbook does not show.
+
+
+PHOTOS
+
+  The browser makes a photo smaller before it is sent, and that leaves out where and
+  when it was taken. Photos are kept in the board's database, so they are in every
+  backup. 24 photos of 250 KB for each of 100 members would be about 800 MB: lower
+  the two numbers below if that is too much for you.
+
+
+MUSIC
+
+  A tune is made of tones in the visitor's browser. Six come with it, and members can
+  write their own. It plays only when a visitor presses Play.
+
+
+THE YARD
+
+  Everyone can have a mailbox, a tree, a rose bush and a street lamp. Other things come
+  with journal entries, guestbook signers, visits and badges.
+
+
+FOR THE SYSOP
+
+  Console, Modules, Homepages:
+    Names of the streets     One a line. Ten houses stand in each
+    Photos each may keep     24 to begin with. 0 for none
+    Largest photo            250 KB to begin with
+
+  Homepages, Reports (operators see it too):
+    What members reported. You can delete one thing, or close a page. Closing keeps
+    all of it, and its owner reads the reason you give.
+
+
+IN A TERMINAL
+
+  Visit pages, read journals, sign guestbooks, and change your own title, status,
+  words about yourself, journal and guestbook. Photos show as their descriptions.
+  Colors, houses, photos, links and tunes are set in a browser.

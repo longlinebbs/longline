@@ -1,0 +1,77 @@
+MODULE CATALOG
+Add-ons for a Longline BBS, which of them fit the board, and what is newer.
+
+It is for the sysop, and nobody else sees it. It reads one or more catalogs from the web,
+and shows for each add-on who wrote it, what it needs, what it saves and how to go back.
+It tells you when something on your board has a newer version. It works in a browser and
+in a terminal.
+
+
+WHAT FITS
+
+  Every add-on in the list has a stamp. It fits this board, or it is on the board already,
+  or there is a newer version, or it does not fit, and then its page says why. That is
+  known before anything is fetched. If the newest version needs a newer Longline than you
+  have, you are offered the newest one that fits, and told about the other.
+
+
+PUT SOMETHING ON
+
+  1. Choose an add-on and press Get. The board fetches the package, checks its SHA-256,
+     and shows what is in it: the files, which of them changed, its instructions, and what
+     the program does, going by its text. None of it runs yet.
+  2. Copy the command on the page and use it in a shell on the server.
+
+  To do the second step from the page as well, allow it once, on the server:
+
+  echo 'https://www.longlinebbs.tech/modules/catalog.json' >> /var/lib/longline/catalog/install-from.txt
+
+  The page then has a button, and asks before it does anything. This is not a setting in
+  the Console on purpose. Somebody who gets hold of your password for the board still
+  cannot run programs on your server with it. It holds for the catalogs in that file and
+  no others. Delete the file to stop it.
+
+  The command from before, longline module add FILE, goes on working for any module, with
+  or without the catalog.
+
+
+GO BACK
+
+  Before the page puts a newer version on, it keeps the one you have, with everything it
+  had saved. If the new one does not start, the old one is put back by itself.
+
+  Later you can go back by hand, under On this board. Choose the program alone, and what
+  it has saved stays as it is now. Or choose what it had saved as well, and everything
+  members did there since then is gone from that module. Credits stay as they are. What
+  is there now is kept first, so you can change your mind.
+
+  The last three copies of each module are kept. If you use the command, a copy is made
+  when you press Get, so use the command soon after that.
+
+  When a member's account is deleted, copies with their data in them lose their data. The
+  programs stay. Otherwise that member would come back with an old copy.
+  Files that a module keeps in a folder of its own are not in the copies.
+
+
+NEWER VERSIONS
+
+  The board reads the catalogs once a day. If there is something newer, it is in the
+  Console under what waits for you, beside the menu item, and in a line when you call in
+  from a terminal. Nothing is ever put on by itself. You can skip a version, and are told
+  again when the next one is out.
+  If a version is withdrawn because something is wrong with it, you are told that too.
+
+
+OTHER CATALOGS
+
+  Console, Modules, Module Catalog, Catalogs. One address on each line. They have to begin
+  with https and end in .json. A module that came from one catalog gets newer versions only
+  from that one, so nobody else can bring out a "newer version" of it.
+
+
+WHAT IT CANNOT DO
+
+  A module can reach everything on the board. The catalog shows what it can, but it cannot
+  tell a good program from a bad one. The SHA-256 comes from the same website as the
+  package. It shows that a package arrived whole, and not who wrote it. So put on only what
+  you have read, or what comes from somebody you trust.

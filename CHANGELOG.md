@@ -1,5 +1,23 @@
 # Changes
 
+## 2.25.0
+
+Sixteen larger parts that used to be modules to add now come with the board, and a kit for people who write their own.
+
+- **To read:** The Longline Daily, a newspaper that the board writes every night.
+- **To do every day:** the Daily Puzzle Arcade, Achievements, and Tournaments.
+- **To play:** Charter Space, Longline City, Longline Exchange, Rival Realms, the Case Room and Critter House.
+- **To share:** Homepages, the Marketplace, Longline Radio, Longline Theater, and LongNet, which connects boards that agree to it.
+- **For the sysop:** the Module Catalog. The developer kit is in the folder `devkit` of the download.
+
+They are on to begin with. Turn off what you do not want in the Console, under Modules. `docs/SYSOP.md` lists them under The larger parts, and each has a page of its own in `docs/parts`.
+
+**If you had added some of them,** the board's own take over the next time it starts, with everything they had saved: points, badges, music, showings and settings. The copies you added are put aside in the folder `modules`, under names that begin with `.replaced-`.
+
+- **Longline Radio: the bar with the song no longer covers anything.** It lay on top of the Go menu on the desktop, and on the main menu beside the page. On the desktop it is in the bar at the bottom now, beside Notices, and elsewhere it has a row of its own under the page.
+- **Longline Radio counts you as a listener at once.** It said "0 people listening" to somebody who had just begun to listen. The house band writes its tunes down when somebody first looks at the radio, and not while the board starts.
+- **Case Room** is among the games you have going only when you have looked at the case.
+
 ## 2.24.11
 
 - **Modules can use a microphone.** The board told every browser that its pages may never ask for one, so nobody could speak in a live program of Longline Radio. Now its own pages can ask, and the browser asks you before it turns the microphone on. Nothing in Longline itself uses it. The camera, your location and the rest stay closed.

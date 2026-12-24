@@ -1,0 +1,3 @@
+// The puzzles, in the order they are listed. To add one, write a file like the others and put it here.
+import crossword from './crossword.js'; import fiveletters from './fiveletters.js'; import geography from './geography.js'; import logic from './logic.js'; import memory from './memory.js'; import minefield from './minefield.js'; import numbers from './numbers.js'; import riddle from './riddle.js'; import scramble from './scramble.js'; import sudoku from './sudoku.js'; import typing from './typing.js'; import wordsearch from './wordsearch.js';
+export const GAMES = [scramble, numbers, fiveletters, riddle, crossword, geography, sudoku, wordsearch, logic, memory, minefield, typing];
