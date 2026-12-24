@@ -395,6 +395,10 @@ Members with the UPLOAD key can add videos, and everyone who can open the librar
 - A member counts as one view every six hours, once they have watched ten seconds.
 - Members can report a video. Reports are on the Online tab.
 
+**Private videos.** Tick **Private: only I can see it** when you add a video, or press **Make private** under one of your own. Nobody else sees it then: not in the library, in searches or in playlists, and operators and the co-sysop do not see it either. Press **Show it to everyone** when it is time. A member's video then waits for approval as usual, unless it was in the library before. It still counts toward the member's space. Whoever can read the files on the server can open it there, so it is hidden from the board and not from the server.
+
+To show a private video first in Longline Theater, plan a premiere there and choose it. It can be seen while it is on the screen, and is private again afterward.
+
 **Channels.** Everyone who adds videos has a channel, with a title, a picture and a few words about it if they want. Its owner's username always shows as well. Members press **Follow** to hear about new videos there, on their phone or by e-mail if they have turned those on. Operators can clear a channel's title, picture and words.
 
 **Playlists.** Press **Save** under a video to put it in a playlist. A playlist can be for everyone or only for the member who made it, and can hold anybody's videos. It plays through by itself unless the viewer turns that off.

@@ -9,7 +9,7 @@ import path from 'node:path';
 import { all, dataDir, ftsQuery, get, run, tx } from '../../lib/db.js';
 import { audit, broadcast, cfg as board, count, Fail, int, isGuest, limit, need, now, str, tell, text, bus } from '../../lib/core.js';
 import * as uploads from '../../lib/uploads.js';
-import { allowed, setting } from '../../lib/modules.js';
+import { allowed, modules, setting } from '../../lib/modules.js';
 import * as chans from './channels.js';
 import * as subs from './subtitles.js';
 const cfg = k => setting('videos', k);
@@ -22,9 +22,10 @@ export const isMod = l => l.can('OPERATOR'), mayEnter = l => need(allowed(l, 'vi
 export const mayAdd = l => l.can('UPLOAD') && (isMod(l) || !!cfg('members')), addable = l => { mayEnter(l); need(isMod(l) || cfg('members'), 'Only operators add videos on this board.', 403); need(l.can('UPLOAD'), 'You need the UPLOAD key to add videos.', 403); };
 const row = id => get('SELECT * FROM videos WHERE id=?', int(id));
 const live = `status='ready' AND approved=1`;
-const open = (l, id) => { mayEnter(l); const v = row(id); need(v && ((v.status === 'ready' && v.approved) || owns(l, v) || isMod(l)), 'That video is gone.', 404); return v; };
+// A private video has approved=0, so whatever shows only approved videos leaves it out. hidden is 1 when nobody else has seen it yet, and 2 when it was in the library before.
+const open = (l, id) => { mayEnter(l); const v = row(id); need(v && ((v.status === 'ready' && v.approved) || owns(l, v) || (isMod(l) && !v.hidden)), 'That video is gone.', 404); return v; };
 export const openVideo = open;
-export const card = v => ({ id: v.id, title: v.title, who: v.who, at: v.at, dur: v.dur, views: v.views, likes: v.likes, status: v.status, approved: v.approved, pct: working?.id === v.id ? working.pct : 0, thumb: v.thumb, pos: v.pos || 0 });
+export const card = v => ({ id: v.id, title: v.title, who: v.who, at: v.at, dur: v.dur, views: v.views, likes: v.likes, status: v.status, approved: v.approved, hidden: !!v.hidden, pct: working?.id === v.id ? working.pct : 0, thumb: v.thumb, pos: v.pos || 0 });
 export const COLS = `v.*, (SELECT COUNT(*) FROM video_likes WHERE video=v.id) likes, (SELECT pos FROM video_seen WHERE video=v.id AND uid=?1) pos`;
 const cleanTags = t => [...new Set(String(t || '').toLowerCase().split(/[,#]+/).map(x => str(x, 24).replace(/[|%_]/g, '').trim()).filter(Boolean))].slice(0, 6);
 
@@ -41,17 +42,27 @@ export function mayUpload(l, size) {
   need(free() > size * (canConvert() ? 2 : 1) + board('reserve_mb') * 1048576, 'The board is nearly out of disk space, so it cannot take a video right now.', 507);
 }
 export const takePicture = (l, id, kind, ref) => { const t = uploads.row(id); if (!t) return 0; need(t.uid === l.user.id && !t.kind && isJpeg(uploads.full(t.path)), 'That picture will not work. Use a JPEG of up to 600 KB.'); uploads.drop(kind, ref); uploads.claim(l, [t.id], kind, ref); return t.id; }, takeThumb = (l, id, v) => takePicture(l, id, 'vthumb', v);
+const free4all = l => isMod(l) || !cfg('approve');
 export function add(l, a) {
   addable(l); const title = str(a.title, 100); need(title, 'Give the video a title.'); const up = uploads.row(a.upload); need(up && up.uid === l.user.id && !up.kind, 'That video did not finish uploading. Add it again.');
   const type = sniff(uploads.full(up.path)), conv = canConvert(); need(type, 'That file is not a video this board knows.'); need(conv || ['mov', 'matroska'].includes(type), 'This board can only take MP4 and WebM videos.'); limit('video:' + l.user.id, 20, 3600000, 'You have added a lot of videos this hour. Try again later.');
-  const id = tx(() => { const r = run('INSERT INTO videos(title,descr,tags,uid,who,at,dur,w,h,size,type,status,approved) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)', title, text(a.descr, 5000), cleanTags(a.tags).map(t => `|${t}|`).join(''), l.user.id, l.user.name, now(), Math.min(864000, Math.max(0, Number(a.dur) || 0)), Math.min(20000, Math.max(0, int(a.w))), Math.min(20000, Math.max(0, int(a.h))), up.size, type, conv ? 'queued' : 'ready', isMod(l) || !cfg('approve') ? 1 : 0), v = Number(r.lastInsertRowid); uploads.claim(l, [up.id], 'video', v); if (a.thumb) run('UPDATE videos SET thumb=? WHERE id=?', takeThumb(l, a.thumb, v), v); return v; });
-  count('uploads'); if (conv) setImmediate(work); else ready(id); const v = row(id); audit(l.user.name, `Uploaded video “${v.title}”${v.approved ? '' : ', waiting for approval'}`); return { id, status: v.status, approved: v.approved };
+  const id = tx(() => { const r = run('INSERT INTO videos(title,descr,tags,uid,who,at,dur,w,h,size,type,status,approved,hidden) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)', title, text(a.descr, 5000), cleanTags(a.tags).map(t => `|${t}|`).join(''), l.user.id, l.user.name, now(), Math.min(864000, Math.max(0, Number(a.dur) || 0)), Math.min(20000, Math.max(0, int(a.w))), Math.min(20000, Math.max(0, int(a.h))), up.size, type, conv ? 'queued' : 'ready', !a.private && free4all(l) ? 1 : 0, a.private ? 1 : 0), v = Number(r.lastInsertRowid); uploads.claim(l, [up.id], 'video', v); if (a.thumb) run('UPDATE videos SET thumb=? WHERE id=?', takeThumb(l, a.thumb, v), v); return v; });
+  count('uploads'); if (conv) setImmediate(work); else ready(id); const v = row(id); audit(l.user.name, v.hidden ? 'Added a private video' : `Uploaded video “${v.title}”${v.approved ? '' : ', waiting for approval'}`); return { id, status: v.status, approved: v.approved };
 }
 function ready(id) {
-  run(`UPDATE videos SET status='ready' WHERE id=?`, id); const v = row(id); if (v.approved) publish(v); else broadcast('notice', { text: `${v.who} added the video “${v.title}”. It is waiting for approval.` }, x => x.can('OPERATOR'));
-  tell(v.uid, 'video', { id, status: 'ready', approved: v.approved }); tell(v.uid, 'notice', { text: v.approved ? `“${v.title}” is ready to watch.` : `“${v.title}” is ready, and waiting for an operator to approve it.` });
+  run(`UPDATE videos SET status='ready' WHERE id=?`, id); const v = row(id); if (v.approved) publish(v); else if (!v.hidden) asks(v);
+  tell(v.uid, 'video', { id, status: 'ready', approved: v.approved }); tell(v.uid, 'notice', { text: v.hidden ? `“${v.title}” is ready. Only you can see it.` : v.approved ? `“${v.title}” is ready to watch.` : `“${v.title}” is ready, and waiting for an operator to approve it.` });
 }
-function publish(v) { run('UPDATE videos SET approved=1, at=? WHERE id=?', now(), v.id); run('DELETE FROM video_fts WHERE rowid=?', v.id); run('INSERT INTO video_fts(rowid,title,descr,who,tags) VALUES(?,?,?,?,?)', v.id, v.title, v.descr, v.who, v.tags.replaceAll('|', ' ')); broadcast('videos', { id: v.id }, l => allowed(l, 'videos')); chans.announce(v); }
+const asks = v => broadcast('notice', { text: `${v.who} added the video “${v.title}”. It is waiting for approval.` }, x => x.can('OPERATOR')), moved = v => broadcast('videos', { id: v.id }, l => allowed(l, 'videos'));
+function index(v) { run('DELETE FROM video_fts WHERE rowid=?', v.id); run('INSERT INTO video_fts(rowid,title,descr,who,tags) VALUES(?,?,?,?,?)', v.id, v.title, v.descr, v.who, v.tags.replaceAll('|', ' ')); }
+function publish(v) { run('UPDATE videos SET approved=1, at=? WHERE id=?', now(), v.id); index(v); moved(v); chans.announce(v); }
+// Only the member who added a video can make it private, or show it to others again. While it is private, operators do not see it either.
+export function hide(l, { id, on }) {
+  const v = open(l, id); need(owns(l, v), 'That is not your video.', 403); if (!!v.hidden === !!on) return; const ready = v.status === 'ready';
+  if (on) { need(!get('SELECT 1 FROM video_reports WHERE video=?', v.id), 'The operators still have to look at this video, so it cannot be made private now.'); tx(() => { run('UPDATE videos SET hidden=?, approved=0 WHERE id=?', v.approved && ready ? 2 : 1, v.id); run('DELETE FROM video_fts WHERE rowid=?', v.id); }); audit(l.user.name, `Made the video “${v.title}” private`); if (v.approved && ready) moved(v); return; }
+  addable(l); const ok = v.hidden === 2 || free4all(l); run('UPDATE videos SET hidden=0, approved=? WHERE id=?', ok ? 1 : 0, v.id); audit(l.user.name, `Took the video “${v.title}” out of private${ok ? '' : ', waiting for approval'}`); if (!ready) return;
+  if (v.hidden === 2) { index(v); moved(v); } else if (ok) publish(row(v.id)); else asks(v);
+}
 
 /* ---------- conversion, one at a time ---------- */
 let working = null;
@@ -92,7 +103,7 @@ export function list(l, { sort = 'new', q = '', tag = '', who = '', page = 0, fo
   return { rows: rows.slice(0, PAGE).map(card), more: rows.length > PAGE, tags: popular(), upload: mayAdd(l), waiting: isMod(l) ? waiting().length : 0 };
 }
 const popular = () => { const n = new Map(); for (const r of all(`SELECT tags FROM videos WHERE ${live} ORDER BY id DESC LIMIT 500`)) for (const t of r.tags.split('|').filter(Boolean)) n.set(t, (n.get(t) || 0) + 1); return [...n].sort((a, b) => b[1] - a[1]).slice(0, 12).map(x => x[0]); };
-export const waiting = () => all(`SELECT id,title,who,at,dur,size,thumb FROM videos WHERE status='ready' AND approved=0 ORDER BY at LIMIT 50`);
+export const waiting = () => all(`SELECT id,title,who,at,dur,size,thumb FROM videos WHERE status='ready' AND approved=0 AND hidden=0 ORDER BY at LIMIT 50`);
 export const newest = (l, n = 4) => allowed(l, 'videos') ? all(`SELECT ${COLS} FROM videos v WHERE v.status='ready' AND v.approved=1 ORDER BY v.at DESC LIMIT ${int(n)}`, l.user.id).map(card) : [];
 export function search(l, { q }) { const m = ftsQuery(q); return m && allowed(l, 'videos') ? all(`SELECT ${COLS} FROM video_fts JOIN videos v ON v.id=video_fts.rowid WHERE video_fts MATCH ?2 AND v.status='ready' AND v.approved=1 ORDER BY rank LIMIT 20`, l.user.id, m).map(card) : []; }
 export const countBy = uid => get(`SELECT COUNT(*) n FROM videos WHERE uid=? AND ${live}`, uid).n;
@@ -109,23 +120,23 @@ export function seen(l, { id, pos, watched }) {
 }
 export function like(l, { id, on }) { const v = open(l, id); if (on) run('INSERT OR IGNORE INTO video_likes(video,uid) VALUES(?,?)', v.id, l.user.id); else run('DELETE FROM video_likes WHERE video=? AND uid=?', v.id, l.user.id); return { likes: get('SELECT COUNT(*) n FROM video_likes WHERE video=?', v.id).n, liked: !!on }; }
 export function comment(l, { id, body }) {
-  const v = open(l, id); need(cfg('comments'), 'Comments are turned off.', 403); need(l.can('POST'), 'You need the POST key to comment.', 403); body = text(body, 2000).trim(); need(body, 'Write something first.'); limit('vcomment:' + l.user.id, 15, 300000, 'You have commented a lot. Wait a few minutes.'); run('INSERT INTO video_comments(video,uid,who,body,at) VALUES(?,?,?,?,?)', v.id, l.user.id, l.user.name, body, now()); audit(l.user.name, `Commented on video “${v.title}”`); if (v.uid !== l.user.id) tell(v.uid, 'notice', { text: `${l.user.name} commented on “${v.title}”.` }); broadcast('video-talk', { id: v.id }, x => x.where === `Watching: ${v.title}`.slice(0, 60)); return comments(v.id, l);
+  const v = open(l, id); need(cfg('comments'), 'Comments are turned off.', 403); need(l.can('POST'), 'You need the POST key to comment.', 403); body = text(body, 2000).trim(); need(body, 'Write something first.'); limit('vcomment:' + l.user.id, 15, 300000, 'You have commented a lot. Wait a few minutes.'); run('INSERT INTO video_comments(video,uid,who,body,at) VALUES(?,?,?,?,?)', v.id, l.user.id, l.user.name, body, now()); if (!v.hidden) audit(l.user.name, `Commented on video “${v.title}”`); if (v.uid !== l.user.id) tell(v.uid, 'notice', { text: `${l.user.name} commented on “${v.title}”.` }); broadcast('video-talk', { id: v.id }, x => x.where === `Watching: ${v.title}`.slice(0, 60)); return comments(v.id, l);
 }
 export function uncomment(l, { id }) { const c = get('SELECT * FROM video_comments WHERE id=?', int(id)); need(c, 'That comment is gone.'); const v = open(l, c.video); need(c.uid === l.user.id || isMod(l) || owns(l, v), 'That is not your comment.', 403); run('DELETE FROM video_comments WHERE id=?', c.id); if (c.uid !== l.user.id) audit(l.user.name, `Removed a comment by ${c.who} on video ${v.id}`); return comments(v.id, l); }
 export const talk = (l, { id }) => comments(open(l, id).id, l);
 export function edit(l, a) { const v = open(l, a.id); need(owns(l, v) || isMod(l), 'That is not your video.', 403); const title = str(a.title, 100); need(title, 'Give the video a title.'); const tags = cleanTags(a.tags).map(t => `|${t}|`).join(''), descr = text(a.descr, 5000); tx(() => { run('UPDATE videos SET title=?, descr=?, tags=? WHERE id=?', title, descr, tags, v.id); if (a.thumb) run('UPDATE videos SET thumb=? WHERE id=?', takeThumb(l, a.thumb, v.id), v.id); run('UPDATE video_fts SET title=?, descr=?, tags=? WHERE rowid=?', title, descr, tags.replaceAll('|', ' '), v.id); }); if (!owns(l, v)) audit(l.user.name, `Edited video ${v.id} by ${v.who}`); }
 function erase(id) { if (working?.id === id) working.child?.kill('SIGKILL'); tx(() => { run('DELETE FROM videos WHERE id=?', id); run('DELETE FROM video_fts WHERE rowid=?', id); for (const t of ['likes', 'seen', 'comments', 'reports']) run(`DELETE FROM video_${t} WHERE video=?`, id); run('DELETE FROM subtitles WHERE video=?', id); run('DELETE FROM playlist_videos WHERE video=?', id); }); uploads.drop('video', id); uploads.drop('vthumb', id); }
-export function remove(l, { id }) { const v = open(l, id); need(owns(l, v) || isMod(l), 'That is not your video.', 403); erase(v.id); audit(l.user.name, `Removed video “${v.title}” by ${v.who}`); }
-export function approve(l, { id }) { need(isMod(l), 'Only operators can approve videos.', 403); const v = open(l, id); need(v.status === 'ready', 'That video is not ready yet.'); if (v.approved) return; publish(v); tell(v.uid, 'notice', { text: `“${v.title}” was approved. Everyone can watch it now.` }); tell(v.uid, 'video', { id: v.id, status: 'ready', approved: 1 }); audit(l.user.name, `Approved video “${v.title}” by ${v.who}`); }
+export function remove(l, { id }) { const v = open(l, id); need(owns(l, v) || isMod(l), 'That is not your video.', 403); erase(v.id); audit(l.user.name, v.hidden ? 'Removed a private video' : `Removed video “${v.title}” by ${v.who}`); }
+export function approve(l, { id }) { need(isMod(l), 'Only operators can approve videos.', 403); const v = open(l, id); need(!v.hidden, 'That video is private.'); need(v.status === 'ready', 'That video is not ready yet.'); if (v.approved) return; publish(v); tell(v.uid, 'notice', { text: `“${v.title}” was approved. Everyone can watch it now.` }); tell(v.uid, 'video', { id: v.id, status: 'ready', approved: 1 }); audit(l.user.name, `Approved video “${v.title}” by ${v.who}`); }
 export function report(l, { id, reason }) { const v = open(l, id); limit('report:' + l.user.id, 5, 3600000); run('INSERT INTO video_reports(video,uid,who,reason,at) VALUES(?,?,?,?,?)', v.id, l.user.id, l.user.name, str(reason, 300), now()); audit(l.user.name, `Reported video “${v.title}”`); broadcast('notice', { text: `${l.user.name} reported the video “${v.title}”.` }, x => x.can('OPERATOR')); }
 export const reports = () => all('SELECT r.id,r.video,r.who,r.reason,r.at,v.title,v.who author FROM video_reports r JOIN videos v ON v.id=r.video ORDER BY r.id LIMIT 50');
 export function dismiss(l, { id }) { need(isMod(l), 'Only operators can do that.', 403); run('DELETE FROM video_reports WHERE id=?', int(id)); }
-export const info = l => { mayEnter(l); return { may: mayAdd(l), convert: canConvert(), max: cfg('max_mb'), approve: !!cfg('approve') && !isMod(l), quota: isMod(l) ? 0 : cfg('quota_mb') * 1048576, used: get(`SELECT COALESCE(SUM(size),0) n FROM uploads WHERE uid=? AND kind='video'`, l.user.id).n }; };
+export const info = l => { mayEnter(l); return { may: mayAdd(l), convert: canConvert(), max: cfg('max_mb'), approve: !!cfg('approve') && !isMod(l), theater: !!modules.get('theater')?.enabled, quota: isMod(l) ? 0 : cfg('quota_mb') * 1048576, used: get(`SELECT COALESCE(SUM(size),0) n FROM uploads WHERE uid=? AND kind='video'`, l.user.id).n }; };
 
 /* ---------- the files themselves ---------- */
 export function media(l, id) { const v = open(l, id); need(v.status === 'ready', 'That video is not ready yet.', 404); const u = get(`SELECT * FROM uploads WHERE kind='video' AND ref=?`, String(v.id)); need(u, 'That video is missing from disk.', 404); return { path: uploads.full(u.path), name: `${v.title}.${v.type === 'matroska' ? 'webm' : 'mp4'}`, type: v.type === 'matroska' ? 'video/webm' : 'video/mp4' }; }
 export function thumb(l, id) { const v = open(l, id), u = v.thumb && uploads.row(v.thumb); need(u, 'No picture.', 404); return { path: uploads.full(u.path), name: 'thumb.jpg', type: 'image/jpeg' }; }
-export const rpc = { 'list': list, 'watch': watch, 'seen': seen, 'like': like, 'comment': comment, 'uncomment': uncomment, 'talk': talk, 'add': add, 'edit': edit, 'remove': remove, 'approve': approve, 'report': report, 'dismiss': dismiss, 'info': info, 'channel': chans.channel, 'channels': chans.channels, 'channel.save': chans.saveChannel, 'channel.clear': chans.plainChannel, 'follow': chans.follow,
+export const rpc = { 'list': list, 'watch': watch, 'seen': seen, 'like': like, 'comment': comment, 'uncomment': uncomment, 'talk': talk, 'add': add, 'edit': edit, 'remove': remove, 'approve': approve, 'private': hide, 'report': report, 'dismiss': dismiss, 'info': info, 'channel': chans.channel, 'channels': chans.channels, 'channel.save': chans.saveChannel, 'channel.clear': chans.plainChannel, 'follow': chans.follow,
   'lists': chans.lists, 'list.get': chans.getList, 'list.save': chans.saveList, 'list.remove': chans.removeList, 'list.put': chans.putIn, 'list.move': chans.moveIn, 'list.mine': chans.mineFor, 'sub.save': subs.save, 'sub.remove': subs.remove, 'sub.read': subs.read };
 export const limitMb = () => cfg('max_mb'), homeCount = () => cfg('home');
 bus.on('user-deleted', id => {

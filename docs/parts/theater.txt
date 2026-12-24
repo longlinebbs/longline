@@ -48,10 +48,14 @@ FOR THE PEOPLE WHO RUN IT
                A weekly program is accepted or refused as a whole. A change to one of its
                dates is decided by itself. What was accepted before stays in the guide until
                a change to it is accepted, and also when it is refused.
-  Premieres    Show a video that is still waiting for approval in Videos. Members can plan
-               one with their own video, and it always waits for the studio. Members
-               can see it here while it is on the screen, and at no other time. Approve it
-               in Videos afterward, and it is in the library.
+  Premieres    Show a video that nobody could see yet: one that you added to Videos as
+               private, or one that still waits for approval there. Members can plan one
+               with their own video, and it always waits for the studio. To decide, the
+               studio can look at a private video until it has accepted or refused it.
+               Members can see a premiere while it is on the screen, and at no other time.
+               Its name is in the guide before that.
+               A private video is private again afterward, until whoever added it shows it
+               to everyone in Videos. One that waited for approval can be approved there.
   Reports      Members can report showings, channels and messages. You find them in the
                Console and in the Office of the theater.
 

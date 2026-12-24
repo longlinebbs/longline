@@ -1,5 +1,12 @@
 # Changes
 
+## 2.26.0
+
+- **Private videos.** Tick **Private: only I can see it** when you add a video, or press **Make private** under one of your own. Nobody else sees it then, not even the operators. Press **Show it to everyone** when it is time.
+- **A premiere for a private video.** Longline Theater lists your private videos when you plan a showing. Everybody sees the video while it is on the screen, and it is private again afterward. When a member plans one, the studio can look at the video before it accepts the premiere.
+- **Longline Radio: the bar with the song is back where it was,** at the bottom left. On the desktop the menus now open on top of it.
+- **The menus of the desktop end where the screen ends.** With large text a long menu went on below the screen, and its last entries, such as Leave the desktop, could not be reached.
+
 ## 2.25.0
 
 Sixteen larger parts that used to be modules to add now come with the board, and a kit for people who write their own.
