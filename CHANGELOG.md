@@ -1,5 +1,9 @@
 # Changes
 
+## 2.24.11
+
+- **Modules can use a microphone.** The board told every browser that its pages may never ask for one, so nobody could speak in a live program of Longline Radio. Now its own pages can ask, and the browser asks you before it turns the microphone on. Nothing in Longline itself uses it. The camera, your location and the rest stay closed.
+
 ## 2.24.10
 
 - **Pages fit a phone again.** When something far along the menu had a number beside it, such as Console when the co-sysop asks something, a phone laid the page out up to three times as wide as its screen, and everything was tiny.

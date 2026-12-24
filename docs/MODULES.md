@@ -91,6 +91,8 @@ For looks of its own, put a stylesheet in the `web` folder too and name it in `i
 
 For sound, call `host.sound.play(name)` and put `host.sound.toggle(host.h)` somewhere on the page. Sounds are on unless the member has switched them off, and nothing is heard until they have clicked or pressed a key on the page. Names include `chip`, `chips`, `card`, `flip`, `turn`, `tick`, `win`, `big`, `lose`, `push`, `no`, `pop`, `drop`, `rattle` and `land`; the full list is in `web/sound.js`. In the terminal, `term.sound(name)` does the same.
 
+For a microphone, call `navigator.mediaDevices.getUserMedia({ audio: true })` when somebody clicks a button that says so, and stop its tracks when they are done. The browser asks them first. This works from Longline 2.24.11 on, and only over HTTPS or on the same computer. The camera and the location stay closed.
+
 `host.call(name, args)` runs `rpc[name](line, args)` on the server. Treat `args` as hostile: check everything there, and never trust the browser to keep score. `modules/dropfour` shows both sides, and lets browser and Telnet members play each other.
 
 That is all a game needs. A module that fills a whole page at an address of its own, as the forums do, lists the addresses in `views: ['forums', 'thread']`, and its client exports `views = { forums(c), thread(c) }` in place of `mount`. `c.args` holds the rest of the address, `c.show(...)` fills the page, `c.listen(event, fn)` and `c.cleanup(fn)` end with it. Import what you need from `/ui.js` and `/app.js`.
