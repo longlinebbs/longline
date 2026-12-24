@@ -5,26 +5,29 @@ import { length } from './lyrics.js';
 
 const remember = (k, v) => { try { localStorage.setItem(k, v); } catch { /* a private window */ } }, recall = k => { try { return localStorage.getItem(k); } catch { return null; } };
 export const player = { cur: null, on: false, queue: [], i: 0, shuffle: recall('ll-m-shuffle') === '1', repeat: recall('ll-m-repeat') || '', loud: 1 }; const v0 = Number(recall('ll-m-loud')); if (recall('ll-m-loud') !== null && v0 >= 0 && v0 <= 1) player.loud = v0;
-const ears = new Set(); let el = null, told = false, got = 0, last = 0, bad = 0, plan = [], strip = null, shown = 0;
+const ears = new Set(); let el = null, broken = false, told = false, got = 0, last = 0, bad = 0, plan = [], strip = null, shown = 0;
 export const hear = f => { ears.add(f); return () => ears.delete(f); }, time = () => el?.currentTime || 0, whole = () => (Number.isFinite(el?.duration) && el.duration) || player.cur?.dur || 0;
 const say = () => { for (const f of ears) f(player); bar(); session(); };
 const src = s => `/song/${s.id}`, coverOf = s => s.pic ? `/songpic/${s.id}?${s.pic}` : '';
 function make() {
   if (el) return; el = new Audio(); el.preload = 'auto'; el.volume = player.loud;
-  el.addEventListener('timeupdate', () => { const t = el.currentTime, d = t - last; last = t; if (d > 0 && d < 2) got += d; if (!told && player.cur && got >= Math.min(30, whole() / 2)) { told = true; call('music.heard', { id: player.cur.id, secs: got }).catch(() => {}); } for (const f of ears) f(player, true); drawTime(); });
-  el.addEventListener('play', () => { player.on = true; bad = 0; say(); }); el.addEventListener('pause', () => { player.on = false; say(); }); el.addEventListener('durationchange', () => { for (const f of ears) f(player, true); });
+  el.addEventListener('timeupdate', () => { const t = el.currentTime, d = t - last; last = t; if (d > 0 && d < 2) { got += d; bad = 0; } if (!told && player.cur && got >= Math.min(30, whole() / 2)) { told = true; call('music.heard', { id: player.cur.id, secs: got }).catch(() => {}); } for (const f of ears) f(player, true); drawTime(); });
+  el.addEventListener('play', () => { player.on = true; say(); }); el.addEventListener('pause', () => { player.on = false; say(); }); el.addEventListener('durationchange', () => { for (const f of ears) f(player, true); });
   el.addEventListener('ended', () => { if (player.repeat === 'one') { got = 0; told = false; el.currentTime = 0; el.play().catch(() => {}); } else if (!step(1)) { player.on = false; el.currentTime = 0; say(); } });
-  el.addEventListener('error', () => { if (!player.cur || !el.getAttribute('src')) return; const s = player.cur; toast(`“${s.title}” cannot be played just now.`, 'bad'); if (++bad < 3 && player.queue.length > 1 && step(1)) return; player.on = false; say(); });
+  el.addEventListener('error', () => { if (!player.cur || !el.getAttribute('src')) return; const s = player.cur; toast(`“${s.title}” cannot be played just now.`, 'bad'); broken = true; if (++bad < 3 && player.queue.length > 1 && step(1)) return; player.on = false; say(); });
 }
-function start(s) { make(); dispatchEvent(new CustomEvent('ll-sound', { detail: 'music' })); player.cur = s; got = 0; told = false; last = 0; el.src = src(s); el.play().catch(e => { if (e.name === 'NotAllowedError') { player.on = false; say(); } }); say(); }
+function start(s) { make(); dispatchEvent(new CustomEvent('ll-sound', { detail: 'music' })); player.cur = s; broken = false; got = 0; told = false; last = 0; el.src = src(s); el.play().catch(e => { if (e.name === 'NotAllowedError') { player.on = false; say(); } }); say(); }
 // The order in which the queue is played: as it is, or mixed, with the song that was chosen first.
 const lay = first => { const all = player.queue.map((_, n) => n); if (!player.shuffle) { plan = all; return; } const rest = all.filter(n => n !== first); for (let n = rest.length - 1; n > 0; n--) { const k = Math.floor(Math.random() * (n + 1)); [rest[n], rest[k]] = [rest[k], rest[n]]; } plan = [first, ...rest]; };
-export function play(rows, n = 0) { player.queue = rows.filter(s => s.status === 'ready'); const want = rows[n]; if (!player.queue.length) return toast('None of these is ready yet.', 'bad'); const i = Math.max(0, player.queue.findIndex(s => s.id === want?.id)); if (player.shuffle && want === undefined) player.i = 0; player.i = i; lay(i); start(player.queue[i]); }
-export function mixed(rows) { player.shuffle = true; remember('ll-m-shuffle', '1'); play(rows, Math.floor(Math.random() * rows.length)); }
-export function jump(n) { if (!player.queue[n]) return; player.i = n; if (player.shuffle) lay(n); start(player.queue[n]); }
+// Whoever presses a button wants another try, so what went wrong before does not count.
+export function play(rows, n = 0) { bad = 0; const it = rows[n]; if (!it || it.status !== 'ready') return toast(it ? 'That song is not ready yet.' : 'There is nothing to play.', 'bad'); player.queue = rows.filter(s => s.status === 'ready'); const i = player.queue.indexOf(it); player.i = i; lay(i); start(player.queue[i]); }
+export function mixed(rows) { player.shuffle = true; remember('ll-m-shuffle', '1'); const l = rows.filter(s => s.status === 'ready'); play(l, Math.floor(Math.random() * l.length)); }
+// The rest of a long album arrives while its song plays already.
+export function extend(rows) { const l = rows.filter(s => s.status === 'ready'), i = l.findIndex(s => s.id === player.cur?.id); if (i < 0) return; l[i] = player.cur; player.queue = l; player.i = i; lay(i); say(); }
+export function jump(n) { if (!player.queue[n]) return; bad = 0; player.i = n; if (player.shuffle) lay(n); start(player.queue[n]); }
 export function step(d) { const p = plan.indexOf(player.i), k = p + d; let n = plan[k]; if (n === undefined && player.repeat === 'all' && plan.length) n = plan[d > 0 ? 0 : plan.length - 1]; if (n === undefined) return false; player.i = n; start(player.queue[n]); return true; }
-export const back = () => { if (time() > 4 || !step(-1)) seek(0); }, more = d => { const p = plan.indexOf(player.i) + d; return player.repeat === 'all' && plan.length > 1 || plan[p] !== undefined; };
-export function toggle() { if (!player.cur) return; if (player.on) el.pause(); else { dispatchEvent(new CustomEvent('ll-sound', { detail: 'music' })); el.play().catch(e => toast(e.name === 'NotSupportedError' ? 'This song cannot be played just now.' : 'Your browser did not start it. Press Play again.', 'bad')); } }
+export const skip = d => { bad = 0; return step(d); }, back = () => { if (time() > 4 || !skip(-1)) seek(0); }, more = d => { const p = plan.indexOf(player.i) + d; return player.repeat === 'all' && plan.length > 1 || plan[p] !== undefined; };
+export function toggle() { if (!player.cur) return; if (player.on) el.pause(); else if (broken) { bad = 0; start(player.cur); } else { dispatchEvent(new CustomEvent('ll-sound', { detail: 'music' })); el.play().catch(e => toast(e.name === 'NotSupportedError' ? 'This song cannot be played just now.' : 'Your browser did not start it. Press Play again.', 'bad')); } }
 export function seek(t) { if (!el || !player.cur) return; el.currentTime = Math.max(0, Math.min(t, whole() - .2)); last = el.currentTime; for (const f of ears) f(player, true); drawTime(); }
 export function stop() { if (!el) return; player.cur = null; player.queue = []; plan = []; el.pause(); el.removeAttribute('src'); el.load(); player.on = false; say(); }
 export function volume(v) { player.loud = v; if (el) el.volume = v; remember('ll-m-loud', String(v)); }
@@ -39,7 +42,7 @@ document.addEventListener('play', e => { if (e.target instanceof HTMLMediaElemen
 // The buttons on headphones, a keyboard or the locked screen of a phone.
 function session() {
   const m = navigator.mediaSession; if (!m || !globalThis.MediaMetadata) return; const s = player.cur; m.playbackState = !s ? 'none' : player.on ? 'playing' : 'paused'; if (!s) { m.metadata = null; shown = 0; return; } if (shown === s.id) return; shown = s.id; m.metadata = new MediaMetadata({ title: s.title, artist: s.artist || s.who, album: s.album, artwork: s.pic ? [{ src: new URL(coverOf(s), location.origin).href, sizes: '600x600', type: 'image/jpeg' }] : [] });
-  const set = (k, f) => { try { m.setActionHandler(k, f); } catch { /* not every browser has all of them */ } }; set('play', () => { if (!player.on) toggle(); }); set('pause', () => { if (player.on) toggle(); }); set('previoustrack', back); set('nexttrack', () => step(1)); set('seekto', d => seek(d.seekTime)); set('stop', stop);
+  const set = (k, f) => { try { m.setActionHandler(k, f); } catch { /* not every browser has all of them */ } }; set('play', () => { if (!player.on) toggle(); }); set('pause', () => { if (player.on) toggle(); }); set('previoustrack', back); set('nexttrack', () => skip(1)); set('seekto', d => seek(d.seekTime)); set('stop', stop);
 }
 
 /* ---------- pictures ---------- */
@@ -58,7 +61,7 @@ function bar() {
   if (!strip) { strip = h('aside', { class: 'mu-bar', 'aria-label': 'Music' }); strip.dataset.k = ''; }
   if (strip.dataset.k !== key) {
     const held = strip.contains(document.activeElement) && document.activeElement.dataset.b; strip.dataset.k = key; line = h('i', { class: 'mu-line' }); const b = (k, label, f, x = {}) => h('button', { type: 'button', class: 'mu-b', 'aria-label': label, title: label, 'data-b': k, onclick: f, ...x }, pic(k === 'toggle' ? player.on ? 'pause' : 'play' : k));
-    strip.replaceChildren(line, h('a', { href: `#/song/${s.id}`, title: s.artist ? `${s.title}, by ${s.artist}` : s.title }, cover(s), h('span', {}, h('b', {}, s.title), h('small', {}, s.artist || s.who))), ...(player.queue.length > 1 ? [b('back', 'Previous song', back)] : []), b('toggle', player.on ? 'Pause' : 'Play', toggle), ...(player.queue.length > 1 ? [b('next', 'Next song', () => step(1), { disabled: !more(1) })] : []), b('close', 'Close the player', stop)); if (held) strip.querySelector(`[data-b=${held}]`)?.focus();
+    strip.replaceChildren(line, h('a', { href: `#/song/${s.id}`, title: s.artist ? `${s.title}, by ${s.artist}` : s.title }, cover(s), h('span', {}, h('b', {}, s.title), h('small', {}, s.artist || s.who))), ...(player.queue.length > 1 ? [b('back', 'Previous song', back)] : []), b('toggle', player.on ? 'Pause' : 'Play', toggle), ...(player.queue.length > 1 ? [b('next', 'Next song', () => skip(1), { disabled: !more(1) })] : []), b('close', 'Close the player', stop)); if (held) strip.querySelector(`[data-b=${held}]`)?.focus();
   }
   if (strip.parentNode !== home) { strip.style.zIndex = desk ? 2 : 3; home.append(strip); } drawTime();
 }

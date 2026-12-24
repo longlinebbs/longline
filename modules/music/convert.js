@@ -1,6 +1,7 @@
 // What a sound file is, what it says about itself, and turning it into a file that every browser plays. One song at a time, at low priority.
 import { spawn, spawnSync } from 'node:child_process';
-import { closeSync, openSync, readFileSync, readSync, rmSync } from 'node:fs';
+import { closeSync, openSync, readFileSync, readSync, rmSync, statSync } from 'node:fs';
+import { cutShort, missing, stopAt, tooLarge } from '../../lib/media.js';
 
 const FF = process.env.LONGLINE_FFMPEG === 'off' ? null : process.env.LONGLINE_FFMPEG || 'ffmpeg', PROBE = FF && FF.replace(/ffmpeg$/, 'ffprobe'); let tools = null;
 export const canConvert = () => tools ??= !!FF && [FF, PROBE].every(x => spawnSync(x, ['-version'], { stdio: 'ignore' }).status === 0);
@@ -24,16 +25,22 @@ export async function look(type, file) {
 const BARS = 200;
 // How loud the song is along its length, as 200 letters: what the player draws.
 export function shape(pcm) { const n = pcm.length >> 1; if (n < BARS) return ''; const step = n / BARS, o = []; for (let i = 0; i < BARS; i++) { let top = 0, sum = 0, k = 0; for (let j = Math.floor(i * step); j < Math.floor((i + 1) * step); j++) { const v = Math.abs(pcm.readInt16LE(j * 2)); sum += v * v; k++; if (v > top) top = v; } o.push(Math.sqrt(sum / k) * .7 + top * .3); } const most = Math.max(...o, 1); return o.map(v => String.fromCharCode(48 + Math.round(v / most * 60))).join(''); }
-// Gives the finished file, its kind and length, its shape, and the picture that was inside it. `bad` makes the error that a member reads.
-export async function convert({ type, src, tmp, tags, wantPic, maxMb, onPct, bad }) {
+// `room` is how many bytes the song may have. Gives the finished file, its kind and length, its shape, and the picture that was inside it. `bad` makes the error that a member reads.
+export async function convert({ type, src, tmp, tags, wantPic, maxMb, room, onPct, bad }) {
   let info; try { info = await probe(type, src, true); } catch { throw bad('The file is damaged, or is not really music.'); }
   const a = info.streams.find(s => s.codec_type === 'audio'), art = info.streams.find(s => s.codec_type === 'video'); if (!a) throw bad('There is no sound in that file.'); const dur = Number(info.format?.duration) || Number(a.duration) || 0, rate = Number(a.bit_rate) || Number(info.format?.bit_rate) || 0;
   // Already something every browser plays? Then only the wrapping changes, which takes a moment and loses nothing.
-  const mp3 = a.codec_name === 'mp3' && rate <= 330000, aac = a.codec_name === 'aac' && rate <= 330000, kind = aac ? 'mov' : 'mp3', out = `${tmp}.${ENDS[kind]}`, how = mp3 || aac ? ['-c:a', 'copy'] : ['-c:a', 'libmp3lame', '-q:a', '2', '-ac', String(Math.min(2, a.channels || 2)), ...(Number(a.sample_rate) > 48000 || Number(a.sample_rate) < 16000 ? ['-ar', '44100'] : [])];
-  const said = Object.entries(tags).filter(([, v]) => v).flatMap(([k, v]) => ['-metadata', `${k}=${v}`]);
-  await tool(FF, ['-v', 'error', '-y', '-nostdin', ...input(type, src), '-map', `0:${a.index}`, '-map_metadata', '-1', '-map_chapters', '-1', '-vn', '-sn', '-dn', ...how, ...said, ...(kind === 'mov' ? ['-f', 'mp4', '-movflags', '+faststart'] : ['-id3v2_version', '3']), '-fs', String(maxMb * 1048576), '-progress', 'pipe:1', '-nostats', out], Math.max(600000, dur * 5000), { onLine: ln => { const m = ln.match(/^out_time_us=(\d+)/); if (m && dur) onPct(Math.min(99, Math.round(m[1] / 1e4 / dur))); } });
-  const done = await probe(kind, out, true), length = Number(done.format.duration) || dur; let wave = '', pic = '';
-  try { const pcm = `${tmp}.pcm`; await tool(FF, ['-v', 'error', '-y', '-nostdin', '-protocol_whitelist', 'file', '-f', kind, '-i', out, '-map', '0:a:0', '-ac', '1', '-ar', '4000', '-f', 's16le', '-fs', '120000000', pcm], 600000); wave = shape(readFileSync(pcm)); } catch { /* the player draws an even line then */ }
+  const mp3 = a.codec_name === 'mp3' && rate <= 330000, aac = a.codec_name === 'aac' && rate <= 330000, copy = mp3 || aac, kind = aac ? 'mov' : 'mp3', out = `${tmp}.${ENDS[kind]}`, channels = ['-ac', String(Math.min(2, a.channels || 2)), ...(Number(a.sample_rate) > 48000 || Number(a.sample_rate) < 16000 ? ['-ar', '44100'] : [])];
+  const said = Object.entries(tags).filter(([, v]) => v).flatMap(([k, v]) => ['-metadata', `${k}=${v}`]), from = [...input(type, src), '-map', `0:${a.index}`], watch = (fn, whole) => ({ onLine: ln => { const m = ln.match(/^out_time_us=(\d+)/); if (!m) return; fn?.(m[1] / 1e6); if (whole) onPct(Math.min(99, Math.round(m[1] / 1e4 / whole))); } }), long = Math.max(1200000, dur * 5000);
+  const make = how => tool(FF, ['-v', 'error', '-y', '-nostdin', ...from, '-map_metadata', '-1', '-map_chapters', '-1', '-vn', '-sn', '-dn', ...how, ...said, ...(kind === 'mov' ? ['-f', 'mp4', '-movflags', '+faststart'] : ['-id3v2_version', '3']), ...(copy ? [] : stopAt(room)), '-progress', 'pipe:1', '-nostats', out], long, watch(null, dur)), size = () => statSync(out).size, no = () => bad(tooLarge(maxMb, room, 'music', 'song'));
+  await make(copy ? ['-c:a', 'copy'] : ['-c:a', 'libmp3lame', '-q:a', '2', ...channels]);
+  if (size() > room) { // The best quality does not fit. Then the best that does, but nothing that sounds poor.
+    if (copy) throw no(); let secs = dur; if (!secs) await tool(FF, ['-v', 'error', '-nostdin', ...from, '-f', 'null', '-progress', 'pipe:1', '-nostats', '/dev/null'], long, watch(t => { secs = t; })); const k = [160, 128, 112, 96].find(x => x * 125 * secs * 1.01 + 65536 <= room); if (!k || !secs) throw no();
+    await make(['-c:a', 'libmp3lame', '-b:a', `${k}k`, ...channels]); if (size() > room) throw no();
+  }
+  // All of it has to be there. An MP3, WMA or bare AAC file may only guess how long it is, so its word does not count, and a film's length is not that of its sound.
+  const film = info.streams.some(s => s.codec_type === 'video' && !s.disposition?.attached_pic), was = Number(a.duration) || (film ? 0 : Number(info.format?.duration) || 0), done = await probe(kind, out, true), length = Number(done.format.duration) || dur; if (!['mp3', 'aac', 'asf'].includes(type) && cutShort(was, length)) throw bad(missing(was, length)); let wave = '', pic = '';
+  if (length < 14400) try { const pcm = `${tmp}.pcm`; await tool(FF, ['-v', 'error', '-y', '-nostdin', '-protocol_whitelist', 'file', '-f', kind, '-i', out, '-map', '0:a:0', '-ac', '1', '-ar', '4000', '-f', 's16le', pcm], 600000); wave = shape(readFileSync(pcm)); } catch { /* the player draws an even line then */ }
   if (wantPic && art) try { pic = `${tmp}.jpg`; await tool(FF, ['-v', 'error', '-y', '-nostdin', ...input(type, src), '-map', `0:${art.index}`, '-frames:v', '1', '-vf', 'scale=600:600:force_original_aspect_ratio=increase,crop=600:600', '-q:v', '4', '-f', 'mjpeg', pic], 60000); } catch { pic = ''; }
   return { file: out, type: kind, dur: length, wave, pic };
 }

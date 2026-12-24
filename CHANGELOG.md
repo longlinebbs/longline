@@ -1,5 +1,18 @@
 # Changes
 
+## 2.27.1
+
+Fixes for Music, and for Videos where it had the same faults. **Look at your long videos:** `longline check` and the Console name the ones that may have lost their end.
+
+- **A converted video or song is never cut short any more.** When it grew past the largest size allowed, the converter stopped there, and what came after was lost without a word. Now it is made again a little smaller so that all of it fits. If that would look or sound poor, it is not added, and the member is told why. A file whose end is missing already is refused as well.
+- **Converted files keep to each member's share of space.** They could grow past it.
+- **The song you open is the song that plays,** also from an album with more than 200 songs.
+- **An album shows and plays all of its songs,** however many. Before, it stopped at 500.
+- **A playlist is saved whole or not at all.** When one of its songs had just gone, half a playlist stayed behind. One that would be too long is refused instead of being shortened.
+- **All playlists can be reached,** in Music and in Videos, and all albums of a member who has more than 60.
+- **The player gives up** after three songs in a row that cannot be played, also with Repeat on. Pressing Play tries again.
+- **Approve all** approves the whole album, and says how many songs that is. Songs that were added after you looked still wait.
+
 ## 2.27.0
 
 - **Music, a new part of the board.** Members add songs to pages of their own, and everybody can listen, like, comment, follow and make playlists, as in Videos. It is in the menu under Videos.

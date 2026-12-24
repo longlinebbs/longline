@@ -391,6 +391,7 @@ Members with the UPLOAD key can add videos, and everyone who can open the librar
 - New videos wait for approval, on the Console's Online tab. Turn that off under Modules, Videos. Operators' own videos never wait.
 - With `ffmpeg` installed, every format is converted to one that plays in any browser, at up to 720p. Files that already suit are repacked without losing quality. One video is converted at a time, at low priority, and the queue survives a restart.
 - Conversion removes hidden details such as the place a phone video was filmed. **Without `ffmpeg` those details stay in the file.**
+- A converted video fits the largest size and the member's share of space, or it is made smaller until it does. If it would look poor then, it is not added, and the member is told. Nothing is cut off. For long videos, allow more megabytes.
 - The largest upload (2,048 MB), each member's total (5,120 MB, operators exempt) and a key to open the library are on the same page.
 - A member counts as one view every six hours, once they have watched ten seconds.
 - Members can report a video. Reports are on the Online tab.
@@ -414,6 +415,7 @@ Music works like Videos, for songs. Members with the UPLOAD key add them, and ev
 - New music waits for approval, on the Console's Online tab. A whole album can be approved with one button. Turn that off under Modules, Music. Operators' own music never waits.
 - Whoever adds music says why the board may share it: they made it, whoever made it allows it, it has a free license, or it is in the public domain. Listeners see that. **You answer for what your board plays,** so ask when something looks wrong.
 - With `ffmpeg` installed, any common format works, such as FLAC, WAV, OGG and WMA. It is converted to MP3. MP3 and AAC files up to 320 kbit/s keep their sound as it is. Without `ffmpeg`, the board keeps MP3, M4A, OGG, FLAC and WAV files just as they came.
+- A converted song fits the largest size and the member's share of space, or it is not added, and the member is told. Nothing is cut off.
 - The largest song (100 MB), each member's total (1,024 MB, operators exempt) and a key to open Music are on the same page.
 - A song counts as played once a member has heard half a minute of it, or half of a short one, at most once an hour.
 

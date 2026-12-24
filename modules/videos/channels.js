@@ -37,13 +37,15 @@ const MOST = 100, LONGEST = 500, list = (l, id) => { mayEnter(l); const p = get(
 // Only what this member may see: a video somebody has taken away, or that is not approved, is left out.
 const inside = (l, id) => all(`SELECT ${COLS}, p.sort FROM playlist_videos p JOIN videos v ON v.id=p.video WHERE p.list=?2 AND ${LIVE} ORDER BY p.sort, v.id`, l.user.id, id);
 const show = (l, p, vs = inside(l, p.id)) => ({ id: p.id, title: p.title, descr: p.descr, who: p.who, open: !!p.open, mine: p.uid === l.user.id, mod: isMod(l), n: vs.length, dur: vs.reduce((n, v) => n + v.dur, 0), first: vs[0] ? { id: vs[0].id, thumb: vs[0].thumb } : null, at: p.at });
-export function lists(l, { who = '', page = 0 } = {}) {
-  mayEnter(l); const u = who ? person(who) : null, mine = u?.id === l.user.id, ps = all(`SELECT * FROM playlists WHERE (?1=0 OR uid=?1) AND (open=1 OR ?2) ORDER BY at DESC, id DESC LIMIT 60 OFFSET ?3`, u?.id || 0, mine ? 1 : 0, Math.max(0, int(page)) * 60).map(p => show(l, p)); return mine ? ps : ps.filter(p => p.n);
+// One member's playlists all come at once, because nobody has more than a hundred. Those of everybody come sixty at a time, and `paged` says whether there are more. `others` leaves out your own.
+export function lists(l, { who = '', page = 0, paged = false, others = false } = {}) {
+  mayEnter(l); const u = who ? person(who) : null, mine = u?.id === l.user.id, at = Math.max(0, int(page)) * 60, has = `EXISTS(SELECT 1 FROM playlist_videos p JOIN videos v ON v.id=p.video WHERE p.list=x.id AND ${LIVE})`;
+  const ps = u ? all(`SELECT * FROM playlists x WHERE uid=?1 AND (?2 OR open=1 AND ${has}) ORDER BY at DESC, id DESC`, u.id, mine ? 1 : 0) : all(`SELECT * FROM playlists x WHERE open=1 AND ${has} AND (?2=0 OR uid<>?1) ORDER BY at DESC, id DESC LIMIT 61 OFFSET ?3`, l.user.id, others ? 1 : 0, at), rows = (u ? ps : ps.slice(0, 60)).map(p => show(l, p)); return paged ? { rows, more: !u && ps.length > 60 } : rows;
 }
 export function getList(l, { id }) { const p = list(l, id); l.at('Videos'); const vs = inside(l, p.id); return { ...show(l, p, vs), rows: vs.map(card) }; }
 export function saveList(l, a) {
   const uid = member(l), title = str(a.title, 100); need(title, 'Give the playlist a name.'); limit('playlist:' + uid, 60, 3600000, 'You have made a lot of playlists this hour. Try again later.'); if (a.id) { const p = own(l, a.id); run('UPDATE playlists SET title=?, descr=?, open=? WHERE id=?', title, text(a.descr, 2000), a.open ? 1 : 0, p.id); return { id: p.id }; }
-  need(get('SELECT COUNT(*) n FROM playlists WHERE uid=?', uid).n < MOST, `You can have ${MOST} playlists. Remove one first.`); const id = Number(run('INSERT INTO playlists(uid,who,title,descr,open,at) VALUES(?,?,?,?,?,?)', uid, l.user.name, title, text(a.descr, 2000), a.open ? 1 : 0, now()).lastInsertRowid); if (a.video) putIn(l, { id, video: a.video, on: true }); return { id };
+  need(get('SELECT COUNT(*) n FROM playlists WHERE uid=?', uid).n < MOST, `You can have ${MOST} playlists. Remove one first.`); return tx(() => { const id = Number(run('INSERT INTO playlists(uid,who,title,descr,open,at) VALUES(?,?,?,?,?,?)', uid, l.user.name, title, text(a.descr, 2000), a.open ? 1 : 0, now()).lastInsertRowid); if (a.video) putIn(l, { id, video: a.video, on: true }); return { id }; }); // all of it, or nothing
 }
 export function removeList(l, { id }) { const p = own(l, id); run('DELETE FROM playlist_videos WHERE list=?', p.id); run('DELETE FROM playlists WHERE id=?', p.id); if (p.uid !== l.user.id) audit(l.user.name, `Removed the playlist “${p.title}” by ${p.who}`); }
 export function putIn(l, { id, video, on }) {
