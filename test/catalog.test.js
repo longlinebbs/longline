@@ -1,4 +1,4 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import { execFileSync, spawnSync } from 'node:child_process'; import { createHash } from 'node:crypto'; import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'; import http from 'node:http'; import os from 'node:os'; import path from 'node:path';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { execFileSync, spawnSync } from 'node:child_process'; import { createHash } from 'node:crypto'; import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'; import http from 'node:http'; import os from 'node:os'; import net from 'node:net'; import path from 'node:path';
 process.env.CATALOG_LOCAL = '1'; import { boardWith, H, LL, memory } from './parts.js'; import { MOST, MOST_NEEDS, clean, cleanCatalog, compare, suits } from '../modules/catalog/release.js'; import { No, address, shelves } from '../modules/catalog/cat.js'; import { pack } from '../modules/catalog/shelf.js';
 const KIT = path.join(import.meta.dirname, '..', 'devkit', 'kit.mjs'), J = JSON.stringify, tmp = () => mkdtempSync(path.join(os.tmpdir(), 'll-cat-')), env = { ...process.env, LONGLINE: LL }; delete env.NODE_TEST_CONTEXT;
 const kit = (cwd, ...a) => { const r = spawnSync(process.execPath, [KIT, ...a, '--as-root'], { cwd, env, encoding: 'utf8' }); return { ok: r.status === 0, out: r.stdout + r.stderr }; }, good = r => { assert.ok(r.ok, r.out); return r.out; };
@@ -34,11 +34,13 @@ test('the kit: a game from the template, packed twice the same, and what is wron
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
 
+// Some places that run tests do not let a program make a socket file. A board there asks for a restart instead of taking a module on at once.
+const noSocket = await new Promise(ok => { const d = tmp(), e = r => { rmSync(d, { recursive: true, force: true }); ok(r); }, s = net.createServer().once('error', x => e(`this place does not allow socket files (${x.code})`)).listen(path.join(d, 's'), () => s.close(() => e(false))); });
 // A catalog on this machine, and a board that reads it.
 async function web(dir) { const S = { hits: [], bend: null }; const s = http.createServer((q, r) => { S.hits.push(q.url); const x = S.bend?.(q.url); if (x) return r.writeHead(x[0], x[1] || {}).end(x[2] || ''); const f = path.join(dir, path.basename(q.url)); existsSync(f) ? r.end(readFileSync(f)) : r.writeHead(404).end(); }); await new Promise(ok => s.listen(0, '127.0.0.1', ok)); S.url = `http://127.0.0.1:${s.address().port}/catalog.json`; S.stop = () => new Promise(ok => { s.closeAllConnections(); s.close(ok); }); return S; }
 const edit = (f, ...p) => { let s = readFileSync(f, 'utf8'); for (const [a, b] of p) { assert.ok(s.includes(a), a); s = s.replace(a, b); } writeFileSync(f, s); };
 
-test('the whole way: write a game, share it, put it on, play, update, and go back', async () => {
+test('the whole way: write a game, share it, put it on, play, update, and go back', { skip: noSocket }, async () => {
   const d = tmp(), out = path.join(d, 'out'), g = path.join(d, 'dicey'), idx = path.join(g, 'index.js'), man = path.join(g, 'module.json'); let b, w; try {
     good(kit(d, 'new', 'dicey')); good(kit(d, 'pack', 'dicey', '--out', 'out', '--no-test')); good(kit(d, 'catalog', 'out')); w = await web(out); b = await boardWith(['catalog', 'achievements', 'daily'], { 'catalog.sources': w.url }); let boss = await b.login('Boss', 'sysop-pass'); const ann = await b.join('Ann'), C = (f, a) => b.mod(boss, 'catalog')(f, a), G = b.mod(ann, 'dicey');
     const job = async (f, a) => { const { n } = await C(f, a); return H.until(async () => { const s = await C('state'); if (!(s.last?.n >= n)) { await H.sleep(200); return null; } return s.last; }, f, 60000); }; await C('refresh'); let x = (await C('list')).l[0]; assert.deepEqual([x.id, x.state, x.offer], ['dicey', 'new', '1.0']); const k = x.k, A = v => ({ k, id: 'dicey', version: v });
@@ -67,7 +69,7 @@ test('the whole way: write a game, share it, put it on, play, update, and go bac
   } finally { await b?.stop(); await w?.stop(); rmSync(d, { recursive: true, force: true }); }
 });
 
-test('in a terminal, a server that misbehaves, and a part of the board that no catalog replaces', async () => {
+test('in a terminal, a server that misbehaves, and a part of the board that no catalog replaces', { skip: noSocket }, async () => {
   const d = tmp(), out = path.join(d, 'out'); let b, w; try {
     good(kit(d, 'new', 'dicey')); good(kit(d, 'pack', 'dicey', '--out', 'out', '--no-test')); good(kit(d, 'catalog', 'out')); w = await web(out); b = await boardWith(['catalog'], { 'catalog.sources': w.url }); let boss = await b.login('Boss', 'sysop-pass'); const C = (f, a) => b.mod(boss, 'catalog')(f, a), job = async (f, a) => { const { n } = await C(f, a); return H.until(async () => { const s = await C('state').catch(() => ({})); if (!(s.last?.n >= n)) { await H.sleep(200); return null; } return s.last; }, f, 60000); }; await C('refresh'); const k = (await C('list')).l[0].k, A = { k, id: 'dicey', version: '1.0' };
     for (const [x, re] of [[[302, { location: 'https://example.org/' }], /sends that address on/], [[500], /error 500/], [[404], /nothing at that address/], [[200, {}, 'short'], /does not match/], [[200, {}, 'x'.repeat(1e6)], /bigger than it should/]]) { w.bend = u => u.endsWith('.gz') && x; const r = await job('get', A); assert.equal(r.ok, false); assert.match(r.why, re); } w.bend = () => [200, {}, '<!doctype html>']; await C('refresh'); assert.match((await C('info')).sources[0].error, /web page/); assert.equal((await C('list')).n, 1); w.bend = null; await C('refresh'); assert.deepEqual(readdirSync(path.join(b.dir, 'catalog/ready')), []);

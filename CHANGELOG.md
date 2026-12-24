@@ -1,5 +1,11 @@
 # Changes
 
+## 2.27.4
+
+- **Music: a comment you are writing is kept wherever you go on the board.** It was kept when you chose another song from the list, and what you wrote after that was lost when you left the page another way. It is gone once you post it, delete it or sign out.
+- **Music: Next and Previous leave the music paused** when it is paused. They began to play the next song.
+- **A connection that was quiet for a moment is not closed any more just when it is used again.** With a proxy in front of the board, that could make a page or an upload fail now and then.
+
 ## 2.27.3
 
 - **Music: choosing another song from the list beside the player only changes the song.** The list stays where it is, nothing else comes or goes, and what was playing goes on with the song you chose. If the music was paused, it stays paused. The same goes for Next, Previous, and when one song ends and the next begins.

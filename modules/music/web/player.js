@@ -17,7 +17,7 @@ function make() {
   el.addEventListener('error', () => { if (!player.cur || !el.getAttribute('src')) return; const s = player.cur; toast(`“${s.title}” cannot be played just now.`, 'bad'); broken = true; if (++bad < 3 && player.queue.length > 1 && step(1)) return; player.on = false; say(); });
 }
 // With `on` false the song is only put on, and waits: somebody chose another one while the music was paused.
-function start(s, on = true) { make(); if (on) dispatchEvent(new CustomEvent('ll-sound', { detail: 'music' })); else if (player.on) el.pause(); player.cur = s; broken = false; got = 0; told = false; last = 0; el.src = src(s); if (on) el.play().catch(e => { if (e.name === 'NotAllowedError') { player.on = false; say(); } }); say(); }
+function start(s, on = true) { make(); if (on) dispatchEvent(new CustomEvent('ll-sound', { detail: 'music' })); else if (player.on) el.pause(); player.cur = s; player.on = on; broken = false; got = 0; told = false; last = 0; el.src = src(s); if (on) el.play().catch(e => { if (e.name === 'NotAllowedError') { player.on = false; say(); } }); say(); }
 // The order in which the queue is played: as it is, or mixed, with the song that was chosen first.
 const lay = first => { const all = player.queue.map((_, n) => n); if (!player.shuffle) { plan = all; return; } const rest = all.filter(n => n !== first); for (let n = rest.length - 1; n > 0; n--) { const k = Math.floor(Math.random() * (n + 1)); [rest[n], rest[k]] = [rest[k], rest[n]]; } plan = [first, ...rest]; };
 // Whoever presses a button wants another try, so what went wrong before does not count.
@@ -26,8 +26,10 @@ export function mixed(rows) { player.shuffle = true; remember('ll-m-shuffle', '1
 // The rest of a long album arrives while its song plays already.
 export function extend(rows) { const l = rows.filter(s => s.status === 'ready'), i = l.findIndex(s => s.id === player.cur?.id); if (i < 0) return; l[i] = player.cur; player.queue = l; player.i = i; lay(i); say(); }
 export function jump(n, on = true) { if (!player.queue[n]) return; bad = 0; player.i = n; if (player.shuffle) lay(n); start(player.queue[n], on); }
-export function step(d) { const p = plan.indexOf(player.i), k = p + d; let n = plan[k]; if (n === undefined && player.repeat === 'all' && plan.length) n = plan[d > 0 ? 0 : plan.length - 1]; if (n === undefined) return false; player.i = n; start(player.queue[n]); return true; }
-export const skip = d => { bad = 0; return step(d); }, back = () => { if (time() > 4 || !skip(-1)) seek(0); }, more = d => { const p = plan.indexOf(player.i) + d; return player.repeat === 'all' && plan.length > 1 || plan[p] !== undefined; };
+// Without `on` it plays: that is how one song follows another.
+export function step(d, on = true) { const p = plan.indexOf(player.i), k = p + d; let n = plan[k]; if (n === undefined && player.repeat === 'all' && plan.length) n = plan[d > 0 ? 0 : plan.length - 1]; if (n === undefined) return false; player.i = n; start(player.queue[n], on); return true; }
+// Whoever paused the music and chooses another song only wants that song put on. A song that failed was meant to play.
+export const going = () => player.on || broken, skip = d => { const on = going(); bad = 0; return step(d, on); }, back = () => { if (time() > 4 || !skip(-1)) seek(0); }, more = d => { const p = plan.indexOf(player.i) + d; return player.repeat === 'all' && plan.length > 1 || plan[p] !== undefined; };
 export function toggle() { if (!player.cur) return; if (player.on) el.pause(); else if (broken) { bad = 0; start(player.cur); } else { dispatchEvent(new CustomEvent('ll-sound', { detail: 'music' })); el.play().catch(e => toast(e.name === 'NotSupportedError' ? 'This song cannot be played just now.' : 'Your browser did not start it. Press Play again.', 'bad')); } }
 export function seek(t) { if (!el || !player.cur) return; el.currentTime = Math.max(0, Math.min(t, whole() - .2)); last = el.currentTime; for (const f of ears) f(player, true); drawTime(); }
 export function stop() { if (!el) return; player.cur = null; player.queue = []; plan = []; el.pause(); el.removeAttribute('src'); el.load(); player.on = false; say(); }
