@@ -1,5 +1,11 @@
 # Changes
 
+## 2.27.3
+
+- **Music: choosing another song from the list beside the player only changes the song.** The list stays where it is, nothing else comes or goes, and what was playing goes on with the song you chose. If the music was paused, it stays paused. The same goes for Next, Previous, and when one song ends and the next begins.
+- **The list is always there,** also before you press Play. It says what Play will go through. **More to hear** is gone, because it took the place of the list.
+- **What you were writing stays.** While you write a comment, the page waits with the song you write about, and what you wrote is still there when you come back to it.
+
 ## 2.27.2
 
 - **It is clear now what to write about a video or a song that you share.** The box in Longline Theater was easy to take for a question about who may watch. It has a label that fits what you chose: who gave permission, which license, or why it is in the public domain. An example stands below it. The same goes for Music and Longline Radio.

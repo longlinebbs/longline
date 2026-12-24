@@ -142,7 +142,7 @@ function drawNav() {
 export const route = () => location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
 async function render() {
   const main = $('#main'); if (!main) return; stopView?.(); stopView = null; for (const s of sheets.values()) s.used = false; const r = route(), name = r[0] || 'home', own = !views[name] && state.mods.find(m => m.views.includes(name)); document.body.dataset.view = r[0] || 'home'; drawNav(); let gone = false; const subs = []; stopView = () => { gone = true; subs.forEach(f => f()); };
-  const ctx = { el: main, args: r.slice(1), listen: (ev, fn) => subs.push(on(ev, d => !gone && fn(d))), cleanup: f => subs.push(f), get gone() { return gone; }, show: (...k) => { if (!gone) { main.replaceChildren(...(top ? [top] : []), ...k.flat(Infinity).filter(x => x)); undress(); main.scrollTop = 0; } } };
+  const ctx = { el: main, args: r.slice(1), listen: (ev, fn) => subs.push(on(ev, d => !gone && fn(d))), cleanup: f => subs.push(f), get gone() { return gone; }, moved: a => { if (!gone) history.replaceState(null, '', '#/' + [r[0], ...a].map(encodeURIComponent).join('/')); }, show: (...k) => { if (!gone) { main.replaceChildren(...(top ? [top] : []), ...k.flat(Infinity).filter(x => x)); undress(); main.scrollTop = 0; } } };
   let top = null; const art = artFor(r, own);
   if (art) { // a drawing that says who is online, or anything else that changes, is drawn again when people come and go
     const picture = d => d.kind === 'text' ? prose(d.body) : still(d.body, 'Drawing'); let shown = null, missed = false, wait = null; ctx.cleanup(() => clearTimeout(wait));

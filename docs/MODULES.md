@@ -95,7 +95,7 @@ For a microphone, call `navigator.mediaDevices.getUserMedia({ audio: true })` wh
 
 `host.call(name, args)` runs `rpc[name](line, args)` on the server. Treat `args` as hostile: check everything there, and never trust the browser to keep score. `modules/dropfour` shows both sides, and lets browser and Telnet members play each other.
 
-That is all a game needs. A module that fills a whole page at an address of its own, as the forums do, lists the addresses in `views: ['forums', 'thread']`, and its client exports `views = { forums(c), thread(c) }` in place of `mount`. `c.args` holds the rest of the address, `c.show(...)` fills the page, `c.listen(event, fn)` and `c.cleanup(fn)` end with it. Import what you need from `/ui.js` and `/app.js`.
+That is all a game needs. A module that fills a whole page at an address of its own, as the forums do, lists the addresses in `views: ['forums', 'thread']`, and its client exports `views = { forums(c), thread(c) }` in place of `mount`. `c.args` holds the rest of the address, `c.show(...)` fills the page, `c.listen(event, fn)` and `c.cleanup(fn)` end with it, and `c.moved([...])` says that the page now shows another address of its own, without drawing it again. Import what you need from `/ui.js` and `/app.js`.
 
 ## Joining in with the rest of the board
 

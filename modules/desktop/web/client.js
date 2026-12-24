@@ -71,7 +71,7 @@ function show(w, r) { if (JSON.stringify(w.at) !== JSON.stringify(r)) { w.trail.
 async function load(w, r) {
   w.stop?.(); let gone = false; const subs = [], el = w.pageEl, d = describe(r); w.at = r; w.back.hidden = !w.trail.length; if (d.key === w.key) w.retitle(d.title);
   w.stop = () => { gone = true; w.stop = null; for (const f of subs.splice(0)) try { f(); } catch (e) { console.error('desktop:', e); } };
-  const c = { el, args: r.slice(1), listen: (ev, fn) => subs.push(on(ev, x => !gone && fn(x))), cleanup: f => gone ? f() : subs.push(f), get gone() { return gone; }, show: (...k) => { if (!gone) { el.replaceChildren(...k.flat(Infinity).filter(x => x)); el.scrollTop = 0; w.body.scrollTop = 0; } } };
+  const c = { el, args: r.slice(1), listen: (ev, fn) => subs.push(on(ev, x => !gone && fn(x))), cleanup: f => gone ? f() : subs.push(f), get gone() { return gone; }, moved: a => { if (!gone) w.at = [r[0], ...a]; }, show: (...k) => { if (!gone) { el.replaceChildren(...k.flat(Infinity).filter(x => x)); el.scrollTop = 0; w.body.scrollTop = 0; } } };
   el.setAttribute('data-part', r[0]); el.replaceChildren(h('p', { class: 'quiet' }, 'Opening…'));
   try { const own = state.mods.find(m => m.views.includes(r[0])), v = boardViews[r[0]] || (own && (await Promise.all([client(own.id), own.style && style(fileOf(own, own.style))]))[0]?.views[r[0]]) || boardViews.missing; if (!gone) await v(c); }
   catch (e) { if (!gone) c.show(h('h1', {}, e.code === 404 ? 'Nothing here' : 'That did not work'), h('p', {}, e.message)); }
