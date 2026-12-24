@@ -1,5 +1,9 @@
 # Changes
 
+## 2.27.5
+
+- **Music: paused stays paused, also when a song cannot be read.** After Pause and Next, a song whose file was missing made the player go on to the one after it and play that. Now it says that the song cannot be played, and waits. The same goes for a song that is removed while the music is paused, and for choosing another place in the song.
+
 ## 2.27.4
 
 - **Music: a comment you are writing is kept wherever you go on the board.** It was kept when you chose another song from the list, and what you wrote after that was lost when you left the page another way. It is gone once you post it, delete it or sign out.

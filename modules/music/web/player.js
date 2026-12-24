@@ -5,19 +5,19 @@ import { length } from './lyrics.js';
 
 const remember = (k, v) => { try { localStorage.setItem(k, v); } catch { /* a private window */ } }, recall = k => { try { return localStorage.getItem(k); } catch { return null; } };
 export const player = { cur: null, on: false, queue: [], i: 0, shuffle: recall('ll-m-shuffle') === '1', repeat: recall('ll-m-repeat') || '', loud: 1 }; const v0 = Number(recall('ll-m-loud')); if (recall('ll-m-loud') !== null && v0 >= 0 && v0 <= 1) player.loud = v0;
-const ears = new Set(); let el = null, broken = false, told = false, got = 0, last = 0, bad = 0, plan = [], strip = null, shown = 0;
+const ears = new Set(); let el = null, want = false, broken = false, told = false, got = 0, last = 0, bad = 0, plan = [], strip = null, shown = 0;
 export const hear = f => { ears.add(f); return () => ears.delete(f); }, time = () => el?.currentTime || 0, whole = () => (Number.isFinite(el?.duration) && el.duration) || player.cur?.dur || 0;
 const say = () => { for (const f of ears) f(player); bar(); session(); };
 const src = s => `/song/${s.id}`, coverOf = s => s.pic ? `/songpic/${s.id}?${s.pic}` : '';
 function make() {
   if (el) return; el = new Audio(); el.preload = 'auto'; el.volume = player.loud;
   el.addEventListener('timeupdate', () => { const t = el.currentTime, d = t - last; last = t; if (d > 0 && d < 2) { got += d; bad = 0; } if (!told && player.cur && got >= Math.min(30, whole() / 2)) { told = true; call('music.heard', { id: player.cur.id, secs: got }).catch(() => {}); } for (const f of ears) f(player, true); drawTime(); });
-  el.addEventListener('play', () => { player.on = true; say(); }); el.addEventListener('pause', () => { player.on = false; say(); }); el.addEventListener('durationchange', () => { for (const f of ears) f(player, true); });
-  el.addEventListener('ended', () => { if (player.repeat === 'one') { got = 0; told = false; el.currentTime = 0; el.play().catch(() => {}); } else if (!step(1)) { player.on = false; el.currentTime = 0; say(); } });
-  el.addEventListener('error', () => { if (!player.cur || !el.getAttribute('src')) return; const s = player.cur; toast(`“${s.title}” cannot be played just now.`, 'bad'); broken = true; if (++bad < 3 && player.queue.length > 1 && step(1)) return; player.on = false; say(); });
+  el.addEventListener('play', () => { want = player.on = true; say(); }); el.addEventListener('pause', () => { if (!el.ended && !el.error) want = false; player.on = false; say(); }); el.addEventListener('durationchange', () => { for (const f of ears) f(player, true); });
+  el.addEventListener('ended', () => { if (player.repeat === 'one') { got = 0; told = false; el.currentTime = 0; el.play().catch(() => {}); } else if (!step(1)) { want = player.on = false; el.currentTime = 0; say(); } });
+  el.addEventListener('error', () => { if (!player.cur || !el.getAttribute('src')) return; const s = player.cur; toast(`“${s.title}” cannot be played just now.`, 'bad'); broken = true; /* a song that was only put on fails quietly, and nothing begins to play */ if (want && ++bad < 3 && player.queue.length > 1 && step(1)) return; player.on = false; say(); });
 }
 // With `on` false the song is only put on, and waits: somebody chose another one while the music was paused.
-function start(s, on = true) { make(); if (on) dispatchEvent(new CustomEvent('ll-sound', { detail: 'music' })); else if (player.on) el.pause(); player.cur = s; player.on = on; broken = false; got = 0; told = false; last = 0; el.src = src(s); if (on) el.play().catch(e => { if (e.name === 'NotAllowedError') { player.on = false; say(); } }); say(); }
+function start(s, on = true) { make(); if (on) dispatchEvent(new CustomEvent('ll-sound', { detail: 'music' })); else if (player.on) el.pause(); player.cur = s; want = player.on = on; broken = false; got = 0; told = false; last = 0; el.src = src(s); if (on) el.play().catch(e => { if (e.name === 'NotAllowedError') { want = player.on = false; say(); } }); say(); }
 // The order in which the queue is played: as it is, or mixed, with the song that was chosen first.
 const lay = first => { const all = player.queue.map((_, n) => n); if (!player.shuffle) { plan = all; return; } const rest = all.filter(n => n !== first); for (let n = rest.length - 1; n > 0; n--) { const k = Math.floor(Math.random() * (n + 1)); [rest[n], rest[k]] = [rest[k], rest[n]]; } plan = [first, ...rest]; };
 // Whoever presses a button wants another try, so what went wrong before does not count.
@@ -28,20 +28,20 @@ export function extend(rows) { const l = rows.filter(s => s.status === 'ready'),
 export function jump(n, on = true) { if (!player.queue[n]) return; bad = 0; player.i = n; if (player.shuffle) lay(n); start(player.queue[n], on); }
 // Without `on` it plays: that is how one song follows another.
 export function step(d, on = true) { const p = plan.indexOf(player.i), k = p + d; let n = plan[k]; if (n === undefined && player.repeat === 'all' && plan.length) n = plan[d > 0 ? 0 : plan.length - 1]; if (n === undefined) return false; player.i = n; start(player.queue[n], on); return true; }
-// Whoever paused the music and chooses another song only wants that song put on. A song that failed was meant to play.
-export const going = () => player.on || broken, skip = d => { const on = going(); bad = 0; return step(d, on); }, back = () => { if (time() > 4 || !skip(-1)) seek(0); }, more = d => { const p = plan.indexOf(player.i) + d; return player.repeat === 'all' && plan.length > 1 || plan[p] !== undefined; };
-export function toggle() { if (!player.cur) return; if (player.on) el.pause(); else if (broken) { bad = 0; start(player.cur); } else { dispatchEvent(new CustomEvent('ll-sound', { detail: 'music' })); el.play().catch(e => toast(e.name === 'NotSupportedError' ? 'This song cannot be played just now.' : 'Your browser did not start it. Press Play again.', 'bad')); } }
+// `want` is what the listener asked for last, to play or to wait. A file that fails does not change it, so whoever paused the music and chooses another song only gets that song put on.
+export const going = () => want, skip = d => { const on = going(); bad = 0; return step(d, on); }, back = () => { if (time() > 4 || !skip(-1)) seek(0); }, more = d => { const p = plan.indexOf(player.i) + d; return player.repeat === 'all' && plan.length > 1 || plan[p] !== undefined; };
+export function toggle() { if (!player.cur) return; if (player.on) { want = false; el.pause(); } else if (broken) { bad = 0; start(player.cur); } else { dispatchEvent(new CustomEvent('ll-sound', { detail: 'music' })); el.play().catch(e => toast(e.name === 'NotSupportedError' ? 'This song cannot be played just now.' : 'Your browser did not start it. Press Play again.', 'bad')); } }
 export function seek(t) { if (!el || !player.cur) return; el.currentTime = Math.max(0, Math.min(t, whole() - .2)); last = el.currentTime; for (const f of ears) f(player, true); drawTime(); }
-export function stop() { if (!el) return; player.cur = null; player.queue = []; plan = []; el.pause(); el.removeAttribute('src'); el.load(); player.on = false; say(); }
+export function stop() { if (!el) return; player.cur = null; player.queue = []; plan = []; want = false; el.pause(); el.removeAttribute('src'); el.load(); player.on = false; say(); }
 export function volume(v) { player.loud = v; if (el) el.volume = v; remember('ll-m-loud', String(v)); }
 export function setShuffle(v) { player.shuffle = v; remember('ll-m-shuffle', v ? '1' : ''); lay(player.i); say(); }
 export function setRepeat(v) { player.repeat = v; remember('ll-m-repeat', v); say(); }
 export function changed(id, d) { for (const s of [player.cur, ...player.queue]) if (s?.id === id) Object.assign(s, d); say(); }
-export function gone(id) { const n = player.queue.findIndex(s => s.id === id); if (player.cur?.id === id) { if (player.queue.length < 2) return stop(); if (!step(1)) stop(); } if (n >= 0 && player.cur) { player.queue.splice(n, 1); player.i = player.queue.indexOf(player.cur); lay(player.i); say(); } }
+export function gone(id) { const n = player.queue.findIndex(s => s.id === id); if (player.cur?.id === id) { if (player.queue.length < 2) return stop(); if (!step(1, going())) stop(); } if (n >= 0 && player.cur) { player.queue.splice(n, 1); player.i = player.queue.indexOf(player.cur); lay(player.i); say(); } }
 
 // One thing sounds at a time: the radio, a video or a showing makes the music wait, and the music makes the radio stop.
-addEventListener('ll-sound', e => { if (e.detail !== 'music' && player.on) el.pause(); });
-document.addEventListener('play', e => { if (e.target instanceof HTMLMediaElement && e.target !== el && !e.target.muted && player.on) el.pause(); }, true);
+addEventListener('ll-sound', e => { if (e.detail === 'music') return; want = false; if (player.on) el.pause(); });
+document.addEventListener('play', e => { if (e.target instanceof HTMLMediaElement && e.target !== el && !e.target.muted) { want = false; if (player.on) el.pause(); } }, true);
 // The buttons on headphones, a keyboard or the locked screen of a phone.
 function session() {
   const m = navigator.mediaSession; if (!m || !globalThis.MediaMetadata) return; const s = player.cur; m.playbackState = !s ? 'none' : player.on ? 'playing' : 'paused'; if (!s) { m.metadata = null; shown = 0; return; } if (shown === s.id) return; shown = s.id; m.metadata = new MediaMetadata({ title: s.title, artist: s.artist || s.who, album: s.album, artwork: s.pic ? [{ src: new URL(coverOf(s), location.origin).href, sizes: '600x600', type: 'image/jpeg' }] : [] });
