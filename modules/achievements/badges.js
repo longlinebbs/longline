@@ -11,6 +11,7 @@ export const BADGES = [
   B('artist', 'Making', 'Artist', 'Share a first ANSI drawing', 'art', 1, 1, 'brush', { title: 'Artist' }),
   B('gallery', 'Making', 'Gallery Wall', 'Share ten ANSI drawings', 'art', 10, 3, 'brush', { title: 'Master of ANSI' }),
   B('director', 'Making', 'Director', 'Add a video', 'videos', 1, 1, 'film', { title: 'Director' }),
+  B('songwriter', 'Making', 'On the Record', 'Add a song to Music', 'songs', 1, 1, 'star', { title: 'Musician' }),
   B('second-day', 'Visiting', 'Back Again', 'Visit on two different days', 'days', 2, 1, 'sun', { quiet: true }),
   B('regular', 'Visiting', 'Regular Visitor', 'Visit on 30 different days', 'days', 30, 2, 'sun', { quiet: true, title: 'Regular' }),
   B('fixture', 'Visiting', 'Part of the Furniture', 'Visit on 150 different days', 'days', 150, 3, 'sun', { quiet: true, title: 'Institution' }),

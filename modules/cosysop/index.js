@@ -10,9 +10,9 @@ export default {
   off: true, lock: 'SYSOP', // it starts turned off, and nobody but the sysop sees it
   name: 'Co-sysop', version: '1.1', kind: 'service', sort: 12, descr: 'Lets Claude, or another AI assistant, help you run the board. You decide what it may do by itself.', web: 'client.js', views: ['cosysop'], page: ['#/cosysop', 'Connect it, answer what it asks, and see what it has done'], rpc: desk.rpc,
   config: {
-    approve: how('Approve what is waiting, and close reports', 'New members, files and videos that wait for an answer, and reports from members.'),
-    moderate: how('Lock, pin and move threads, and tidy up file and video descriptions'),
-    remove: how('Remove posts, files and videos', 'What it removes is gone for good.'),
+    approve: how('Approve what is waiting, and close reports', 'New members, files, videos and music that wait for an answer, and reports from members.'),
+    moderate: how('Lock, pin and move threads, and tidy up file, video and song descriptions'),
+    remove: how('Remove posts, files, videos and songs', 'What it removes is gone for good.'),
     people: how('Suspend and disconnect members, and block addresses', 'It can never do this to you or to an operator.'),
     write: how('Write in the forums, and announce things to everyone online', 'Everything it writes is under its own username.'),
     chat: how('Talk in chat', 'It has to come into a public channel to read it, and everybody there sees it, marked as an AI. Set to “Ask me first”, it reads freely and asks before each line.'),

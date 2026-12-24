@@ -45,7 +45,7 @@ domain=$(printf %s "$domain" | sed 's#^https\{0,1\}://##; s#/.*$##' | tr '[:uppe
 install_() { if have apt-get; then DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "$@"; elif have dnf; then dnf install -y "$@"; elif have pacman; then pacman -S --noconfirm --needed "$@"; elif have zypper; then zypper --non-interactive install "$@"; else return 1; fi; }
 if have apt-get; then apt-get update >/dev/null 2>&1 || true; fi
 have curl || install_ curl ca-certificates || die "Install curl, then run this again."
-have ffmpeg || install_ ffmpeg >/dev/null 2>&1 || say "Note: ffmpeg could not be installed, so the video library will only take MP4 and WebM."
+have ffmpeg || install_ ffmpeg >/dev/null 2>&1 || say "Note: ffmpeg could not be installed, so Videos will only take MP4 and WebM, and Music only MP3, M4A, OGG, FLAC and WAV."
 have script || install_ bsdutils >/dev/null 2>&1 || install_ util-linux-script >/dev/null 2>&1 || say "Note: the 'script' program is missing, so doors will not work."
 have setpriv || install_ util-linux >/dev/null 2>&1 || die "The setpriv program is missing. Install util-linux."
 

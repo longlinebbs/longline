@@ -1,5 +1,14 @@
 # Changes
 
+## 2.27.0
+
+- **Music, a new part of the board.** Members add songs to pages of their own, and everybody can listen, like, comment, follow and make playlists, as in Videos. It is in the menu under Videos.
+- **Whole albums at once.** Choose several files, and the titles, artist, numbers and cover are read from them. An operator can approve an album with one button.
+- **The music goes on while you look around,** in a bar at the bottom left. Starting the radio or a video pauses it, and starting a song stops the radio.
+- **Lyrics** can follow the music, line by line. The terminal shows them too.
+- **Private songs,** as with videos: tick **Private: only I can hear it.**
+- Songs are in the search, on the front page, in the weekly letter, in The Longline Daily, in Achievements (a badge for a first song), in what members can download about themselves, and in what the co-sysop can list and tidy.
+
 ## 2.26.0
 
 - **Private videos.** Tick **Private: only I can see it** when you add a video, or press **Make private** under one of your own. Nobody else sees it then, not even the operators. Press **Show it to everyone** when it is time.

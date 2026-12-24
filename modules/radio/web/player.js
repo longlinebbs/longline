@@ -28,7 +28,7 @@ async function fill() {
   } catch (e) { if (me === turn && e.name === 'EncodingError') { spot && spot.k++; edge += 3000; } } finally { fill.busy = false; }
 }
 export async function start(ch = 0) {
-  turn++; const me = turn; radio.on = true; radio.busy = true; radio.ch = ch; radio.station = null; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* only some phones have it */ }
+  turn++; const me = turn; dispatchEvent(new CustomEvent('ll-sound', { detail: 'radio' })); radio.on = true; radio.busy = true; radio.ch = ch; radio.station = null; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* only some phones have it */ }
   if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); gain = ctx.createGain(); meter = ctx.createAnalyser(); meter.fftSize = 256; meter.smoothingTimeConstant = .75; gain.connect(meter).connect(ctx.destination); } gain.gain.value = radio.loud ** 2; stopAll(); list = []; rings = {}; say(); ctx.resume();
   try { await tune(); } catch (e) { if (me === turn) { stop(); toast(e.message, 'bad'); } return; } if (me !== turn) return; dry = 0; fall(); fill(); clearInterval(tick); clearInterval(pulse); tick = setInterval(() => { if (ctx.state === 'suspended') ctx.resume(); fill(); bar(); }, 400); pulse = setInterval(() => tune().catch(() => {}), 8000);
 }
@@ -46,5 +46,5 @@ function bar() {
   if (!strip) strip = h('aside', { class: 'rd-strip', 'aria-label': 'Longline Radio', style: { ...BAR, font: getComputedStyle(document.body).font } }, h('a', { href: '#/radio', style: { color: 'inherit', 'min-width': 0, overflow: 'hidden', 'text-overflow': 'ellipsis', 'white-space': 'nowrap' } }), h('button', { type: 'button', onclick: stop, style: { 'min-height': '2.25rem', padding: '0 .875rem', border: 0, 'border-radius': '5px', background: '#ffd9a0', color: '#1d130b', font: 'inherit', 'font-weight': 650, cursor: 'pointer' } }, 'Stop'));
   if (strip.parentNode !== home) { strip.style.zIndex = desk ? 2 : 3; home.append(strip); } if (strip.firstChild.textContent !== text) strip.firstChild.textContent = text;
 }
-addEventListener('hashchange', bar);
+addEventListener('hashchange', bar); addEventListener('ll-sound', e => { if (e.detail !== 'radio' && radio.on) stop(); }); // one thing sounds at a time
 export const test = () => ({ edge, lag, head: ctx ? head() : 0, playing: playing.length, dry, clock: clock(), gain, ctx });

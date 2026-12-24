@@ -15,7 +15,7 @@ export default {
     per_day: [200, 'Most e-mails in a day', { min: 1, max: 100000, hint: 'Keep it under what your mail service allows. The last quarter is kept for passwords.' }],
     digest: [true, 'E-mail members who are away when somebody replies or writes to them', { hint: 'One letter, then none until they have visited again. Each member can turn it off.' }],
     wait: [10, 'Minutes to wait before that letter', { min: 1, max: 10080 }],
-    weekly: [true, 'Offer members a weekly letter of what is new', { hint: 'New threads, files, videos, polls and bounties, on Monday mornings. Each member turns it on for themselves, under Your account.' }],
+    weekly: [true, 'Offer members a weekly letter of what is new', { hint: 'New threads, files, videos, music, polls and bounties, on Monday mornings. Each member turns it on for themselves, under Your account.' }],
     push: [true, 'Let members turn on notices on their phones and computers', { hint: 'Works without a mail service. It needs HTTPS.' }],
   },
   actions: [{ label: 'Send a test e-mail', call: 'notices.test', ask: 'Send it to this address', hint: 'Save your settings first.' }],

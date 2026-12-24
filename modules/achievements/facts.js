@@ -14,6 +14,7 @@ const FACTS = {
   files: (db, u) => ({ files: n(db, 'SELECT COUNT(*) n FROM files WHERE uid=? AND approved=1', u.id) }),
   art: (db, u) => ({ art: n(db, 'SELECT COUNT(*) n FROM art WHERE uid=? AND shared=1', u.id) }),
   videos: (db, u) => ({ videos: n(db, "SELECT COUNT(*) n FROM videos WHERE uid=? AND approved=1 AND status='ready'", u.id) }),
+  songs: (db, u) => ({ songs: n(db, "SELECT COUNT(*) n FROM songs WHERE uid=? AND approved=1 AND status='ready'", u.id) }),
   years: (db, u) => { const a = new Date(u.created), b = new Date(u.now); return { years: u.created ? Math.max(0, b.getFullYear() - a.getFullYear() - (b.getMonth() * 100 + b.getDate() < a.getMonth() * 100 + a.getDate() ? 1 : 0)) : 0 }; },
   bounties: (db, u) => { const l = db.prepare("SELECT game FROM bounties WHERE done=1 AND winner=? COLLATE NOCASE AND ends>=?").all(u.name, u.created || 0); return { bounties: l.length, casino: l.filter(x => x.game === 'Casino').length }; },
   trivia: (db, u) => ({ trivia: saved(db, 'trivia', 's:' + u.id)?.wins || 0 }),
@@ -25,7 +26,7 @@ const FACTS = {
 // What counts as having tried a part of the board, for the Explorer challenge.
 const has = sql => (db, u) => !!db.prepare(sql).get(u.id), played = (m, k) => (db, u) => !!saved(db, m, k + u.id);
 export const PLACES = {
-  chat: ['Chat', 'say something', has("SELECT 1 FROM chatlog WHERE uid=? LIMIT 1")], forums: ['Forums', 'write a post', has('SELECT 1 FROM posts WHERE uid=? AND deleted=0 LIMIT 1')], mail: ['Mail', 'send a letter', has('SELECT 1 FROM mail WHERE from_id=? LIMIT 1')], polls: ['Polls', 'vote', has('SELECT 1 FROM ballots WHERE uid=? LIMIT 1')], videos: ['Videos', 'watch one', has('SELECT 1 FROM video_seen WHERE uid=? LIMIT 1')], art: ['ANSI art', 'keep a drawing', has('SELECT 1 FROM art WHERE uid=? LIMIT 1')], libs: ['File libraries', 'add a file', has('SELECT 1 FROM files WHERE uid=? AND approved=1 LIMIT 1')],
+  chat: ['Chat', 'say something', has("SELECT 1 FROM chatlog WHERE uid=? LIMIT 1")], forums: ['Forums', 'write a post', has('SELECT 1 FROM posts WHERE uid=? AND deleted=0 LIMIT 1')], mail: ['Mail', 'send a letter', has('SELECT 1 FROM mail WHERE from_id=? LIMIT 1')], polls: ['Polls', 'vote', has('SELECT 1 FROM ballots WHERE uid=? LIMIT 1')], videos: ['Videos', 'watch one', has('SELECT 1 FROM video_seen WHERE uid=? LIMIT 1')], music: ['Music', 'listen to a song', has('SELECT 1 FROM song_heard WHERE uid=? LIMIT 1')], art: ['ANSI art', 'keep a drawing', has('SELECT 1 FROM art WHERE uid=? LIMIT 1')], libs: ['File libraries', 'add a file', has('SELECT 1 FROM files WHERE uid=? AND approved=1 LIMIT 1')],
   trivia: ['Trivia', 'play a round', played('trivia', 's:')], casino: ['Casino', 'buy chips', played('casino', 'w:')], dropfour: ['Drop Four', 'play a rated game', played('dropfour', 'r:')], ashreach: ['Ashreach', 'make a character', played('ashreach', 'p:')], mud: ['Candlemark', 'step into the world', played('mud', 'p:')], undertow: ['Undertow', 'go down', played('undertow', 'p:')], puzzles: ['Daily Puzzle Arcade', 'solve a puzzle', (db, u) => (saved(db, 'puzzles', 'u:' + u.id)?.n || 0) > 0],
 };
 const who = r => ({ id: Number(r.id), name: r.name, created: Number(r.created) || 0, unlisted: !!J(r.settings)?.unlisted });

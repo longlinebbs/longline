@@ -3,7 +3,7 @@ import { h, confirmBox, dialog, plural, promptBox, toast } from '/ui.js';
 import { icon } from './icons.js';
 
 const low = s => String(s).toLowerCase(), btn = (label, fn, cls = '') => h('button', { class: 'btn ' + cls, type: 'button', onclick: fn }, label), and = l => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}`;
-const PLACE = { welcome: 'home', friends: 'friends', chat: 'chat', mail: 'mail', control: 'control', keywords: 'keywords', help: 'help', notepad: 'notepad', menu: 'menu' }, DEEP = ['forums', 'thread', 'lib', 'registry', 'page', 'calendar', 'videos', 'video', 'art'];
+const PLACE = { welcome: 'home', friends: 'friends', chat: 'chat', mail: 'mail', control: 'control', keywords: 'keywords', help: 'help', notepad: 'notepad', menu: 'menu' }, DEEP = ['forums', 'thread', 'lib', 'registry', 'page', 'calendar', 'videos', 'video', 'music', 'song', 'art'];
 // What a page can be opened at again. A door would start by itself, so it is left out, and so is anything half done.
 const safe = r => r[0] === 'door' ? '' : r[0] === 'module' ? `module/${r[1]}` : DEEP.includes(r[0]) && !r.some(x => /^(new|edit)$/.test(x)) ? r.map(encodeURIComponent).join('/') : r[0];
 const typed = new WeakSet(); // the boxes somebody has written in

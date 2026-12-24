@@ -407,6 +407,24 @@ To show a private video first in Longline Theater, plan a premiere there and cho
 
 You are responsible for what your board shows. Check that members own what they post, and act on reports quickly.
 
+## Music
+
+Music works like Videos, for songs. Members with the UPLOAD key add them, and everyone who can open it can listen, like, comment and make playlists. To keep adding music to yourself and your operators, turn off **Let members add music** under Modules, Music.
+
+- New music waits for approval, on the Console's Online tab. A whole album can be approved with one button. Turn that off under Modules, Music. Operators' own music never waits.
+- Whoever adds music says why the board may share it: they made it, whoever made it allows it, it has a free license, or it is in the public domain. Listeners see that. **You answer for what your board plays,** so ask when something looks wrong.
+- With `ffmpeg` installed, any common format works, such as FLAC, WAV, OGG and WMA. It is converted to MP3. MP3 and AAC files up to 320 kbit/s keep their sound as it is. Without `ffmpeg`, the board keeps MP3, M4A, OGG, FLAC and WAV files just as they came.
+- The largest song (100 MB), each member's total (1,024 MB, operators exempt) and a key to open Music are on the same page.
+- A song counts as played once a member has heard half a minute of it, or half of a short one, at most once an hour.
+
+**Albums.** Choose several files at once to add an album. The title, artist, album, number and cover are read from the files, and can be changed. Songs from one member that name the same album are gathered on one page.
+
+**The player.** It goes on while a member looks at other pages, in a bar at the bottom left. The buttons on headphones and on a phone's locked screen work with it where the browser allows that. Only one thing sounds at a time: starting the radio or a video pauses the music.
+
+**Lyrics.** Press **Change** under your own song. If each line starts with its time, as in `[0:12] Light the lamp`, the lyrics follow the music, and pressing a line jumps there.
+
+**Pages, private songs, playlists and reports** work as in Videos.
+
 ## The casino
 
 the casino adds itself to the games menu the first time the board starts with it. Move, rename or delete the item as you like. Its page under Modules closes the casino, puts a key on it, closes single rooms, and sets how many chips the house gives away. The amounts below are the ones it starts with.
