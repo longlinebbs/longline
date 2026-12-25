@@ -13,8 +13,8 @@ const wall = (at, tz) => { const p = Object.fromEntries(clock(tz).formatToParts(
 const real = (w, tz) => { let t = w - (wall(w, tz) - w); t = w - (wall(t, tz) - t); return wall(t, tz) === w ? t : w - (wall(w - DAY, tz) - (w - DAY)); };
 // A time as somebody writes it: by the clock of a place, such as 2027-01-09 19:00, or exact, with a Z or +01:00 at the end.
 export function moment(v, tz) {
-  try { clock(tz); } catch { need(false, `There is no time zone called ${str(tz, 60)}. They look like America/Chicago.`); } const s = str(v, 40), m = /^(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d)(?::\d\d(?:\.\d+)?)?(Z|[+-]\d\d:\d\d)?$/.exec(s); need(m, 'Write a time like this: 2027-01-09 19:00.'); const [y, mo, d, h, mi] = m.slice(1, 6).map(Number), w = Date.UTC(y, mo - 1, d, h, mi), x = new Date(w);
-  need(x.getUTCMonth() === mo - 1 && x.getUTCDate() === d && h < 24 && mi < 60, `There is no such time as ${s}.`); if (!m[6]) { const t = real(w, tz); need(wall(t, tz) === w, `There is no ${s.slice(11, 16)} on that day in ${tz}, because the clocks go forward then.`); return t; } const oh = Number(m[6].slice(1, 3)), om = Number(m[6].slice(4)); need(m[6] === 'Z' || om < 60 && oh * 60 + om <= 14 * 60, `There is no time zone ${m[6]} from UTC.`); const o = m[6] === 'Z' ? 0 : (m[6][0] === '-' ? -1 : 1) * (oh * 60 + om); return w - o * MIN;
+  try { clock(tz); } catch { need(false, `There is no time zone called ${str(tz, 60)}. They look like America/Chicago.`); } const s = str(v, 40), m = /^(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d)(?::(\d\d)(?:\.\d+)?)?(Z|[+-]\d\d:\d\d)?$/.exec(s); need(m, 'Write a time like this: 2027-01-09 19:00.'); const [y, mo, d, h, mi, sec] = m.slice(1, 7).map(x => Number(x || 0)), w = Date.UTC(y, mo - 1, d, h, mi), x = new Date(w);
+  need(x.getUTCMonth() === mo - 1 && x.getUTCDate() === d && h < 24 && mi < 60 && sec < 60, `There is no such time as ${s}.`); if (!m[7]) { const t = real(w, tz); need(wall(t, tz) === w, `There is no ${s.slice(11, 16)} on that day in ${tz}, because the clocks go forward then.`); return t; } const oh = Number(m[7].slice(1, 3)), om = Number(m[7].slice(4)); need(m[7] === 'Z' || om < 60 && oh * 60 + om <= 14 * 60, `There is no time zone ${m[7]} from UTC.`); const o = m[7] === 'Z' ? 0 : (m[7][0] === '-' ? -1 : 1) * (oh * 60 + om); return w - o * MIN;
 }
 const zone = v => { const tz = str(v, 60); try { clock(tz); return tz; } catch { return 'UTC'; } };
 export const here = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -25,8 +25,8 @@ function times(e, from, to, most = 120) {
   const long = e.ends - e.at; if (!STEP[e.repeat]) return e.ends >= from && e.at < to ? [e.at] : []; const out = []; for (let n = Math.max(0, Math.floor((from - long - e.at) / (STEP[e.repeat] * DAY)) - 1); out.length < most; n++) { const at = nth(e, n); if (at >= to) break; if (at + long >= from) out.push(at); } return out;
 }
 // The next time it really happens, or 0.
-// Looked for from now, or from its beginning when that is further off, however far off that is.
-const next = (e, from = now()) => e.cancelled ? 0 : times(e, from, Math.max(from, e.at) + 400 * DAY, 400).find(at => !skipped(e).includes(at)) || 0;
+// However many are called off before it, and however far off that is. Only so many are called off, so the search always ends.
+function next(e, from = now()) { if (e.cancelled) return 0; const off = new Set(skipped(e)), long = e.ends - e.at; if (!STEP[e.repeat]) return e.ends >= from && !off.has(e.at) ? e.at : 0; for (let n = Math.max(0, Math.floor((from - long - e.at) / (STEP[e.repeat] * DAY)) - 1); ; n++) { const at = nth(e, n); if (at + long >= from && !off.has(at)) return at; } }
 
 /* ---------- what somebody may see ---------- */
 const mayAdd = l => !isGuest(l.user) && l.can(cfg('lock')), sees = (u, e) => e.uid ? e.uid === u.id : hasKey(u, e.lock), changes = (l, e) => e.uid ? e.uid === l.user.id : mayAdd(l);
@@ -58,28 +58,35 @@ function save(l, a) {
 }
 // Calls off the whole event, or one time of an event that repeats. It stays on the calendar, crossed out, so that people who come for it know.
 function cancel(l, { id, at, on }) {
-  const e = find(l, id); need(changes(l, e), 'Only the sysop can do that.', 403); const one = STEP[e.repeat] && int(at), off = on !== false; if (one) { need(times(e, one, one + 1).includes(one), 'It is not on then.'); const s = new Set(skipped(e)); off ? s.add(one) : s.delete(one); run('UPDATE events SET skips=? WHERE id=?', JSON.stringify([...s].slice(-200)), e.id); } else run('UPDATE events SET cancelled=? WHERE id=?', off ? 1 : 0, e.id);
+  const e = find(l, id); need(changes(l, e), 'Only the sysop can do that.', 403); const one = STEP[e.repeat] && int(at), off = on !== false; if (one) { need(times(e, one, one + 1).includes(one), 'It is not on then.'); const s = new Set(skipped(e)); off ? s.add(one) : s.delete(one); const l = [...s].filter(x => x === one || x > now() - 400 * DAY); /* what is still to come is never forgotten, only what is long over */ need(l.length <= 3000, 'Too many times of this event are called off. Call off all of it, or change how often it comes back.'); run('UPDATE events SET skips=? WHERE id=?', JSON.stringify(l), e.id); } else run('UPDATE events SET cancelled=? WHERE id=?', off ? 1 : 0, e.id);
   const when = one || next({ ...e, cancelled: 0 }); if (when > now() && !(one && e.cancelled)) hear(e, { what: off ? 'off' : 'on', at: when }); told(e); return null;
 }
 function remove(l, { id }) { const e = find(l, id); need(changes(l, e), 'Only the sysop can do that.', 403); const when = next(e); if (when > now()) hear(e, { what: 'off', at: when }); tx(() => { run('DELETE FROM event_reminders WHERE event=?', e.id); run('DELETE FROM events WHERE id=?', e.id); }); told(e); return null; }
 
 /* ---------- reminders ---------- */
+// The times that a reminder has been told for. A long event can still be going on when the reminder for the next one is due, so there can be more than one. One is kept as a number, as before 2.29.6, and more as a list.
+const toldOf = v => { if (typeof v === 'number') return v ? [v] : []; try { const l = JSON.parse(v); return Array.isArray(l) ? l : l ? [Number(l)] : []; } catch { return []; } }, keep = l => l.length > 1 ? JSON.stringify(l.slice(-8)) : l[0] || 0, plus = (v, at) => keep([...toldOf(v), at]);
+// The times to remind somebody of now: those that begin soon enough and are not over.
+const due = (e, before, t) => { if (e.cancelled) return []; const off = new Set(skipped(e)); return times(e, t, t + before * MIN + 1).filter(at => !off.has(at)); };
 export function remind(l, { id, before }) {
   need(!isGuest(l.user), 'Open an account to be reminded.', 403); const e = find(l, id); if (before === null || before === undefined) { run('DELETE FROM event_reminders WHERE uid=? AND event=?', l.user.id, e.id); return { before: null }; }
-  need(BEFORE.includes(before), 'Choose when to be reminded.'); const at = next(e); need(at, 'That is over, or has been called off.'); limit('remind:' + l.user.id, 60, 600000);
+  need(BEFORE.includes(before), 'Choose when to be reminded.'); need(next(e), 'That is over, or has been called off.'); limit('remind:' + l.user.id, 60, 600000);
   // Asking when the moment has passed already, five minutes before it starts for example, counts as told. They know.
-  run('INSERT INTO event_reminders(uid,event,before,told,pushed) VALUES(?,?,?,?,?) ON CONFLICT(uid,event) DO UPDATE SET before=excluded.before, told=excluded.told, pushed=excluded.pushed', l.user.id, e.id, before, at - before * MIN <= now() ? at : 0, at - before * MIN <= now() ? at : 0); return { before };
+  run('INSERT INTO event_reminders(uid,event,before,told,pushed) VALUES(?,?,?,?,?) ON CONFLICT(uid,event) DO UPDATE SET before=excluded.before, told=excluded.told, pushed=excluded.pushed', l.user.id, e.id, before, ...Array(2).fill(keep(due(e, before, now())))); return { before };
 }
 const ahead = (at, t) => { const m = Math.round((at - t) / MIN); return m < 1 ? 'now' : m < 90 ? `in ${m} minute${m > 1 ? 's' : ''}` : m < 36 * 60 ? `in ${Math.round(m / 60)} hours` : `in ${Math.round(m / 1440)} days`; };
 // Each reminder is told once for each time the event comes round: to somebody who is on at once, and to somebody who is not when they arrive, if it is not over by then.
 export function tick(t = now()) {
   for (const r of all('SELECT * FROM event_reminders')) {
-    const e = get('SELECT * FROM events WHERE id=?', r.event), u = userById(r.uid); if (!e || !u || u.status !== 'active' || !sees(u, e)) continue; const at = next(e, t); if (!at || t < at - r.before * MIN || r.told === at) continue;
-    const on = linesOf(r.uid).length > 0; if (on) { run('UPDATE event_reminders SET told=?, pushed=? WHERE uid=? AND event=?', at, at, r.uid, r.event); tell(r.uid, 'event', { what: 'remind', id: e.id, title: e.title, to: e.dest, at }); }
-    if (r.pushed !== at) { if (!on) run('UPDATE event_reminders SET pushed=? WHERE uid=? AND event=?', at, r.uid, r.event); bus.emit('wrote', r.uid, { kind: 'event', ref: e.id, post: at, who: 'Calendar', subject: `${e.title}, ${ahead(at, t)}` }); }
+    const e = get('SELECT * FROM events WHERE id=?', r.event), u = userById(r.uid); if (!e || !u || u.status !== 'active' || !sees(u, e)) continue;
+    for (const at of due(e, r.before, t)) if (!toldOf(r.told).includes(at)) {
+      const on = linesOf(r.uid).length > 0, was = toldOf(r.pushed).includes(at); if (on) { r.told = plus(r.told, at); if (!was) r.pushed = plus(r.pushed, at); run('UPDATE event_reminders SET told=?, pushed=? WHERE uid=? AND event=?', r.told, r.pushed, r.uid, r.event); tell(r.uid, 'event', { what: 'remind', id: e.id, title: e.title, to: e.dest, at }); }
+      if (!was) { if (!on) { r.pushed = plus(r.pushed, at); run('UPDATE event_reminders SET pushed=? WHERE uid=? AND event=?', r.pushed, r.uid, r.event); } bus.emit('wrote', r.uid, { kind: 'event', ref: e.id, post: at, who: 'Calendar', subject: `${e.title}, ${ahead(at, t)}` }); }
+    }
   }
 }
-export const waiting = (uid, id) => { const r = get('SELECT * FROM event_reminders WHERE uid=? AND event=?', uid, id), e = r && get('SELECT * FROM events WHERE id=?', id), at = e ? next(e) : 0; return !!at && r.told !== at && now() >= at - r.before * MIN; };
+// `which` is the time it is about. Without it, any that they have not been told of counts.
+export const waiting = (uid, id, which) => { const r = get('SELECT * FROM event_reminders WHERE uid=? AND event=?', uid, id), e = r && get('SELECT * FROM events WHERE id=?', id), l = e ? due(e, r.before, now()).filter(at => !toldOf(r.told).includes(at)) : []; return which ? l.includes(which) : l.length > 0; };
 export function tidy() { run('DELETE FROM event_reminders WHERE event NOT IN (SELECT id FROM events)'); run(`DELETE FROM event_reminders WHERE event IN (SELECT id FROM events WHERE repeat='' AND ends<?)`, now() - DAY); run(`DELETE FROM events WHERE uid=0 AND repeat='' AND ends<?`, now() - 400 * DAY); }
 export const forget = uid => { run('DELETE FROM event_reminders WHERE uid=? OR event IN (SELECT id FROM events WHERE uid=?)', uid, uid); run('DELETE FROM events WHERE uid=?', uid); };
 // One time of an event: the one asked for, or the next. When the one asked for is not one of its times any more, the next, and it says so.

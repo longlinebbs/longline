@@ -1,5 +1,25 @@
 # Changes
 
+## 2.29.6
+
+Fixes for the Calendar and The Longline Daily, from a report on 2.29.5.
+
+**Calendar**
+
+- **A long event does not hold up the reminder for the next one.** With a daily event of four hours and a reminder a day ahead, the one for tomorrow came only when today's was over. Notices by e-mail and on a phone had the same fault.
+- **Times that you called off stay off.** After 200 of them, calling off one more brought back the oldest, also when it was still to come.
+- **An event that pauses for more than a year is not taken for finished.** It opens at its next time, and you can be reminded of it.
+- **A time with impossible seconds,** such as 11:30:99, is refused. This was only in what the co-sysop writes.
+
+**The Longline Daily**
+
+- **The number of news stories you want also holds when the co-sysop turns an article into news.** A story that is in the paper already can still be corrected.
+- **A source that was taken away stays away** when the article waits for a later paper. It came back when the paper was printed.
+- **An ad that the paper had no room for does not count** toward what a member can send in a day.
+- **Long links from news feeds are whole.** They were cut at 300 letters and led nowhere. One of more than 2,000 letters is left out, and the news page says so. An address in an article or a source that is too long is refused, and not cut.
+- **When you put part of a case first, and a newer part comes the same day, the newer one takes its place.** Both were in the paper. Old papers keep what they had.
+- **The weather belongs to the place you chose,** also when another town has the same name. Until the new forecast came, the old town's could stay.
+
 ## 2.29.5
 
 The Longline Daily, after a look at a real one.
