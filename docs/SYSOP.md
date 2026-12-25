@@ -566,6 +566,16 @@ All of them are on to begin with, and can be turned off or closed with a key und
 
 A member who writes `@` and a name, such as `@Bret` or `@Vera Lund`, in a forum post or in chat calls that member in. The name stands out where it is written, and most of all for the member named. If they are not reading it, they hear of it: on the board if they are on, on their phone if they turned notices on, or in the letter for members who are away. Nobody hears of it from a forum they may not read, or from somebody they ignore. An e-mail address is no mention.
 
+## Files in the terminal
+
+Members on Telnet and SSH can get and send files without a browser, by ZMODEM. Their program has to know it: SyncTERM does, and so do most programs made for bulletin boards. An ordinary Telnet or SSH window does not, and there the board offers a link instead. The terminal in the browser has the link too.
+
+- **To get a file,** open a library, type its number and press D. For several, type their numbers together, such as `1 3 5-8`. What they cost is said first, and taken only for the files that really go out.
+- **To send some,** open a library and press U, then choose them in the terminal program. Up to ten go at a time. The board then asks for a description of each. A file is in the library only after that, so somebody who disconnects before then has to send it again.
+- **To give up,** press ESC before it has begun, or Ctrl-X five times.
+
+The rules are those of the browser: keys, approval, credits, the largest size and the room each member has. What is too big is passed over, and the others still come. To turn it off, open **Console, Modules, File libraries**. Over Telnet a file is no more secret than anything else there. SSH protects it on the way.
+
 ## Fullscreen terminal
 
 The terminal has a **Fullscreen** button beside the Sound effects box, for the board itself, games played in the terminal, and doors. Esc leaves fullscreen, and a bar at the bottom says so. The bar fades after two seconds, which you can change under Modules, Browser terminal, and comes back when the mouse moves or the screen is tapped. A door that uses Esc itself does not receive it while fullscreen is on, so play that one in the ordinary view.

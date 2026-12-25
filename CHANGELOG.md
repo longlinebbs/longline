@@ -1,5 +1,22 @@
 # Changes
 
+## 2.34.0
+
+**Files in the terminal, by ZMODEM**
+
+- **Members on Telnet and SSH can get files right there.** Choose a file in a library and press D. SyncTERM starts by itself. The link for a browser is still offered, with L.
+- **Several at once.** Type the numbers, such as `1 3 5-8`. The board says how many files that is, how big they are and what they cost before it starts.
+- **They can send files too,** with U, up to ten at a time. After that the board asks what a browser asks: whether it is a newer version of a file that is there, and a description. A file that carries a FILE_ID.DIZ can use that.
+- The same rules hold as in a browser: keys, approval, rewards, the largest size, room for files, and credits, which are taken once and only when a file really goes out.
+- A download that was cut off can go on where it stopped, if the terminal program can do that. Errors on the line are found and put right.
+- Notices wait until the files are over. ESC gives up before it has begun, and Ctrl-X five times at any moment.
+- An ordinary Telnet or SSH window does not know ZMODEM. The board waits a moment, says so, and offers a link instead.
+- To turn it off: Console, Modules, *File libraries*.
+
+**For people who write modules**
+
+- `lib/term/transfer.js` has `sendFiles` and `takeFiles`.
+
 ## 2.33.2
 
 **The Console**

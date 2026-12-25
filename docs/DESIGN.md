@@ -59,4 +59,4 @@ Under the board's name is the number of people online. Everything below is set l
 
 ## Next
 
-In the order I would do them: board-to-board chat links; ZMODEM for terminal members; more than one window of chat at a time.
+In the order I would do them: QWK packets; FidoNet; more than one window of chat at a time.

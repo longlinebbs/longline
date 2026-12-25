@@ -47,9 +47,10 @@ export function versions(l, { id }) { const f = look(l, id), { b } = file(l, id)
 // What a file says about itself, for the box where somebody would have to type it.
 // With `after`, `follow` is true when the older version is described in its own such words, so that the new ones may take their place.
 export async function note(l, { upload, after }) { limit('note:' + l.user.id, 60, 60000); const u = uploads.row(upload); need(u && u.uid === l.user.id && !u.kind, 'That file did not finish uploading. Add it again.'); const text_ = await noteIn(uploads.full(u.path)), was = text_ && int(after) ? file(l, after).f : null, up = was && uploads.row(was.upload); return { text: text_, follow: !!up && !!was.descr && await noteIn(uploads.full(up.path)) === was.descr }; }
+const isNew = (id, sha) => need(!get('SELECT 1 FROM files WHERE lib=? AND sha=?', id, sha), 'This library already has that exact file.');
 export function add(l, a) {
   const b = lib(l, a.lib); need(l.can('UPLOAD') && l.can(b.write_lock), 'You cannot add files to this library.', 403); const up = uploads.row(a.upload); need(up && up.uid === l.user.id && !up.kind, 'That file did not finish uploading. Add it again.');
-  need(!get('SELECT 1 FROM files WHERE lib=? AND sha=?', b.id, up.sha), 'This library already has that exact file.'); const before = replaced(l, b, a.replaces), was = before ? get('SELECT cost FROM files WHERE id=?', before) : null;
+  isNew(b.id, up.sha); const before = replaced(l, b, a.replaces), was = before ? get('SELECT cost FROM files WHERE id=?', before) : null;
   return tx(() => {
     const ok = !b.approve || isMod(l, b) ? 1 : 0, r = run('INSERT INTO files(id,lib,upload,name,descr,size,sha,uid,who,at,cost,approved,replaces) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)', fresh('files'), b.id, up.id, uploads.cleanName(a.name || up.name), text(a.descr, 2000), up.size, up.sha, l.user.id, l.user.name, now(), isMod(l, b) && a.cost !== undefined ? Math.max(0, int(a.cost)) : was?.cost || 0, ok, before), id = Number(r.lastInsertRowid);
     uploads.claim(l, [up.id], 'file', id, cfg('max_mb')); if (ok) publish(id, b); else broadcast('notice', { text: `${l.user.name} uploaded ${up.name} to ${b.name}. It is waiting for approval.` }, x => isMod(x, b)); count('uploads'); audit(l.user.name, `Uploaded ${uploads.cleanName(a.name || up.name)} to ${b.name}${ok ? '' : ', waiting for approval'}`); return { id, approved: ok };
@@ -72,6 +73,17 @@ export function openFile(l, id) {
   const taken = () => tx(() => { if (get('SELECT 1 FROM paid WHERE uid=? AND file=?', l.user.id, f.id)) return; if (f.cost && f.uid !== l.user.id) charge(l.user, f.cost, f.name); run('INSERT INTO paid(uid,file,at) VALUES(?,?,?)', l.user.id, f.id, now()); run('UPDATE files SET downloads=downloads+1 WHERE id=?', f.id); count('downloads'); });
   const u = uploads.row(f.upload); need(u, 'That file is missing from disk.', 404); return { name: f.name, size: u.size, path: uploads.full(u.path), taken };
 }
+// Files for a member's terminal program, all at once. Each is charged for when it is really about to go, like any other download.
+export function outgoing(l, ids) {
+  limit('zmodem:' + l.user.id, 60, 3600000, 'You have asked for a lot of files this hour. Try again later.'); need(ids.length <= 50, 'Choose up to 50 files at once.');
+  const files_ = ids.map(id => { const f = look(l, id), o = openFile(l, id); return { id: f.id, name: o.name, path: o.path, size: o.size, at: f.at, begin: o.taken, cost: f.cost && f.uid !== l.user.id && !get('SELECT 1 FROM paid WHERE uid=? AND file=?', l.user.id, f.id) ? f.cost : 0 }; });
+  return { files: files_, size: files_.reduce((n, f) => n + f.size, 0), cost: files_.reduce((n, f) => n + f.cost, 0) };
+}
+export const mayTransfer = () => cfg('zmodem');
+// Says so before anybody has described a file that cannot be added.
+export const fresh_ = (l, { lib: id, upload }) => isNew(lib(l, id).id, uploads.row(upload)?.sha || '');
+// Something a member sent, and then did not put in a library after all.
+export function forget(l, id) { const u = uploads.row(id); if (u && u.uid === l.user.id && !u.kind) uploads.dropRow(u); }
 // Short-lived links for terminal members, who have no browser session.
 const links = new Map();
 export function link(l, id) { need(l.can('DOWNLOAD'), 'You need the DOWNLOAD key.', 403); const { f } = file(l, id); limit('link:' + l.user.id, 20, 60000); const t = token(9); links.set(t, { uid: l.user.id, id: f.id, exp: now() + cfg('link_minutes') * 60000 }); for (const [k, v] of links) if (v.exp < now()) links.delete(k); return `${board('public_url')}/dl/${t}`; }
