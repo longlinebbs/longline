@@ -1,5 +1,12 @@
 # Changes
 
+## 2.33.2
+
+**The Console**
+
+- **Help shows a member's screen at once, without asking them first.** They are told when it begins and when it ends, and every part they open says that you see it. Their mail and account pages stay hidden, and you still cannot type for them. To ask first, as before, choose that in the Console under Settings, *Ask members before you see their screen*.
+- The privacy page says which of the two your board does. A page that you have rewritten stays as it is; there you can put it in with `{screen_help}`.
+
 ## 2.33.1
 
 Fixes for what a review of 2.33.0 found.

@@ -117,7 +117,7 @@ A drawing with variables in it says something different to each person who looks
 
 **View as this member** works out from their class and keys which menus, forums, libraries and channels they can open. Use it to see why somebody cannot find something. It opens nothing of theirs.
 
-**Help** is there for members on Telnet, SSH and the terminal in the browser. It asks them first, and they have to type YES. You then see what they see, from that moment on. Their mail, their account pages and whispers stay hidden, you cannot type for them, and they can end it with ESC. Each time is in the log. While somebody is in a door or on another board, no question can be put to them. Only a member with the SYSOP key can do any of this.
+**Help** is there for members on Telnet, SSH and the terminal in the browser. It shows you what they see, from that moment on. They are told when it begins and ends, and every part they open says that you see it. Their mail, their account pages and whispers stay hidden, and you cannot type for them. To have them asked first, and wait until they type YES, turn on **Ask members before you see their screen** under Settings. Then they can also end it, with ESC. Each time is in the log. While somebody is in a door or on another board they cannot be told, so it does not start there. Only a member with the SYSOP key can do any of this. In your own privacy page, `{screen_help}` puts in a sentence that says which of the two you do.
 
 ## Other boards
 
