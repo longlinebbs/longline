@@ -1,5 +1,18 @@
 # Changes
 
+## 2.34.1
+
+**The terminal**
+
+- **An empty line stands under every title,** in every part of the board, on Telnet, SSH and the terminal in the browser.
+- **Lists whose entries take several lines have an empty line between them,** such as files with their descriptions, search results, guestbooks and other boards. Lists with one line for each entry stay close together, as before.
+- **A list no longer runs into the question under it.**
+- A long list leaves room for its title, so that the title does not run off the top of the first screen.
+
+**For people who write modules**
+
+- `term.rule(title)` puts the empty line there by itself. `term.page` takes an entry of several lines as a list of its own, and sets such entries apart.
+
 ## 2.34.0
 
 **Files in the terminal, by ZMODEM**

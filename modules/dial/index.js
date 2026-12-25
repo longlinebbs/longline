@@ -14,7 +14,7 @@ export default {
     if (arg?.open) return dial.visit(l, t, arg.open);
     for (;;) {
       const d = dial.list(l); t.say(); t.rule('Other boards'); if (!d.length) { t.say('|07There are no other boards on the list yet.'); return t.pause(); }
-      await t.page(d.flatMap((b, i) => [`|14${pad(i + 1, 3, true)} |15${cell(b.name, 30)} |08${cell(`${b.host}${b.port === 23 ? '' : ':' + b.port}`, roomy(t, 40))}`, ...(b.descr ? [`    |07${cell(b.descr, roomy(t, 72))}`] : []), ...(b.down ? ['    |12It did not answer the last time.'] : [])])); t.say();
+      await t.page(d.map((b, i) => [`|14${pad(i + 1, 3, true)} |15${cell(b.name, 30)} |08${cell(`${b.host}${b.port === 23 ? '' : ':' + b.port}`, roomy(t, 40))}`, ...(b.descr ? [`    |07${cell(b.descr, roomy(t, 72))}`] : []), ...(b.down ? ['    |12It did not answer the last time.'] : [])])); t.say();
       const s = (await t.line('|03Number to visit, |14X|03 to leave: ')).trim(); if (!s || /^x$/i.test(s)) return; const b = d[num(s) - 1]; if (!b) continue; try { await dial.visit(l, t, b.id); } catch (e) { oops(t, e); }
     }
   },

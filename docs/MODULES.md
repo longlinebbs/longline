@@ -67,7 +67,8 @@ The board's own modules keep records, such as the chat channels, in `lists`, and
 | `term.line(prompt, { max, mask, init })` | Reads a line |
 | `term.pick(prompt, ['Y', 'N'])` | Reads one key from a list |
 | `term.yes(prompt)`, `term.pause()`, `term.cls()`, `term.rule(title)` | As named |
-| `term.page(lines)` | Shows lines a screen at a time |
+| `term.rule(title)` | A title, with an empty line under it |
+| `term.page(lines)` | Shows lines a screen at a time. An entry with several lines may be a list of its own, and then an empty line stands between the entries. One stands before the next question too |
 | `term.notify(text)` | Prints above whatever the member is typing. Safe from timers and other members. While `term.pick` waits for a key, it is kept until afterwards. |
 | `ui.safe(text)` | **Use on anything a member wrote.** Removes control characters and colour codes. |
 | `ui.pad(text, width)`, `ui.wrap(text, width)` | Layout |

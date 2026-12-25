@@ -5,7 +5,7 @@ export const hear = { reply: d => `|10*** ${safe(d.who)} replied in “${safe(d.
 export async function forumMenu(l, t, ui, arg) {
   if (arg?.open) return readThread(l, t, arg.open);
   for (;;) {
-    const fs = forums.list(l); t.say(); t.rule('Forums'); let g = null; const out = []; fs.forEach((f, i) => { if (f.grp !== g) { g = f.grp; if (g) out.push(`|03${safe(g)}`); } out.push(...hang(`|14${pad(i + 1, 3, true)} |15${pad(safe(f.name), 26)} `, f.descr, roomy(t, 32), ` ${f.fresh ? '|10' + f.fresh + ' new' : '|08' + f.posts}`)); }); await t.page(out); t.say();
+    const fs = forums.list(l); t.say(); t.rule('Forums'); let g = null; const groups = []; fs.forEach((f, i) => { if (f.grp !== g || !groups.length) { g = f.grp; groups.push({ g, rows: [] }); } groups.at(-1).rows.push(hang(`|14${pad(i + 1, 3, true)} |15${pad(safe(f.name), 26)} `, f.descr, roomy(t, 32), ` ${f.fresh ? '|10' + f.fresh + ' new' : '|08' + f.posts}`)); }); await t.page(groups.flatMap((x, i) => [...(i ? [''] : []), ...(x.g ? [`|03${safe(x.g)}`] : []), ...x.rows.flat()])); t.say();
     const s = (await t.line('|03Forum number, |14N|03ew posts, |14C|03atch up, |14X|03 to leave: ')).trim().toUpperCase(); if (s === 'X' || !s) return;
     try { if (s === 'N') await scan(l, t); else if (s === 'C') { forums.catchup(l, {}); t.say('|07Everything is marked read.'); } else if (fs[num(s) - 1]) await threadMenu(l, t, fs[num(s) - 1].id); } catch (e) { oops(t, e); }
   }
