@@ -30,10 +30,11 @@ export function files(l, { lib: id, sort = 'new', q = '', page = 0, per = PER })
 // What a file may be a newer version of: files in the same library that whoever asks may change, and that nothing newer has replaced. The likely ones come first:
 // those whose name is the same up to the number of the version. `pick` is the one to suggest, if there is one.
 const stem = n => String(n).toLowerCase().replace(/[\s._-]*v?\d+([._-]\d+)*.*$/, ''), numbered = n => /\d+[._]\d+/.test(String(n));
-export function older(l, { lib: id, name = '', id: of = 0 }) {
+export function older(l, { lib: id, name = '', id: of = 0, q = '' }) {
   const me = of ? file(l, of) : null, b = me ? me.b : lib(l, id), mod = isMod(l, b), its = me ? new Set([me.f.id, ...later(me.f.id)]) : new Set(); name = me ? me.f.name : name;
-  const like = f => stem(f.name) === stem(name) && !!stem(name), rows = all(`SELECT id,name,replaces,at FROM files WHERE lib=? AND approved=1 AND (? OR uid=?) AND NOT EXISTS (SELECT 1 FROM files n WHERE n.replaces=files.id AND n.approved=1 AND n.id<>?) ORDER BY at DESC, id DESC LIMIT 1000`, b.id, mod ? 1 : 0, l.user.id, int(of)).filter(f => !its.has(f.id)).sort((x, y) => like(y) - like(x)).slice(0, 200);
-  const first = rows[0]; return { rows: rows.map(f => ({ id: f.id, name: f.name })), now: me?.f.replaces || 0, pick: !me && first && like(first) && numbered(name) && numbered(first.name) ? first.id : 0 };
+  const like = f => stem(f.name) === stem(name) && !!stem(name), rows = all(`SELECT id,name,replaces,at FROM files WHERE lib=? AND approved=1 AND (? OR uid=?) AND NOT EXISTS (SELECT 1 FROM files n WHERE n.replaces=files.id AND n.approved=1 AND n.id<>?) AND name LIKE ? ESCAPE '\\' ORDER BY at DESC, id DESC`, b.id, mod ? 1 : 0, l.user.id, int(of), `%${str(q, 60).replace(/[\\%_]/g, '\\$&')}%`).filter(f => !its.has(f.id)).sort((x, y) => like(y) - like(x));
+  // The one it replaces now is always there, first, or a page could not show what is so.
+  const has = me?.f.replaces || 0, cur = has && get('SELECT id,name FROM files WHERE id=?', has), first = rows[0], list_ = [...(cur ? [cur] : []), ...rows.filter(f => f.id !== has)]; return { rows: list_.slice(0, 200).map(f => ({ id: f.id, name: f.name })), more: list_.length > 200, now: has, pick: !me && first && like(first) && numbered(name) && numbered(first.name) ? first.id : 0 };
 }
 const later = id => { const out = []; for (let x = [id], n = 0; x.length && n < 500; n++) { x = x.flatMap(i => all('SELECT id FROM files WHERE replaces=?', i).map(r => r.id)).filter(i => !out.includes(i)); out.push(...x); } return out; };
 // Checks what a file is to replace. Nothing can come before itself, and one file has one that is newer.

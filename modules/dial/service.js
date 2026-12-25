@@ -15,12 +15,20 @@ for (const [a, n] of [['::', 96], ['64:ff9b::', 96], ['64:ff9b:1::', 48], ['100:
 export function isInside(ip) { const v = net.isIP(ip); if (!v) return true; if (v === 4) return inside.check(ip, 'ipv4'); const m = /^::ffff:(?:(\d+\.\d+\.\d+\.\d+)|([0-9a-f]{1,4}):([0-9a-f]{1,4}))$/i.exec(ip); if (m) { if (m[1]) return isInside(m[1]); const a = parseInt(m[2], 16), b = parseInt(m[3], 16); return isInside([a >> 8, a & 255, b >> 8, b & 255].join('.')); } return inside.check(ip, 'ipv6'); }
 async function whereIs(host) {
   let l; try { l = net.isIP(host) ? [{ address: host }] : await lookup(host, { all: true }); } catch { throw new Fail('That board has no address any more. Tell the sysop.', 502); }
-  const ok = l.find(a => cfg('near') || !isInside(a.address)); need(ok, 'The address of that board is inside a private network, so it cannot be visited.', 403); return ok.address;
+  const ok = [...new Set(l.map(a => a.address))].filter(a => cfg('near') || !isInside(a)); need(ok.length, 'The address of that board is inside a private network, so it cannot be visited.', 403); return ok.slice(0, 6);
+}
+// A name can have several addresses, and not all of them need answer. They are tried in turn, and share the time there is: the first that answers is the one.
+export async function reach(list, port, ms = 15000, dead = () => false) {
+  const until = Date.now() + ms; for (const [i, host] of list.entries()) {
+    const left = until - Date.now(); if (left <= 0 || dead()) break;
+    const s = await new Promise(ok => { const s = net.connect({ host, port }), done = v => { clearTimeout(tm); s.off('connect', yes); if (!v) s.destroy(); ok(v); }, yes = () => done(s), tm = setTimeout(done, left / (list.length - i), null); s.on('error', () => done(null)); s.on('connect', yes); }); if (s) return s;
+  } return null;
 }
 const HOST = /^(?=.{1,200}$)[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\.?$/i;
 export function check(v, old) {
   if (v.host !== undefined || !old) { let h = String(v.host || '').trim().replace(/^telnet:\/\//i, '').replace(/\/+$/, ''); const m = /^([^:]+):(\d+)$/.exec(h); if (m) { h = m[1]; v.port = Number(m[2]); } need(HOST.test(h) || net.isIP(h), 'Give the address of the board, such as bbs.example.org.'); v.host = h.toLowerCase(); }
   if (v.port !== undefined || !old) { v.port ||= 23; need(v.port > 0 && v.port < 65536, 'A port is a number from 1 to 65535. Most boards use 23.'); }
+  if (old && ((v.host ?? old.host) !== old.host || (v.port ?? old.port) !== old.port)) v.answered = v.failed = 0; // somewhere else, where nobody has been yet
 }
 
 /* ---------- the list ---------- */
@@ -71,9 +79,9 @@ export async function visit(l, t, id) {
   if (await t.pick('|14Enter|03 goes there, |14X|03 goes back: |15', ['\r', 'X']) === 'X') return;
   need(!cfg('at_once') || running < cfg('at_once'), 'All the lines out are in use. Try again in a few minutes.', 503); limit('dial:' + l.user.id, 12, 600000, 'That is a lot of visits. Wait a few minutes.'); running++;
   let s; try {
-    t.say(`|08Connecting to ${safe(b.name)}...`); const ip = await whereIs(b.host); s = net.connect({ host: ip, port: b.port }); s.on('error', () => {});
-    await new Promise((ok, no) => { const fail = () => { clearTimeout(tm); s.destroy(); run('UPDATE boards SET failed=? WHERE id=?', now(), b.id); no(new Fail(`${b.name} does not answer. It may be turned off for a while.`, 502)); }, tm = setTimeout(fail, 15000); s.once('error', fail); s.once('connect', () => { clearTimeout(tm); s.off('error', fail); ok(); }); });
-    if (t.dead) throw new Hangup(); run('UPDATE boards SET answered=?, visits=visits+1 WHERE id=?', now(), b.id); if (cfg('log')) audit(l.user.name, `Visited ${b.name} at ${b.host}`); l.at(`Visiting ${b.name}`);
+    t.say(`|08Connecting to ${safe(b.name)}...`); s = await reach(await whereIs(b.host), b.port, 15000, () => t.dead);
+    if (t.dead) throw new Hangup(); if (!s) { run('UPDATE boards SET failed=? WHERE id=?', now(), b.id); throw new Fail(`${b.name} does not answer. It may be turned off for a while.`, 502); }
+    run('UPDATE boards SET answered=?, visits=visits+1 WHERE id=?', now(), b.id); if (cfg('log')) audit(l.user.name, `Visited ${b.name} at ${b.host}`); l.at(`Visiting ${b.name}`);
     const why = await talk(l, t, s, b); if (t.dead) throw new Hangup(); t.text(DONE + '\r\n'); t.say('|08NO CARRIER'); t.say(`|07${why} You are back on this board.`);
   } finally { running--; s?.destroy(); t.raw = null; l.onSize = null; t.flush(); }
   await t.pause();
@@ -93,5 +101,7 @@ function talk(l, t, s, b) {
     s.on('close', () => end(`${b.name} ended the visit.`));
   });
 }
+// Whether there is a board that this member may visit. While there is none, the menu leaves the whole part out.
+export const any = l => all('SELECT lock FROM boards WHERE enabled=1').some(b => l.can(b.lock));
 export const total = () => get('SELECT COUNT(*) n FROM boards WHERE enabled=1').n;
 export const rpc = { list, get: one };

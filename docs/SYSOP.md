@@ -113,7 +113,7 @@ A drawing with variables in it says something different to each person who looks
 
 **Online**, the first tab of the Console, shows who is on, what they are doing, and what happens as it goes into the log. In a terminal, `L` in the Console shows the same on one screen that keeps itself up to date.
 
-**More**, beside a member, opens their page: what they did, their credits, and what they are doing now. **Give or take credits** needs a reason, which the member sees. Credits for time online are not listed one by one. What came before version 2.33.0 is not there.
+**More**, beside a member, opens their page: what they did, their credits, and what they are doing now. **Give or take credits** needs a reason, which the member sees. Credits for time online are not listed one by one. Changes from before version 2.33.0 are not there. What they did is kept by account and not by username, so it stays with them when they are renamed.
 
 **View as this member** works out from their class and keys which menus, forums, libraries and channels they can open. Use it to see why somebody cannot find something. It opens nothing of theirs.
 

@@ -8,7 +8,10 @@ const cfg = k => setting('forums', k);
 const forum = (l, id) => { const f = get('SELECT * FROM forums WHERE id=?', int(id)); need(f && l.can(f.read_lock), 'That forum is not open to you.', 404); return f; };
 const slow = l => { limit('post:' + l.user.id, cfg('rate'), 300000, 'You have posted a lot. Wait a few minutes.'); if (!l.can('OPERATOR')) limit('post-day:' + l.user.id, cfg('per_day'), 864e5, 'You have posted all you can today. Come back tomorrow.'); };
 const isMod = (l, f) => l.can('OPERATOR') || (!!f.mod_lock && l.can(f.mod_lock));
-const NEW = `(SELECT COUNT(*) FROM posts p LEFT JOIN read_thread r ON r.uid=?1 AND r.thread=p.thread WHERE p.forum=f.id AND p.deleted=0 AND p.uid<>?1 AND p.id>COALESCE((SELECT upto FROM read_forum WHERE uid=?1 AND forum=f.id),0) AND p.id>COALESCE(r.upto,0))`;
+// Somebody who follows a link into the middle of a thread has read that page, and not the ones before it. `upto` says how far they have read without a gap, and
+// what they read beyond that is kept as stretches of its own until the gap is closed.
+const AHEAD = (post, uid) => `EXISTS (SELECT 1 FROM read_ahead h WHERE h.uid=${uid} AND h.thread=${post}.thread AND ${post}.id BETWEEN h.a AND h.b)`;
+const NEW = `(SELECT COUNT(*) FROM posts p LEFT JOIN read_thread r ON r.uid=?1 AND r.thread=p.thread WHERE p.forum=f.id AND p.deleted=0 AND p.uid<>?1 AND p.id>COALESCE((SELECT upto FROM read_forum WHERE uid=?1 AND forum=f.id),0) AND p.id>COALESCE(r.upto,0) AND NOT ${AHEAD('p', '?1')})`;
 
 export function list(l) {
   return all(`SELECT f.*, (SELECT COUNT(*) FROM threads WHERE forum=f.id) threads, (SELECT COUNT(*) FROM posts WHERE forum=f.id AND deleted=0) posts,
@@ -18,43 +21,53 @@ export function list(l) {
 export const fresh = l => list(l).reduce((n, f) => n + f.fresh, 0);
 export function threads(l, { forum: id, page = 0 }) {
   const f = forum(l, id); l.at(`Forums: ${f.name}`);
-  const rows = all(`SELECT t.*, (SELECT COUNT(*) FROM posts p WHERE p.thread=t.id AND p.deleted=0 AND p.uid<>?1 AND p.id>MAX(COALESCE((SELECT upto FROM read_thread WHERE uid=?1 AND thread=t.id),0), COALESCE((SELECT upto FROM read_forum WHERE uid=?1 AND forum=t.forum),0))) fresh
+  const rows = all(`SELECT t.*, (SELECT COUNT(*) FROM posts p WHERE p.thread=t.id AND p.deleted=0 AND p.uid<>?1 AND p.id>MAX(COALESCE((SELECT upto FROM read_thread WHERE uid=?1 AND thread=t.id),0), COALESCE((SELECT upto FROM read_forum WHERE uid=?1 AND forum=t.forum),0)) AND NOT ${AHEAD('p', '?1')}) fresh
     FROM threads t WHERE t.forum=?2 ORDER BY t.pinned DESC, t.last_post DESC LIMIT 41 OFFSET ?3`, l.user.id, f.id, Math.max(0, int(page)) * 40);
   return { forum: { id: f.id, name: f.name, descr: f.descr, write: l.can(f.write_lock) && l.can('POST'), mod: isMod(l, f) }, rows: rows.slice(0, 40), more: rows.length > 40, draft: unfinished(l, f.id, 0) };
+}
+const uptoOf = (uid, thread, forum) => Math.max(get('SELECT upto FROM read_thread WHERE uid=? AND thread=?', uid, thread)?.upto || 0, get('SELECT upto FROM read_forum WHERE uid=? AND forum=?', uid, forum)?.upto || 0);
+// Marks the posts from `a` to `b` as read. Where nothing unread stands before them, that is how far they have read, along with what they had read ahead right after it.
+function readTo(uid, thread, upto, a, b) {
+  const gap = (from, to) => !!get('SELECT 1 FROM posts p WHERE p.thread=? AND p.deleted=0 AND p.uid<>? AND p.id>? AND p.id<? LIMIT 1', thread, uid, from, to); if (b <= upto) return;
+  tx(() => {
+    for (const h of all('SELECT a,b FROM read_ahead WHERE uid=? AND thread=? ORDER BY a', uid, thread)) if (h.b >= a && h.a <= b || h.b < a && !gap(h.b, a) || h.a > b && !gap(b, h.a)) { a = Math.min(a, h.a); b = Math.max(b, h.b); run('DELETE FROM read_ahead WHERE uid=? AND thread=? AND a=?', uid, thread, h.a); }
+    if (gap(upto, a)) return run('INSERT INTO read_ahead(uid,thread,a,b) VALUES(?,?,?,?)', uid, thread, a, b);
+    run('INSERT INTO read_thread(uid,thread,upto) VALUES(?,?,?) ON CONFLICT(uid,thread) DO UPDATE SET upto=MAX(upto,excluded.upto)', uid, thread, b); run('DELETE FROM read_ahead WHERE uid=? AND thread=? AND b<=?', uid, thread, b);
+  });
 }
 export function thread(l, { id, page = null, post = 0 }) {
   const t = get('SELECT * FROM threads WHERE id=?', int(id)); need(t, 'That thread is gone.', 404); const f = forum(l, t.forum), mod = isMod(l, f), PER = cfg('per_page');
   const total = get('SELECT COUNT(*) n FROM posts WHERE thread=?', t.id).n, pages = Math.max(1, Math.ceil(total / PER));
-  const upto = Math.max(get('SELECT upto FROM read_thread WHERE uid=? AND thread=?', l.user.id, t.id)?.upto || 0, get('SELECT upto FROM read_forum WHERE uid=? AND forum=?', l.user.id, f.id)?.upto || 0);
+  const upto = uptoOf(l.user.id, t.id, f.id);
   if (page === null || page === undefined) page = upto ? Math.floor(Math.min(total - 1, get('SELECT COUNT(*) n FROM posts WHERE thread=? AND id<=?', t.id, upto).n) / PER) : 0;
   // A link to one post opens the page that it is on now, however many posts there are on a page.
   const aim = int(post) ? get('SELECT id FROM posts WHERE id=? AND thread=?', int(post), t.id) : null; if (aim) page = Math.floor(get('SELECT COUNT(*) n FROM posts WHERE thread=? AND id<?', t.id, aim.id).n / PER);
   page = Math.min(pages - 1, Math.max(0, int(page))); l.at(`Forums: ${f.name}`);
-  const posts = all('SELECT * FROM posts WHERE thread=? ORDER BY id LIMIT ? OFFSET ?', t.id, PER, page * PER).map(p => ({ id: p.id, who: p.deleted ? '' : p.who, body: p.deleted ? '' : p.body, at: p.at, edited: p.edited, deleted: p.deleted, mine: p.uid === l.user.id, fresh: p.id > upto && p.uid !== l.user.id, files: p.deleted ? [] : uploads.listFor('post', p.id) }));
-  const last = posts.at(-1)?.id || 0; if (last > upto) run('INSERT INTO read_thread(uid,thread,upto) VALUES(?,?,?) ON CONFLICT(uid,thread) DO UPDATE SET upto=MAX(upto,excluded.upto)', l.user.id, t.id, last);
+  const ahead = all('SELECT a,b FROM read_ahead WHERE uid=? AND thread=?', l.user.id, t.id), posts = all('SELECT * FROM posts WHERE thread=? ORDER BY id LIMIT ? OFFSET ?', t.id, PER, page * PER).map(p => ({ id: p.id, who: p.deleted ? '' : p.who, body: p.deleted ? '' : p.body, at: p.at, edited: p.edited, deleted: p.deleted, mine: p.uid === l.user.id, fresh: p.id > upto && p.uid !== l.user.id && !ahead.some(h => p.id >= h.a && p.id <= h.b), files: p.deleted ? [] : uploads.listFor('post', p.id) }));
+  if (posts.length) readTo(l.user.id, t.id, upto, posts[0].id, posts.at(-1).id);
   return { id: t.id, subject: t.subject, pinned: t.pinned, locked: t.locked, forum: { id: f.id, name: f.name }, posts, page, pages, mod, write: l.can(f.write_lock) && l.can('POST') && (!t.locked || mod), follow: follows(l.user.id, t.id), draft: unfinished(l, 0, t.id), ...(int(post) ? { aim: aim?.id || 0 } : {}) };
 }
 // A number is never used twice, even after what had it is gone, because what people have read is kept by number.
 const NEXT = w => `(SELECT MAX(COALESCE((SELECT MAX(id) FROM ${w}),0), id)+1 FROM tops WHERE name='${w}')`;
 // What a thread says about itself comes from the newest post still in it. One with none left goes.
 function settle(id) {
-  const p = get('SELECT id,at,who FROM posts WHERE thread=? AND deleted=0 ORDER BY id DESC LIMIT 1', id); if (!p) return run('DELETE FROM threads WHERE id=?', id);
+  const p = get('SELECT id,at,who FROM posts WHERE thread=? AND deleted=0 ORDER BY id DESC LIMIT 1', id); if (!p) { run('DELETE FROM read_ahead WHERE thread=?', id); return run('DELETE FROM threads WHERE id=?', id); }
   run('UPDATE threads SET last_at=?, last_who=?, last_post=?, posts=(SELECT COUNT(*) FROM posts WHERE thread=?4 AND deleted=0) WHERE id=?4', p.at, p.who, p.id, id);
 }
 function addPost(l, t, body, files) {
   const r = run(`INSERT INTO posts(id,thread,forum,uid,who,body,at) VALUES(${NEXT('posts')},?,?,?,?,?,?)`, t.id, t.forum, l.user.id, l.user.name, body, now()), id = Number(r.lastInsertRowid);
   uploads.claim(l, files, 'post', id, cfg('max_mb')); run('INSERT INTO post_fts(rowid,subject,body,who) VALUES(?,?,?,?)', id, t.subject, body, l.user.name);
   run('UPDATE threads SET last_at=?, last_who=?, last_post=?, posts=posts+1 WHERE id=?', now(), l.user.name, id, t.id);
-  run('INSERT INTO read_thread(uid,thread,upto) VALUES(?,?,?) ON CONFLICT(uid,thread) DO UPDATE SET upto=excluded.upto', l.user.id, t.id, id); return id;
+  readTo(l.user.id, t.id, uptoOf(l.user.id, t.id, t.forum), id, id); return id; // their own post is read, and what came before it only if they saw it
 }
 // Whoever has written in a thread hears about replies, and so does anybody who pressed Follow. Pressing it again stops that.
 const followers = t => all(`SELECT uid FROM (SELECT uid FROM posts WHERE thread=?1 AND deleted=0 UNION SELECT uid FROM thread_follow WHERE thread=?1 AND want=1) WHERE uid NOT IN (SELECT uid FROM thread_follow WHERE thread=?1 AND want=0)`, t.id).map(r => r.uid).filter(Boolean);
 const follows = (uid, id) => { const r = get('SELECT want FROM thread_follow WHERE uid=? AND thread=?', uid, id); return r ? !!r.want : !!get('SELECT 1 FROM posts WHERE thread=? AND uid=? AND deleted=0', id, uid); };
 export function follow(l, { id, on }) { const t = get('SELECT * FROM threads WHERE id=?', int(id)); need(t, 'That thread is gone.', 404); forum(l, t.forum); run('INSERT INTO thread_follow(uid,thread,want) VALUES(?,?,?) ON CONFLICT(uid,thread) DO UPDATE SET want=excluded.want', l.user.id, t.id, on ? 1 : 0); return { follow: !!on }; }
-export const waiting = (uid, id, post) => { const t = get('SELECT * FROM threads WHERE id=?', id), f = t && get('SELECT * FROM forums WHERE id=?', t.forum); return !!f && hasKey(userById(uid), f.read_lock) && follows(uid, id) && !!get(`SELECT 1 FROM posts WHERE thread=?2 AND id>=?3 AND deleted=0 AND uid<>?1 AND id>MAX(COALESCE((SELECT upto FROM read_thread WHERE uid=?1 AND thread=?2),0), COALESCE((SELECT upto FROM read_forum WHERE uid=?1 AND forum=?4),0))`, uid, id, post, t.forum); };
+export const waiting = (uid, id, post) => { const t = get('SELECT * FROM threads WHERE id=?', id), f = t && get('SELECT * FROM forums WHERE id=?', t.forum); return !!f && hasKey(userById(uid), f.read_lock) && follows(uid, id) && !!get(`SELECT 1 FROM posts WHERE thread=?2 AND id>=?3 AND deleted=0 AND uid<>?1 AND id>MAX(COALESCE((SELECT upto FROM read_thread WHERE uid=?1 AND thread=?2),0), COALESCE((SELECT upto FROM read_forum WHERE uid=?1 AND forum=?4),0)) AND NOT ${AHEAD('posts', '?1')}`, uid, id, post, t.forum); };
 // Members named with an @ in a post hear of it, if they may read the forum. Those who follow the thread hear anyway.
 const callOut = (l, f, t, id, body, told = new Set()) => { for (const u of mentioned(body)) { if (u.id === l.user.id || told.has(u.id)) continue; const m = userById(u.id); if (!m || !hasKey(m, f.read_lock) || (m.settings.ignore || []).some(x => x.toLowerCase() === l.user.name.toLowerCase())) continue; tell(u.id, 'notice', { text: `${l.user.name} mentioned you in \u201c${t.subject}\u201d.`, href: `#/thread/${t.id}` }); bus.emit('wrote', u.id, { kind: 'mention', ref: t.id, post: id, who: l.user.name, subject: t.subject }); } };
-export const mentionWaiting = (uid, id, post) => { const t = get('SELECT * FROM threads WHERE id=?', id), f = t && get('SELECT * FROM forums WHERE id=?', t.forum); return !!f && hasKey(userById(uid), f.read_lock) && !!get('SELECT 1 FROM posts WHERE id=? AND deleted=0', post) && !get('SELECT 1 FROM read_thread WHERE uid=? AND thread=? AND upto>=?', uid, id, post); };
+export const mentionWaiting = (uid, id, post) => { const t = get('SELECT * FROM threads WHERE id=?', id), f = t && get('SELECT * FROM forums WHERE id=?', t.forum); return !!f && hasKey(userById(uid), f.read_lock) && !!get('SELECT 1 FROM posts WHERE id=? AND deleted=0', post) && !get('SELECT 1 FROM read_thread WHERE uid=? AND thread=? AND upto>=?', uid, id, post) && !get('SELECT 1 FROM read_ahead WHERE uid=? AND thread=? AND ? BETWEEN a AND b', uid, id, post); };
 const announce = (f, t, id, l) => { count('posts'); broadcast('post', { forum: f.id, thread: t.id, id, who: l.user.name, subject: t.subject, name: f.name }, x => x.can(f.read_lock) && x.user.id !== l.user.id); };
 export function start(l, a) {
   const f = forum(l, a.forum); need(l.can('POST') && l.can(f.write_lock), 'You can read this forum but not post in it.', 403);
@@ -118,11 +131,11 @@ export function moderate(l, a) {
   if (a.forum) { const to = forum(l, a.forum); need(isMod(l, to), 'You do not moderate that forum.', 403); run('UPDATE threads SET forum=? WHERE id=?', to.id, t.id); run('UPDATE posts SET forum=? WHERE thread=?', to.id, t.id); }
   audit(l.user.name, `Moderated thread ${t.id} “${t.subject}”`);
 }
-export function catchup(l, { forum: id }) { const top = get('SELECT COALESCE(MAX(id),0) n FROM posts').n; for (const f of id ? [forum(l, id)] : list(l)) run('INSERT INTO read_forum(uid,forum,upto) VALUES(?,?,?) ON CONFLICT(uid,forum) DO UPDATE SET upto=excluded.upto', l.user.id, f.id, top); }
+export function catchup(l, { forum: id }) { const top = get('SELECT COALESCE(MAX(id),0) n FROM posts').n; for (const f of id ? [forum(l, id)] : list(l)) run('INSERT INTO read_forum(uid,forum,upto) VALUES(?,?,?) ON CONFLICT(uid,forum) DO UPDATE SET upto=excluded.upto', l.user.id, f.id, top); run('DELETE FROM read_ahead WHERE uid=? AND b<=(SELECT COALESCE(MAX(upto),0) FROM read_forum WHERE uid=? AND forum=(SELECT forum FROM threads WHERE id=read_ahead.thread))', l.user.id, l.user.id); }
 // Quick-scan: threads with something new, across every forum the member can read.
 export function scan(l, quiet) {
   if (quiet !== true) l.at('Forums: new posts'); const ok = new Map(all('SELECT * FROM forums').filter(f => l.can(f.read_lock)).map(f => [f.id, f.name]));
-  const unread = 'p.thread=t.id AND p.deleted=0 AND p.uid<>?1 AND p.id>MAX(COALESCE(r.upto,0),COALESCE(a.upto,0))';
+  const unread = 'p.thread=t.id AND p.deleted=0 AND p.uid<>?1 AND p.id>MAX(COALESCE(r.upto,0),COALESCE(a.upto,0)) AND NOT ' + AHEAD('p', '?1');
   return all(`SELECT t.id,t.forum,t.subject,t.last_at,t.last_who,t.last_post,t.posts,(SELECT COUNT(*) FROM posts p WHERE ${unread}) fresh FROM threads t LEFT JOIN read_thread r ON r.uid=?1 AND r.thread=t.id LEFT JOIN read_forum a ON a.uid=?1 AND a.forum=t.forum
     WHERE t.last_post>MAX(COALESCE(r.upto,0),COALESCE(a.upto,0)) AND t.forum IN (SELECT value FROM json_each(?2)) AND EXISTS (SELECT 1 FROM posts p WHERE ${unread}) ORDER BY t.last_post DESC LIMIT 100`, l.user.id, JSON.stringify([...ok.keys()])).map(t => ({ ...t, name: ok.get(t.forum) }));
 }

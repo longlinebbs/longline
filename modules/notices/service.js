@@ -6,7 +6,8 @@ import { allowed, modules, setting } from '../../lib/modules.js';
 import { isAddress, sendMail } from '../../lib/smtp.js';
 import { checkSub, newKeys, push } from '../../lib/push.js';
 const cfg = k => setting('notices', k), MIN = 60000, HOUR = 3600000, DAY = 864e5;
-let store; export const init = api => { store = api.store; };
+let store; const noted = what => audit('E-mail', what, 0); // from the mail service, and from no member
+export const init = api => { store = api.store; };
 
 /* ---------- sending e-mail ---------- */
 const isOn = () => !!modules.get('notices')?.enabled, link = (...x) => board('public_url') + '/#/' + x.join('/');
@@ -29,9 +30,9 @@ const letters = new Map(), became = (uid, state, why = '') => { if (!uid) return
 const hide = a => a.replace(/^(.)[^@]*/, '$1…'); // enough of an address for the log
 function post(to, subject, body, { uid = 0, what = 'A letter' } = {}, tries = 0) {
   busy = busy.then(async () => {
-    if (!mailReady()) return became(uid, 'failed'); if (!room(1)) { note('The day\u2019s allowance of e-mail is used up.'); audit('E-mail', `${what} was not sent to ${hide(to)}: the day\u2019s allowance of e-mail is used up`); return became(uid, 'failed'); }
-    try { const said = await write(to, subject, body); store.set(today(), sent() + 1); note(); audit('E-mail', `${what} was handed to the mail service for ${hide(to)}${said ? `. It said: ${said}` : ''}`); became(uid, 'sent'); } catch (e) {
-      const again = !e.perm && tries < 2, mins = tries ? 5 : 1; note(e.message); audit('E-mail', `${what} was not sent to ${hide(to)}: ${String(e.message).replace(/\.$/, '')}.${again ? ` Trying again in ${mins} minute${mins > 1 ? 's' : ''}.` : ''}`); became(uid, again ? 'again' : 'failed'); if (again) setTimeout(() => post(to, subject, body, { uid, what }, tries + 1), mins * MIN).unref();
+    if (!mailReady()) return became(uid, 'failed'); if (!room(1)) { note('The day\u2019s allowance of e-mail is used up.'); noted(`${what} was not sent to ${hide(to)}: the day\u2019s allowance of e-mail is used up`); return became(uid, 'failed'); }
+    try { const said = await write(to, subject, body); store.set(today(), sent() + 1); note(); noted(`${what} was handed to the mail service for ${hide(to)}${said ? `. It said: ${said}` : ''}`); became(uid, 'sent'); } catch (e) {
+      const again = !e.perm && tries < 2, mins = tries ? 5 : 1; note(e.message); noted(`${what} was not sent to ${hide(to)}: ${String(e.message).replace(/\.$/, '')}.${again ? ` Trying again in ${mins} minute${mins > 1 ? 's' : ''}.` : ''}`); became(uid, again ? 'again' : 'failed'); if (again) setTimeout(() => post(to, subject, body, { uid, what }, tries + 1), mins * MIN).unref();
     }
   }).catch(e => console.error('e-mail:', e));
 }
@@ -71,7 +72,7 @@ export function giveUp(l) { const r = row(person(l)); if (r?.at) run(`UPDATE ema
 export function weekly(l, { on }) { need(confirmed(person(l)), 'Add your e-mail address first.'); need(cfg('weekly'), 'The sysop has turned this off.', 403); run('UPDATE emails SET weekly=?, weekly_at=? WHERE uid=?', on ? 1 : 0, week(), l.user.id); return mine(l); }
 export function digest(l, { on }) { need(confirmed(person(l)), 'Add your e-mail address first.'); run('UPDATE emails SET digest=?, sent=0 WHERE uid=?', on ? 1 : 0, l.user.id); return mine(l); }
 // An address typed while joining. Nothing about it can stop the account from being opened.
-export function joined(u, addr) { addr = str(addr, 200); if (!addr || !mailReady() || !isAddress(addr)) return false; try { want(u.id, addr); if (u.status === 'active') sendCode(u, addr); return true; } catch (e) { if (!(e instanceof Fail)) console.error('e-mail:', e); else { became(u.id, 'failed', e.message); audit('E-mail', `No code was sent for ${u.name}: ${e.message}`); } return false; } }
+export function joined(u, addr) { addr = str(addr, 200); if (!addr || !mailReady() || !isAddress(addr)) return false; try { want(u.id, addr); if (u.status === 'active') sendCode(u, addr); return true; } catch (e) { if (!(e instanceof Fail)) console.error('e-mail:', e); else { became(u.id, 'failed', e.message); noted(`No code was sent for ${u.name}: ${e.message}`); } return false; } }
 const asking = ip => limit('mail-ask:' + netOf(ip), 20, HOUR, 'That is a lot of addresses. Try again in an hour.'); // so that nobody can run through a list of addresses to see who is here
 export function checkJoin(addr, ip) { addr = str(addr, 200); if (!addr || !mailReady()) return; need(isAddress(addr), 'That does not look like an e-mail address. Mend it, or leave it blank.'); if (!cfg('shared')) { asking(ip); free(addr); } }
 const warn = (to, name, what) => post(to, `A change to your account on ${board('board_name')}`, `Hello ${name},\n\n${what}\n\nIf that was you, there is nothing to do. If it was not, ${resetReady() ? `choose a new password at ${board('public_url')} with “Forgot your password?”, and` : 'sign in and change your password, and'} tell the sysop.`, { what: `News of a change to the account of ${name}` });

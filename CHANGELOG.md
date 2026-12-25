@@ -1,5 +1,31 @@
 # Changes
 
+## 2.33.1
+
+Fixes for what a review of 2.33.0 found.
+
+**The Console**
+
+- **What somebody did stays with their account when a username changes hands.** After Ann became Alice, a new Ann had the old Ann's actions on her page, and Alice had none. The log now keeps the number of the account too. Older entries are on a member's page only where it is certain whose they are. The whole log has them all.
+
+**Forums**
+
+- **A link into the middle of a thread no longer marks the posts before it as read.** Neither does an answer you write. Once you have read what you skipped, the thread counts as read.
+
+**File libraries**
+
+- **Changing a description leaves the older version where it is.** In a library with more than a thousand files the older version was missing from the choices, and saving parted the two. Where there are many files, you can now type part of a name to find the one you mean.
+
+**Other boards**
+
+- **A board with several addresses is tried at each of them.** Only the first was tried, so a board could seem to be off when it was not.
+- A new address or port starts afresh, without "It did not answer the last time" from the old one.
+- When the list is empty again, the part leaves the menu. It keeps its key and its place for when there is a board on it.
+
+**For people who write modules**
+
+- `vacant` says that a module has nothing for a member yet, and the menu leaves it out.
+
 ## 2.33.0
 
 A live Console, and visits to other boards.
