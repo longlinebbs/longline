@@ -75,7 +75,7 @@ export function deliver({ from_id = 0, from_name, to, subject, body, receipt = 0
 const going = new Map(); // drafts whose letter is on its way out, and the letter
 const sending = new Set(); // letters on their way out, which have files and are not in anybody's box yet
 export async function send(l, a) {
-  need(l.can('MAIL'), 'You need the MAIL key to send mail.', 403); const subject = str(a.subject, 120) || '(no subject)', body = text(a.body, 60000); need(body || a.files?.length, 'Write something first.');
+  need(l.can('MAIL'), 'You need the MAIL key to send mail.', 403); const subject = str(a.subject, 120) || '(no subject)', body = text(a.body, 60000); need(body || a.files?.length, 'Write something first.'); need(String(a.body ?? '').trimEnd().length <= 62000, 'That is too long for one letter. It can have 60,000 characters.');
   // `draft_at` is the version of the draft that the page has. If another window has saved a newer one, or sent it, nothing goes until the member has said so, and the newer one stays.
   // A page from before there was a `draft_at` cannot be asked, so its letter goes, and the draft stays unless it holds nothing that was not sent.
   const d = a.draft ? draftOf(l, a.draft) : null, theirs = d ? uploads.listFor('draft', d.id).map(f => f.id) : [], ids = [].concat(a.files || []).map(int).filter(Boolean); need(!d || !going.has(d.id), 'This letter is being sent already, from another window.', 423);

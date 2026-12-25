@@ -20,7 +20,7 @@ export function mailRoom(ctx) {
   async function gone(l, then) { if (!await confirmBox(l.length > 1 ? `Delete ${l.length} letters for good?` : 'Delete this letter for good?', 'This cannot be undone.', 'Delete')) return; act(() => call('mail.remove', { items: l, forever: true }), r => { counted(r.counts); then?.(); again(); }); }
   const star = (l, on) => act(() => call('mail.star', { items: l, on }), r => counted(r.counts)), mark = (l, on) => act(() => call('mail.seen', { items: l, on }), r => { counted(r.counts); again(); });
   const reply = m => write({ to: m.from, subject: /^re:/i.test(m.subject) ? m.subject : 'Re: ' + m.subject, reply_to: m.id, body: m.body.split('\n').slice(0, 12).map(x => '> ' + x).join('\n') + '\n\n' });
-  const forward = m => write({ subject: /^fwd:/i.test(m.subject) ? m.subject : 'Fwd: ' + m.subject, body: `\n\nFrom ${m.from}:\n${m.body.split('\n').map(x => '> ' + x).join('\n')}`, bring: m.files.length ? { id: m.id, box: m.mine ? 'out' : 'in' } : null });
+  const forward = async m => write({ ...(await client('mail')).forwarding(m), bring: m.files.length ? { id: m.id, box: m.mine ? 'out' : 'in' } : null });
 
   // One letter, in the pane or in a window of its own. `then` runs when it has gone somewhere else.
   function sheet(m, then, own) {

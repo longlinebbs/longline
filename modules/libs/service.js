@@ -11,11 +11,14 @@ export function list(l) {
   return all(`SELECT b.*, (SELECT COUNT(*) FROM files WHERE lib=b.id AND approved=1) n, (SELECT COALESCE(SUM(size),0) FROM files WHERE lib=b.id AND approved=1) bytes, (SELECT COUNT(*) FROM files WHERE lib=b.id AND approved=0) waiting FROM libs b ORDER BY sort,name`)
     .filter(b => l.can(b.read_lock)).map(b => ({ id: b.id, name: b.name, descr: b.descr, n: b.n, bytes: b.bytes, write: l.can('UPLOAD') && l.can(b.write_lock), waiting: isMod(l, b) ? b.waiting : 0 }));
 }
-export function files(l, { lib: id, sort = 'new', q = '' }) {
+// A library has any number of files, so they come a page at a time. The number of the file settles which of two alike comes first, so that none is on two pages or on neither.
+const PER = 100;
+export function files(l, { lib: id, sort = 'new', q = '', page = 0, per = PER }) {
   const b = lib(l, id), mod = isMod(l, b); l.at(`File libraries: ${b.name}`);
-  const order = { new: 'at DESC', name: 'name COLLATE NOCASE', top: 'downloads DESC, at DESC' }[sort] || 'at DESC', like = `%${str(q, 60).replace(/[\\%_]/g, '\\$&')}%`;
-  const rows = all(`SELECT id,name,descr,size,sha,who,uid,at,downloads,cost,approved FROM files WHERE lib=? AND (approved=1 OR ? OR uid=?) AND (name LIKE ? ESCAPE '\\' OR descr LIKE ? ESCAPE '\\') ORDER BY approved, ${order} LIMIT 500`, b.id, mod ? 1 : 0, l.user.id, like, like).map(f => ({ ...f, uid: undefined, mine: f.uid === l.user.id }));
-  return { lib: { id: b.id, name: b.name, descr: b.descr, write: l.can('UPLOAD') && l.can(b.write_lock), mod, reward: b.reward, approve: b.approve }, rows };
+  const order = { new: 'at DESC, id DESC', name: 'name COLLATE NOCASE, id DESC', top: 'downloads DESC, at DESC, id DESC' }[sort] || 'at DESC, id DESC', like = `%${str(q, 60).replace(/[\\%_]/g, '\\$&')}%`;
+  const where = `FROM files WHERE lib=? AND (approved=1 OR ? OR uid=?) AND (name LIKE ? ESCAPE '\\' OR descr LIKE ? ESCAPE '\\')`, what = [b.id, mod ? 1 : 0, l.user.id, like, like], total = get(`SELECT COUNT(*) n ${where}`, ...what).n; per = Math.min(PER, Math.max(1, int(per) || PER)); page = Math.min(Math.max(0, int(page)), Math.max(0, Math.ceil(total / per) - 1));
+  const rows = all(`SELECT id,name,descr,size,sha,who,uid,at,downloads,cost,approved ${where} ORDER BY approved, ${order} LIMIT ? OFFSET ?`, ...what, per, page * per).map(f => ({ ...f, uid: undefined, mine: f.uid === l.user.id }));
+  return { lib: { id: b.id, name: b.name, descr: b.descr, write: l.can('UPLOAD') && l.can(b.write_lock), mod, reward: b.reward, approve: b.approve }, rows, total, page, per, more: (page + 1) * per < total };
 }
 export function add(l, a) {
   const b = lib(l, a.lib); need(l.can('UPLOAD') && l.can(b.write_lock), 'You cannot add files to this library.', 403); const up = uploads.row(a.upload); need(up && up.uid === l.user.id && !up.kind, 'That file did not finish uploading. Add it again.');
@@ -27,6 +30,7 @@ export function add(l, a) {
 }
 function publish(id, b) { const f = get('SELECT * FROM files WHERE id=?', id); run('INSERT INTO file_fts(rowid,name,descr,who) VALUES(?,?,?,?)', id, f.name, f.descr, f.who); if (b.reward) { award(f.uid, b.reward); tell(f.uid, 'notice', { text: `${f.name} earned you ${b.reward} credits.` }); } }
 const file = (l, id) => { const f = get('SELECT * FROM files WHERE id=?', int(id)); need(f, 'That file is gone.', 404); const b = lib(l, f.lib); return { f, b, mod: isMod(l, b) }; };
+export function look(l, id) { const { f, mod } = file(l, id); need(f.approved || mod || f.uid === l.user.id, 'That file is waiting for approval.', 403); return f; }
 export function approve(l, { id }) { const { f, b, mod } = file(l, id); need(mod, 'Only this library\'s moderators can approve files.', 403); if (f.approved) return; tx(() => { run('UPDATE files SET approved=1, at=? WHERE id=?', now(), f.id); publish(f.id, b); }); tell(f.uid, 'notice', { text: `${f.name} is now in ${b.name}.` }); audit(l.user.name, `Approved ${f.name} in ${b.name}`); }
 export function edit(l, a) { const { f, mod } = file(l, a.id); need(mod || f.uid === l.user.id, 'That is not your file.', 403); const descr = text(a.descr ?? f.descr, 2000), name = uploads.cleanName(a.name || f.name); run('UPDATE files SET name=?, descr=?, cost=? WHERE id=?', name, descr, mod && a.cost !== undefined ? Math.max(0, int(a.cost)) : f.cost, f.id); run('UPDATE file_fts SET name=?, descr=? WHERE rowid=?', name, descr, f.id); audit(l.user.name, `Edited file ${f.name}${name === f.name ? '' : `, now ${name}`}`); }
 export function remove(l, { id }) { const { f, b, mod } = file(l, id); need(mod || f.uid === l.user.id, 'That is not your file.', 403); tx(() => { run('DELETE FROM files WHERE id=?', f.id); run('DELETE FROM file_fts WHERE rowid=?', f.id); uploads.drop('file', f.id); }); audit(l.user.name, `Removed file ${f.name} from ${b.name}`); }

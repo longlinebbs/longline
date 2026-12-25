@@ -84,6 +84,19 @@ export function fileTray({ ready = [], onchange } = {}) {
   const input = h('input', { type: 'file', multiple: true, class: 'hide', tabindex: -1, 'aria-hidden': 'true', onchange: e => { take(e.target.files); e.target.value = ''; } });
   return { el: h('div', {}, list, input), button: h('button', { type: 'button', class: 'btn', onclick: () => input.click() }, 'Attach files'), take, put: r => { put(r); onchange?.(); }, get ids() { return files.map(f => f.id); }, get busy() { return busy > 0; }, stop() { list.querySelectorAll('.x').forEach(x => x.click()); } };
 }
+// Keeps something on the board while it is being written, so a closed page or a lost connection costs nothing. `store` saves it and drops it. `read()` gives what
+// there is, or null for nothing worth keeping. `say(state, detail)` hears: saving, saved with a time, or failed with why. `spare(data)` may keep a copy when the board cannot.
+export function keeper({ store, read, say = () => {}, spare = () => {}, id = 0, at = 0, wait = 800 }) {
+  let timer = 0, dirty = false, off = false, running = null;
+  async function once() {
+    dirty = false; const d = read(); if (!d) { if (id) { const was = id, had = at; id = at = 0; const r = await store.drop({ ids: was, at: had }).catch(() => null); spare(null); say('', 0, r); return true; } spare(null); say(''); return true; }
+    say('saving'); try { const r = await store.save({ ...d, id, at }); id = r.id; at = r.at; spare(null); if (!dirty) say('saved', r.at, r); return true; } catch (e) { dirty = true; spare({ ...d, id, at }); say('failed', e.message); return false; }
+  }
+  const save = async () => { clearTimeout(timer); while (running) await running; if (off || !dirty) return !dirty; running = once().finally(() => { running = null; }); return running; };
+  return { touch() { if (off) return; dirty = true; clearTimeout(timer); timer = setTimeout(save, wait); }, save, get id() { return id; }, get at() { return at; }, get dirty() { return dirty; }, spareNow() { const d = read(); if (dirty && d && !off) spare({ ...d, id, at }); },
+    // While it is being sent nothing is saved. `go(true)` ends it for good, and `go(false)` goes on as before.
+    async hold() { clearTimeout(timer); off = true; while (running) await running; }, go(sent) { off = sent; if (sent) spare(null); else { dirty = true; this.touch(); } }, async drop() { await this.hold(); spare(null); if (!id) return; const r = await store.drop({ ids: id, at }); if (r.kept) toast(store.kept || 'A newer version of it, from another window, is still there.'); return r; } };
+}
 export function composer({ onsend, label = 'Post', placeholder = '', init = '', cancel, signature = '', ready, onfiles }) {
   const ta = h('textarea', { rows: 6, placeholder, 'aria-label': placeholder || 'Message' }), tray = fileTray({ ready, onchange: onfiles }), btn = h('button', { class: 'btn primary', type: 'submit' }, label); ta.value = init;
   const f = h('form', { class: 'composer', onsubmit: async e => { e.preventDefault(); if (tray.busy) return toast('Wait for the files to finish uploading.'); btn.disabled = true; try { await onsend(ta.value + (signature && ta.value.trim() ? `\n\n${signature}` : ''), tray.ids); } catch (x) { toast(x.message, 'bad'); } finally { btn.disabled = false; } } }, ta, tray.el, h('div', { class: 'row' }, btn, tray.button, cancel && h('button', { class: 'btn', type: 'button', onclick: cancel }, 'Cancel'), h('span', { class: 'quiet hint' }, '**bold**, *italic*, `code`, > quote. Ctrl+Enter sends.')));

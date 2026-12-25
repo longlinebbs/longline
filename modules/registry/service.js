@@ -10,7 +10,7 @@ export const fields = () => parse(cfg('fields'));
 const shown = l => cfg('last_call') || l.can('OPERATOR');
 export function registry(l, { q = '', page = 0, sort = 'name' } = {}) {
   const per = cfg('per_page');   l.at('Registry'); const like = `%${str(q, 60).replace(/[\\%_]/g, '\\$&')}%`, order = { name: 'name COLLATE NOCASE', new: 'created DESC', recent: 'last_call DESC' }[sort] || 'name COLLATE NOCASE';
-  const rows = all(`SELECT id,name,class,profile,settings,created,last_call,calls FROM users WHERE status='active' AND (name LIKE ?1 ESCAPE '\\' OR (profile LIKE ?1 ESCAPE '\\' AND settings NOT LIKE '%"unlisted":true%')) ORDER BY ${order} LIMIT ?3 OFFSET ?2`, like, Math.max(0, int(page)) * per, per + 1);
+  const rows = all(`SELECT id,name,class,profile,settings,created,last_call,calls FROM users WHERE status='active' AND (name LIKE ?1 ESCAPE '\\' OR (profile LIKE ?1 ESCAPE '\\' AND settings NOT LIKE '%"unlisted":true%')) ORDER BY ${order}, id LIMIT ?3 OFFSET ?2`, like, Math.max(0, int(page)) * per, per + 1);
   return { rows: rows.slice(0, per).map(u => { const p = JSON.parse(u.profile), s = JSON.parse(u.settings); return { name: u.name, class: u.class, location: s.unlisted ? '' : p.location || '', interests: s.unlisted ? '' : p.interests || '', last_call: s.hidden || !shown(l) ? 0 : u.last_call, calls: u.calls, created: u.created, on: isOnline(u.id) && !s.hidden }; }), more: rows.length > per };
 }
 export function profile(l, { name }) {

@@ -13,9 +13,9 @@ const LETTERS = new Set([...Array.from({ length: 95 }, (_, i) => String.fromChar
 function clean(v) { const b = [...text(v, 200001)].map(c => LETTERS.has(c) ? c : '?').join(''), ls = b.split('\n'); need(b.trim(), 'There is nothing to save yet.'); need(b.length <= 200000 && ls.length <= 500, 'That drawing is too large to keep on the board.', 413); const cols = Math.max(...ls.map(x => bare(x.replace(VAR, (m, k, w) => w ? 'x'.repeat(+w) : m)).length)); need(cols <= 160, 'A drawing can be 160 columns wide at most.', 413); return { body: b, cols, rows: ls.length }; }
 const open = (l, id) => { const a = get('SELECT * FROM art WHERE id=?', int(id)); need(a && (a.shared || mine(l, a) || isMod(l)), 'That drawing is gone.', 404); return a; };
 const card = (l, a) => ({ id: a.id, title: a.title, who: a.who, at: a.at, cols: a.cols, rows: a.rows, shared: !!a.shared, mine: mine(l, a), peek: fill(a.body.split('\n').slice(0, 25).join('\n'), l) });
-function list(l, { who = '', page = 0 } = {}) {
+function list(l, { who = '', page = 0, per = PAGE } = {}) { per = Math.min(PAGE, Math.max(1, int(per) || PAGE));
   l.at('ANSI art'); const u = who ? userByName(who) : null, own = u?.id === l.user.id; need(!who || u, 'There is no member by that name.', 404);
-  const rows = all(`SELECT * FROM art WHERE (?1=0 OR uid=?1) AND (shared=1 OR ?2) ORDER BY at DESC, id DESC LIMIT ${PAGE + 1} OFFSET ?3`, u?.id || 0, own ? 1 : 0, Math.max(0, int(page)) * PAGE); return { rows: rows.slice(0, PAGE).map(a => card(l, a)), more: rows.length > PAGE, who: u?.name || '', kept: isGuest(l.user) ? 0 : get('SELECT COUNT(*) n FROM art WHERE uid=?', l.user.id).n };
+  const rows = all(`SELECT * FROM art WHERE (?1=0 OR uid=?1) AND (shared=1 OR ?2) ORDER BY at DESC, id DESC LIMIT ${per + 1} OFFSET ?3`, u?.id || 0, own ? 1 : 0, Math.max(0, int(page)) * per); return { rows: rows.slice(0, per).map(a => card(l, a)), more: rows.length > per, who: u?.name || '', kept: isGuest(l.user) ? 0 : get('SELECT COUNT(*) n FROM art WHERE uid=?', l.user.id).n };
 }
 const view = (l, { id }) => { const a = open(l, id); l.at('ANSI art'); return { ...card(l, a), peek: undefined, body: a.body, shown: fill(a.body, l), mod: isMod(l), share: l.can('POST') }; };
 function save(l, a) {
@@ -36,8 +36,8 @@ export default { guest: ['list', 'get'],
   todo: l => isMod(l) ? { title: 'Reported drawings', rows: all('SELECT r.id,r.art,r.who,r.reason,a.title,a.who author FROM art_reports r JOIN art a ON a.id=r.art ORDER BY r.id LIMIT 50').map(r => ({ text: `${r.title}, from ${r.author}`, sub: `${r.who} says: ${r.reason || 'no reason given'}`, href: `#/art/${r.art}`, acts: [['Dismiss', 'art.dismiss', { id: r.id }]] })) } : null,
   async terminal(l, t, ui) {
     let page = 0; for (;;) {
-      const d = list(l, { page }); t.say(); t.rule('ANSI art'); if (!d.rows.length) t.say('|07Nobody has shared a drawing yet. Drawings are made in a browser.'); d.rows.slice(0, 18).forEach((a, i) => t.say(`|14${ui.pad(i + 1, 3, true)} |15${cell(a.title, roomy(t, 44))} |07${ui.pad(safe(a.who), 20)}|08${a.cols} by ${a.rows}`)); t.say();
-      const more = d.more || d.rows.length > 18, s = (await t.line(`|03Number to see it${more ? ', |14N|03 for more' : ''}, |14X|03 to leave: `)).trim().toUpperCase(); if (s === 'N' && more) { page++; continue; } const a = d.rows[ui.num(s) - 1]; if (!a) return; t.say(); await showArt(t, fill(open(l, a.id).body, l)); t.say(`|08“${safe(a.title)}” by ${safe(a.who)}`); await t.pause();
+      const d = list(l, { page, per: 18 }); t.say(); t.rule('ANSI art'); if (!d.rows.length) t.say('|07Nobody has shared a drawing yet. Drawings are made in a browser.'); d.rows.forEach((a, i) => t.say(`|14${ui.pad(i + 1, 3, true)} |15${cell(a.title, roomy(t, 44))} |07${ui.pad(safe(a.who), 20)}|08${a.cols} by ${a.rows}`)); t.say();
+      const s = (await t.line(`|03Number to see it${d.more ? ', |14N|03 for more' : ''}${page ? ', |14P|03 for the ones before' : ''}, |14X|03 to leave: `)).trim().toUpperCase(); if (s === 'X' || !s) return; if (s === 'N' && d.more) { page++; continue; } if (s === 'P' && page) { page--; continue; } const a = d.rows[ui.num(s) - 1]; if (!a) continue; t.say(); await showArt(t, fill(open(l, a.id).body, l)); t.say(`|08“${safe(a.title)}” by ${safe(a.who)}`); await t.pause();
     }
   },
 };

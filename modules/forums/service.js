@@ -1,6 +1,6 @@
 // Forums: groups, threads, "new since you last read", search, moderation.
 import { all, get, run, tx, ftsQuery } from '../../lib/db.js';
-import { broadcast, count, hasKey, int, limit, userById, need, now, str, text, tell, audit, bus, FORMER, mentioned } from '../../lib/core.js';
+import { broadcast, count, hasKey, int, limit, userById, need, now, str, text, tell, audit, bus, FORMER, isGuest, mentioned } from '../../lib/core.js';
 import * as uploads from '../../lib/uploads.js';
 import { setting } from '../../lib/modules.js';
 const cfg = k => setting('forums', k);
@@ -20,7 +20,7 @@ export function threads(l, { forum: id, page = 0 }) {
   const f = forum(l, id); l.at(`Forums: ${f.name}`);
   const rows = all(`SELECT t.*, (SELECT COUNT(*) FROM posts p WHERE p.thread=t.id AND p.deleted=0 AND p.uid<>?1 AND p.id>MAX(COALESCE((SELECT upto FROM read_thread WHERE uid=?1 AND thread=t.id),0), COALESCE((SELECT upto FROM read_forum WHERE uid=?1 AND forum=t.forum),0))) fresh
     FROM threads t WHERE t.forum=?2 ORDER BY t.pinned DESC, t.last_post DESC LIMIT 41 OFFSET ?3`, l.user.id, f.id, Math.max(0, int(page)) * 40);
-  return { forum: { id: f.id, name: f.name, descr: f.descr, write: l.can(f.write_lock) && l.can('POST'), mod: isMod(l, f) }, rows: rows.slice(0, 40), more: rows.length > 40 };
+  return { forum: { id: f.id, name: f.name, descr: f.descr, write: l.can(f.write_lock) && l.can('POST'), mod: isMod(l, f) }, rows: rows.slice(0, 40), more: rows.length > 40, draft: unfinished(l, f.id, 0) };
 }
 export function thread(l, { id, page = null }) {
   const t = get('SELECT * FROM threads WHERE id=?', int(id)); need(t, 'That thread is gone.', 404); const f = forum(l, t.forum), mod = isMod(l, f), PER = cfg('per_page');
@@ -30,7 +30,7 @@ export function thread(l, { id, page = null }) {
   page = Math.min(pages - 1, Math.max(0, int(page))); l.at(`Forums: ${f.name}`);
   const posts = all('SELECT * FROM posts WHERE thread=? ORDER BY id LIMIT ? OFFSET ?', t.id, PER, page * PER).map(p => ({ id: p.id, who: p.deleted ? '' : p.who, body: p.deleted ? '' : p.body, at: p.at, edited: p.edited, deleted: p.deleted, mine: p.uid === l.user.id, fresh: p.id > upto && p.uid !== l.user.id, files: p.deleted ? [] : uploads.listFor('post', p.id) }));
   const last = posts.at(-1)?.id || 0; if (last > upto) run('INSERT INTO read_thread(uid,thread,upto) VALUES(?,?,?) ON CONFLICT(uid,thread) DO UPDATE SET upto=MAX(upto,excluded.upto)', l.user.id, t.id, last);
-  return { id: t.id, subject: t.subject, pinned: t.pinned, locked: t.locked, forum: { id: f.id, name: f.name }, posts, page, pages, mod, write: l.can(f.write_lock) && l.can('POST') && (!t.locked || mod), follow: follows(l.user.id, t.id) };
+  return { id: t.id, subject: t.subject, pinned: t.pinned, locked: t.locked, forum: { id: f.id, name: f.name }, posts, page, pages, mod, write: l.can(f.write_lock) && l.can('POST') && (!t.locked || mod), follow: follows(l.user.id, t.id), draft: unfinished(l, 0, t.id) };
 }
 // A number is never used twice, even after what had it is gone, because what people have read is kept by number.
 const NEXT = w => `(SELECT MAX(COALESCE((SELECT MAX(id) FROM ${w}),0), id)+1 FROM tops WHERE name='${w}')`;
@@ -57,17 +57,49 @@ const announce = (f, t, id, l) => { count('posts'); broadcast('post', { forum: f
 export function start(l, a) {
   const f = forum(l, a.forum); need(l.can('POST') && l.can(f.write_lock), 'You can read this forum but not post in it.', 403);
   const subject = str(a.subject, 120), body = text(a.body, 60000); need(subject, 'Give the thread a subject.'); need(body, 'Write something first.'); slow(l);
-  return tx(() => { const r = run(`INSERT INTO threads(id,forum,subject,uid,who,at,last_at,last_who) VALUES(${NEXT('threads')},?,?,?,?,?,?,?)`, f.id, subject, l.user.id, l.user.name, now(), now(), l.user.name); const t = { id: Number(r.lastInsertRowid), forum: f.id, subject }; const id = addPost(l, t, body, a.files); announce(f, t, id, l); callOut(l, f, t, id, body); audit(l.user.name, `Started thread “${t.subject}” in ${f.name}`); return { thread: t.id, id }; });
+  return tx(() => { const r = run(`INSERT INTO threads(id,forum,subject,uid,who,at,last_at,last_who) VALUES(${NEXT('threads')},?,?,?,?,?,?,?)`, f.id, subject, l.user.id, l.user.name, now(), now(), l.user.name); const t = { id: Number(r.lastInsertRowid), forum: f.id, subject }; const id = addPost(l, t, body, spend(l, a)); announce(f, t, id, l); callOut(l, f, t, id, body); audit(l.user.name, `Started thread “${t.subject}” in ${f.name}`); return { thread: t.id, id }; });
 }
 export function reply(l, a) {
   const t = get('SELECT * FROM threads WHERE id=?', int(a.thread)); need(t, 'That thread is gone.', 404); const f = forum(l, t.forum); need(l.can('POST') && l.can(f.write_lock), 'You can read this forum but not post in it.', 403);
   need(!t.locked || isMod(l, f), 'This thread is locked.', 403); const body = text(a.body, 60000); need(body, 'Write something first.'); slow(l);
   return tx(() => {
-    const id = addPost(l, t, body, a.files); announce(f, t, id, l); audit(l.user.name, `Replied in “${t.subject}” in ${f.name}`);
+    const id = addPost(l, t, body, spend(l, a)); announce(f, t, id, l); audit(l.user.name, `Replied in “${t.subject}” in ${f.name}`);
     const told = new Set(); for (const uid of followers(t)) if (uid !== l.user.id && hasKey(userById(uid), f.read_lock)) { told.add(uid); tell(uid, 'reply', { thread: t.id, who: l.user.name, subject: t.subject }); bus.emit('wrote', uid, { kind: 'thread', ref: t.id, post: id, who: l.user.name, subject: t.subject }); }
     callOut(l, f, t, id, body, told);
     return { thread: t.id, id };
   });
+}
+/* ---------- unfinished posts ---------- */
+// What somebody is still writing, with its files: a new thread in a forum, or a reply in a thread. Only they can see it. It is theirs to keep when the thread has
+// been locked or is gone, or when the forum has been closed to them, so nothing here asks for that.
+const MOST = 100, names = s => { try { return JSON.parse(s); } catch { return []; } };
+const draftOf = (l, id) => get('SELECT * FROM post_drafts WHERE id=? AND uid=?', int(id), l.user.id);
+export const ownDraft = (u, ref) => !!get('SELECT 1 FROM post_drafts WHERE id=? AND uid=?', int(ref), u.id);
+const whole = d => { const files = uploads.listFor('postdraft', d.id); return { id: d.id, at: d.at, subject: d.subject, body: d.body, files, lost: names(d.files).filter(f => !files.some(x => x.id === f.id)).map(f => f.name) }; };
+const unfinished = (l, f, t) => { if (isGuest(l.user)) return null; const d = t ? get('SELECT * FROM post_drafts WHERE uid=? AND thread=? ORDER BY at DESC, id DESC LIMIT 1', l.user.id, t) : get('SELECT * FROM post_drafts WHERE uid=? AND forum=? AND thread=0 ORDER BY at DESC, id DESC LIMIT 1', l.user.id, f); return d ? whole(d) : null; };
+export function drafts(l) {
+  if (isGuest(l.user)) return []; return all('SELECT * FROM post_drafts WHERE uid=? ORDER BY at DESC, id DESC', l.user.id).map(d => {
+    const t = d.thread ? get('SELECT * FROM threads WHERE id=?', d.thread) : null, f = get('SELECT * FROM forums WHERE id=?', t ? t.forum : d.thread ? 0 : d.forum), sees = !!f && l.can(f.read_lock);
+    return { ...whole(d), reply: !!d.thread, place: sees ? (t ? t.subject : f.name) : '', href: sees ? (t ? `#/thread/${t.id}` : `#/forums/${f.id}`) : '', post: sees && l.can('POST') && l.can(f.write_lock) && (!t?.locked || isMod(l, f)), locked: sees && !!t?.locked };
+  });
+}
+// `at` is when the page last saved it. If another window has saved it since, this one is kept beside it, and nothing is lost.
+export function saveDraft(l, a) {
+  need(!isGuest(l.user) && l.can('POST'), 'You need the POST key to write here.', 403); limit('postdraft:' + l.user.id, 240, 60000, 'That is saving too often. Wait a moment.');
+  const was = a.id ? draftOf(l, a.id) : null, old = was && was.at === int(a.at) ? was : null, body = text(a.body, 60000), subject = str(a.subject, 120), want = [].concat(a.files || []).map(int).filter(Boolean); need(want.length <= 10, 'Attach up to 10 files.');
+  if (!old) { need(get('SELECT COUNT(*) n FROM post_drafts WHERE uid=?', l.user.id).n < MOST, `You have ${MOST} unfinished posts. Delete some first.`); need(int(a.thread) ? get('SELECT 1 FROM threads WHERE id=?', int(a.thread)) || was : get('SELECT 1 FROM forums WHERE id=?', int(a.forum)) || was, 'That thread is gone.', 404); }
+  return tx(() => {
+    const at = Math.max(now(), (old?.at || 0) + 1), id = old ? old.id : Number(run('INSERT INTO post_drafts(uid,forum,thread) VALUES(?,?,?)', l.user.id, int(a.thread) ? 0 : int(a.forum), int(a.thread)).lastInsertRowid), have = uploads.listFor('postdraft', id).map(f => f.id), theirs = was && !old ? uploads.listFor('postdraft', was.id).map(f => f.id) : [];
+    uploads.claim(l, [...want.filter(f => !have.includes(f) && !theirs.includes(f)), ...uploads.copy(l.user, theirs.filter(f => want.includes(f)).map(uploads.row)).map(f => f.id)], 'postdraft', id, cfg('max_mb')); for (const f of have) if (!want.includes(f)) uploads.dropRow(uploads.row(f));
+    const files = uploads.listFor('postdraft', id); run('UPDATE post_drafts SET subject=?, body=?, files=?, at=? WHERE id=?', subject, body, JSON.stringify(files.map(f => ({ id: f.id, name: f.name }))), at, id); return { id, at };
+  });
+}
+// With `at`, only the version that the page has goes.
+export function dropDraft(l, { ids, at }) { let kept = 0; for (const id of [].concat(ids).slice(0, MOST)) { const d = draftOf(l, id); if (!d) continue; if (at && d.at !== int(at)) { kept++; continue; } uploads.drop('postdraft', d.id); run('DELETE FROM post_drafts WHERE id=?', d.id); } return kept ? { kept } : {}; }
+// The post that a draft became takes its files, and the draft goes in the same moment. One that another window has changed since stays, and the post gets copies.
+function spend(l, a) {
+  const d = a.draft ? draftOf(l, a.draft) : null, ids = [].concat(a.files || []).map(int).filter(Boolean); if (!d) return ids; if (d.at === int(a.draft_at)) { uploads.release('postdraft', d.id); run('DELETE FROM post_drafts WHERE id=?', d.id); return ids; }
+  const theirs = uploads.listFor('postdraft', d.id).map(f => f.id); return ids.flatMap(f => theirs.includes(f) ? uploads.copy(l.user, [uploads.row(f)]).map(x => x.id) : [f]);
 }
 const own = (l, id) => { const p = get('SELECT * FROM posts WHERE id=?', int(id)); need(p && !p.deleted, 'That post is gone.', 404); const f = forum(l, p.forum), mod = isMod(l, f); need(mod || p.uid === l.user.id, 'That is not your post.', 403); return { p, f, mod }; };
 export function edit(l, { id, body }) { const { p, f, mod } = own(l, id), mins = cfg('edit_minutes'); need(mod || !mins || now() - p.at < mins * 60000, `Posts can be changed for ${mins} minute${mins === 1 ? '' : 's'}. That time is up.`, 403); need(mod || (l.can('POST') && l.can(f.write_lock) && !get('SELECT locked FROM threads WHERE id=?', p.thread).locked), 'This thread is locked.', 403); body = text(body, 60000); need(body, 'Write something first.'); run('UPDATE posts SET body=?, edited=? WHERE id=?', body, now(), p.id); run('UPDATE post_fts SET body=? WHERE rowid=?', body, p.id); if (p.uid !== l.user.id) audit(l.user.name, `Edited post ${p.id} by ${p.who}`); }
@@ -98,7 +130,7 @@ export function search(l, { q }) {
 }
 export function report(l, { id, reason }) { const p = get('SELECT * FROM posts WHERE id=? AND deleted=0', int(id)); need(p, 'That post is gone.'); forum(l, p.forum); limit('report:' + l.user.id, 5, 3600000); run('INSERT INTO reports(post,uid,who,reason,at) VALUES(?,?,?,?,?)', p.id, l.user.id, l.user.name, str(reason, 300), now()); audit(l.user.name, `Reported a post by ${p.who}`); broadcast('notice', { text: `${l.user.name} reported a post by ${p.who}.` }, x => x.can('OPERATOR')); }
 export const mayFetch = (l, ref) => { const p = get('SELECT f.read_lock FROM posts p JOIN forums f ON f.id=p.forum WHERE p.id=?', int(ref)); return !!p && l.can(p.read_lock); };
-export const rpc = { 'list': l => { l.at('Forums'); return list(l); }, 'threads': threads, 'thread': thread, 'start': start, 'reply': reply, 'follow': follow, 'edit': edit, 'remove': remove, 'moderate': moderate, 'catchup': catchup, 'scan': scan, 'report': report };
+export const rpc = { 'list': l => { l.at('Forums'); return list(l); }, 'threads': threads, 'thread': thread, 'start': start, 'reply': reply, 'follow': follow, 'edit': edit, 'remove': remove, 'moderate': moderate, 'catchup': catchup, 'scan': scan, 'report': report, 'drafts': drafts, 'draft': (l, a) => unfinished(l, int(a.forum), int(a.thread)), 'draft.save': saveDraft, 'draft.drop': dropDraft };
 export const limitMb = () => cfg('max_mb');
 export const countBy = uid => get('SELECT COUNT(*) n FROM posts WHERE uid=? AND deleted=0', uid).n;
 export const total = () => get('SELECT COUNT(*) n FROM posts WHERE deleted=0').n;
@@ -108,6 +140,7 @@ export function emptyForum(id) { for (const p of all('SELECT id FROM posts WHERE
 rpc.dismiss = dismiss;
 // An account is closing. Its posts stay without the name, or go if the sysop says so.
 bus.on('user-deleted', (id, name, wipe) => tx(() => {
+  for (const d of all('SELECT id FROM post_drafts WHERE uid=?', id)) uploads.drop('postdraft', d.id); run('DELETE FROM post_drafts WHERE uid=?', id);
   if (wipe) for (const p of all('SELECT id,thread FROM posts WHERE uid=? AND deleted=0', id)) { run(`UPDATE posts SET deleted=1, body='' WHERE id=?`, p.id); run('DELETE FROM post_fts WHERE rowid=?', p.id); uploads.drop('post', p.id); run('UPDATE reports SET done=1 WHERE post=?', p.id); settle(p.thread); }
   else for (const p of all('SELECT id FROM posts WHERE uid=? AND deleted=0', id)) run('UPDATE post_fts SET who=? WHERE rowid=?', FORMER, p.id);
   run('UPDATE threads SET last_who=? WHERE last_post IN (SELECT id FROM posts WHERE uid=?)', FORMER, id); run('UPDATE threads SET who=? WHERE uid=?', FORMER, id); run('UPDATE posts SET who=? WHERE uid=?', FORMER, id); run('UPDATE reports SET who=? WHERE uid=?', FORMER, id);

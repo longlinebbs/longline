@@ -103,7 +103,7 @@ function keep(file, v, kind, name) { const id = crypto.randomUUID(), rel = path.
 /* ---------- finding ---------- */
 const PAGE = 24;
 export function list(l, { sort = 'new', q = '', tag = '', who = '', page = 0, following = false } = {}) {
-  mayEnter(l); l.at('Videos'); const order = { new: 'v.at DESC', top: 'v.views DESC, v.at DESC', liked: 'likes DESC, v.views DESC, v.at DESC' }[sort] || 'v.at DESC', m = q ? ftsQuery(q) : '', off = Math.max(0, int(page)) * PAGE; if (q && !m) return { rows: [], more: false, tags: [] };
+  mayEnter(l); l.at('Videos'); const order = `${{ new: 'v.at DESC', top: 'v.views DESC, v.at DESC', liked: 'likes DESC, v.views DESC, v.at DESC' }[sort] || 'v.at DESC'}, v.id DESC`, m = q ? ftsQuery(q) : '', off = Math.max(0, int(page)) * PAGE; if (q && !m) return { rows: [], more: false, tags: [] };
   const mine = who && who.toLowerCase() === l.user.name.toLowerCase(), rows = all(`SELECT ${COLS} FROM videos v WHERE ${mine ? 'v.uid=?1' : live.replace(/status|approved/g, 'v.$&')} AND (?2='' OR v.id IN (SELECT rowid FROM video_fts WHERE video_fts MATCH ?2)) AND (?3='' OR v.tags LIKE '%|'||?3||'|%') AND (?4='' OR v.who=?4 COLLATE NOCASE) AND (?6=0 OR v.uid IN (SELECT channel FROM video_follows WHERE uid=?1)) ORDER BY ${order} LIMIT ${PAGE + 1} OFFSET ?5`, l.user.id, m, cleanTags(tag)[0] || '', str(who, 40), off, following ? 1 : 0);
   return { rows: rows.slice(0, PAGE).map(card), more: rows.length > PAGE, tags: popular(), upload: mayAdd(l), waiting: isMod(l) ? get(`SELECT COUNT(*) n FROM videos WHERE status='ready' AND approved=0 AND hidden=0`).n : 0 };
 }

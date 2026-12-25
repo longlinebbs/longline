@@ -13,10 +13,12 @@ export const hear = {
 export const slash = (l, s) => { if (!/^\/(w|whisper|page|away|busy|back)\b/i.test(s)) return false; const was = l.inChat; l.inChat = true; try { chat.say(l, { text: s }); } finally { l.inChat = was; } return true; };
 export async function screen(l, t) {
   l.inChat = true; t.say(); t.rule('Chat'); t.say('|07Just type to talk. |14/help|07 lists commands, |14/list|07 shows channels, |14X|07 leaves.');
-  const enter = d => { t.say(`|11You are in ${safe(d.ch)}.${d.topic ? '|07 ' + safe(d.topic) : ''}`); for (const h of d.history.slice(-12)) t.say(chatLine(h, l.user.name)); t.say(`|08Here: ${d.members.map(m => safe(m.name) + (m.ai ? ' (AI)' : '')).join(', ')}`); };
+  const enter = d => { t.say(`|11You are in ${safe(d.ch)}.${d.topic ? '|07 ' + safe(d.topic) : ''}`); // A line marks where they left off, and nothing new is skipped unless there is a lot of it.
+    const far = d.seen ? d.history.findIndex(h => h.at > d.seen && h.from !== l.user.name && h.kind !== 'sys') : -1, from = Math.max(0, far < 0 ? d.history.length - 12 : Math.max(Math.min(far - 3, d.history.length - 12), d.history.length - 60)); if (far >= 0 && far < from) t.say(`|10${'-'.repeat(8)} New since you were here. The first ${from - far} are in the browser. ${'-'.repeat(8)}`);
+    d.history.slice(from).forEach((h, i) => { if (i + from === far) t.say(`|10${'-'.repeat(8)} New since you were here ${'-'.repeat(8)}`); t.say(chatLine(h, l.user.name)); }); t.say(`|08Here: ${d.members.map(m => safe(m.name) + (m.ai ? ' (AI)' : '')).join(', ')}`); };
   const prev = l.onEvent; l.onEvent = (ev, d) => ev === 'joined' ? enter(d) : prev(ev, d);
   try {
     enter(chat.join(l, {}));
     for (;;) { const typed = await t.line('|08> ', { max: 1000 }), s = typed.trim(); if (/^(x|\/x|\/quit|\/leave)$/i.test(s)) break; if (!s) { t.unline('> ', typed); continue; } if (!l.channel && s[0] !== '/') { t.say('|12You are not in a channel. Type /join and a name.'); continue; } t.unline('> ', typed); try { chat.say(l, { text: s }); } catch (e) { oops(t, e); } t.drain(true); }
-  } finally { l.inChat = false; l.onEvent = prev; if (l.user) chat.leave(l); l.at('Main menu'); }
+  } finally { if (l.user) chat.saw(l); l.inChat = false; l.onEvent = prev; if (l.user) chat.leave(l); l.at('Main menu'); }
 }

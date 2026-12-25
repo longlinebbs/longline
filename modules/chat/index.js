@@ -4,7 +4,7 @@ import { hear, screen, slash } from './screen.js';
 
 const LOCK = 'Key a member must hold. Blank means everyone. Use | for either of two keys.';
 export default {
-  name: 'Chat', version: '2.0', kind: 'service', sort: 1, descr: 'Talk with whoever is here, in public channels or ones members open.', web: 'client.js', views: ['chat'], background: true, rpc: chat.rpc, terminal: screen, hear, slash, waiting: { chat: () => true }, // a mention waits until they come back
+  name: 'Chat', version: '2.1', kind: 'service', sort: 1, descr: 'Talk with whoever is here, in public channels or ones members open.', web: 'client.js', views: ['chat'], background: true, rpc: chat.rpc, terminal: screen, hear, slash, waiting: { chat: () => true }, // a mention waits until they come back
   config: {
     first: ['Main', 'Channel members start in', { check: v => /^[\p{L}\p{N}][\p{L}\p{N} _-]{0,23}$/u.test(v) ? '' : 'A channel name uses letters, numbers, spaces and dashes.' }],
     past: [false, 'Show people what was said before they came in', { hint: 'When this is off, chat starts empty for everyone who comes in, and what was said is erased soon after they have all gone.' }],

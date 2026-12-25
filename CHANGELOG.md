@@ -1,5 +1,33 @@
 # Changes
 
+## 2.31.0
+
+Nothing you write in the forums gets lost, polls close by themselves, and every list goes on to its end.
+
+**Lists that stopped too soon**
+
+- **A file library shows every file,** a hundred on a page. It stopped at 500, and older files could only be found by name. On Telnet and SSH there is also **F** to find a file and **S** to sort.
+- **The ANSI art gallery on Telnet and SSH shows every drawing.** With more than 18, numbers 19 to 24 were left out.
+- **Videos, Music and the Registry on Telnet and SSH have a next page.** They showed the first page and no more.
+
+**Forums**
+
+- **An unfinished post is kept.** A new thread or a reply is saved while you write it in a browser, with its files. When you come back you can go on with it or delete it. *Unfinished posts*, on the Forums page, lists them all. If a thread is locked or removed in the meantime, your words are still there.
+
+**Polls**
+
+- **A poll can close by itself** at a day and time you choose. A vote that comes later is refused, also from a page that was left open.
+
+**Mail**
+
+- **Forward** is on the page of each letter, and on **F** in a terminal. Take off any file that should not go along. The desktop had it already.
+
+**Chat**
+
+- **A line shows where you left off,** and a button goes to the newest line when you have scrolled up. Between visits it needs *Show people what was said before they came in*, because without that Chat starts empty.
+
+The database of the board changes with this version, so an older version cannot open it afterward. The backup that an update makes first can.
+
 ## 2.30.0
 
 Find things from a terminal, go on where you left off, and see tomorrow's paper today.

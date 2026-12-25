@@ -1,7 +1,7 @@
 // Chat. A line sits in one channel at a time, as members expect.
 // Public channels come from the database; members can also open their own, which vanish when empty.
 import { all, get, run } from '../../lib/db.js';
-import { Fail, MOODS, bus, count, doing, int, limit, lines, linesOf, need, now, setMood, str, tell, userById, userByName, hasKey, mentioned } from '../../lib/core.js';
+import { Fail, MOODS, bus, count, doing, int, isGuest, limit, lines, linesOf, need, now, setMood, str, tell, userById, userByName, hasKey, mentioned } from '../../lib/core.js';
 import { assistant, setting } from '../../lib/modules.js';
 const cfg = k => setting('chat', k);
 
@@ -30,10 +30,13 @@ const sys = (l, text) => l.event('chat', { ch: l.channel?.name || '', kind: 'sys
 // How many people are in a channel, whichever it is. Somebody who is just opening chat counts already.
 export const present = l => { const ids = new Set(); for (const r of rooms.values()) for (const m of r.members) ids.add(m.user.id); if (l?.opening === 'chat' && l.user) ids.add(l.user.id); return ids.size; };
 export function list(l) { return [...rooms.values()].filter(r => maySee(l, r)).map(r => ({ name: r.name, topic: r.topic, n: new Set([...r.members].map(m => m.user.id)).size, pub: r.pub, closed: !!r.closed })); }
+// How far somebody has read in a channel, so that the next time they come a line can show where they left off. In a terminal everything that is said is on the
+// screen. A browser says itself what has been seen, because it may be showing another page.
+export function saw(l, at = now(), ch = '') { const r = ch ? rooms.get(key(ch)) : l.channel; if (r && maySee(l, r) && !isGuest(l.user)) run('INSERT INTO chat_seen(uid,ch,at) VALUES(?,?,?) ON CONFLICT(uid,ch) DO UPDATE SET at=MAX(at,excluded.at)', l.user.id, r.name, Math.min(Math.max(0, int(at)), now())); }
 export function leave(l, quiet) {
-  const r = l.channel; if (!r) return; r.members.delete(l); l.channel = null;
+  const r = l.channel; if (!r) return; if (l.inChat) saw(l); r.members.delete(l); l.channel = null;
   if (![...r.members].some(m => m.user.id === l.user.id)) { if (!quiet) emit(r, 'part', l.user.name, 'left', {}, false); pushRoster(r); }
-  if (!r.members.size && !r.pub) { rooms.delete(key(r.name)); run('DELETE FROM chatlog WHERE ch=? COLLATE NOCASE', r.name); }
+  if (!r.members.size && !r.pub) { rooms.delete(key(r.name)); run('DELETE FROM chatlog WHERE ch=? COLLATE NOCASE', r.name); run('DELETE FROM chat_seen WHERE ch=?', r.name); }
 }
 // Chat starts empty for each person who comes in, unless the sysop has it show what was said before. A page that is opened again, or a
 // connection that drops for a moment, is the same visit and keeps its place. Signing out, or leaving the channel, ends it.
@@ -56,7 +59,7 @@ export function join(l, { name }) {
     if (!here) emit(r, 'join', l.user.name, 'joined', {}, false);
     pushRoster(r);
   }
-  return { ch: r.name, topic: r.topic, members: roster(r), mod: isMod(l, r), history: all('SELECT id,ch,kind,who "from",text,at FROM (SELECT * FROM chatlog WHERE ch=? COLLATE NOCASE AND at>=? ORDER BY id DESC LIMIT 100) ORDER BY id', r.name, cfg('past') ? 0 : l.heard) };
+  return { ch: r.name, topic: r.topic, members: roster(r), mod: isMod(l, r), seen: isGuest(l.user) ? 0 : get('SELECT at FROM chat_seen WHERE uid=? AND ch=?', l.user.id, r.name)?.at || 0, history: all('SELECT id,ch,kind,who "from",text,at FROM (SELECT * FROM chatlog WHERE ch=? COLLATE NOCASE AND at>=? ORDER BY id DESC LIMIT 100) ORDER BY id', r.name, cfg('past') ? 0 : l.heard) };
 }
 
 const actions = () => Object.fromEntries(cfg('actions').split('\n').map(x => x.trim().match(/^([a-z]+)=([^|]+)\|(.+)$/)).filter(Boolean).map(m => [m[1], [m[2], m[3]]]));
@@ -133,11 +136,12 @@ export function removeLine(l, { id }) {
   const m = get('SELECT * FROM chatlog WHERE id=?', int(id)); need(m, 'That message has already gone.'); const r = rooms.get(key(m.ch)); need(r && isMod(l, r), 'Only moderators can remove a message.', 403);
   run('DELETE FROM chatlog WHERE id=?', m.id); for (const x of r.members) x.event('chat-del', { id: m.id });
 }
-export const rpc = { 'list': list, 'join': join, 'leave': l => { leave(l); l.at('Main menu'); }, 'say': say, 'whisper': whisperTo, 'mood': setOwn, 'remove': removeLine, 'page': page, 'actions': () => Object.keys(actions()) };
+export const rpc = { 'seen': (l, { at, ch }) => saw(l, at, ch), 'list': list, 'join': join, 'leave': l => { leave(l); l.at('Main menu'); }, 'say': say, 'whisper': whisperTo, 'mood': setOwn, 'remove': removeLine, 'page': page, 'actions': () => Object.keys(actions()) };
 // Whispers wait for nobody, so they are never logged. Everything else is kept to the length the sysop chose.
 // Where people only see what is said while they are there, it goes an hour after it was said, once nobody who was there for it is left. The hour lets a report quote it.
 export function trim() {
+  run('DELETE FROM chat_seen WHERE at<?', now() - 400 * 864e5);
   if (!cfg('past')) for (const { ch } of all('SELECT DISTINCT ch FROM chatlog')) run('DELETE FROM chatlog WHERE ch=? AND at<?', ch, Math.min(now() - HOUR, ...[...rooms.get(key(ch))?.members || []].map(l => l.heard)));
   for (const c of all('SELECT DISTINCT ch FROM chatlog')) run('DELETE FROM chatlog WHERE ch=? AND id <= (SELECT id FROM chatlog WHERE ch=? ORDER BY id DESC LIMIT 1 OFFSET ?)', c.ch, c.ch, cfg('history'));
 }
-bus.on('user-deleted', id => run('DELETE FROM chatlog WHERE uid=?', id));
+bus.on('user-deleted', id => { run('DELETE FROM chatlog WHERE uid=?', id); run('DELETE FROM chat_seen WHERE uid=?', id); });

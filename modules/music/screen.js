@@ -9,9 +9,9 @@ async function one(l, t, id) {
 }
 export async function musicMenu(l, t, ui, arg) {
   if (arg?.open) return one(l, t, arg.open);
-  let q = ''; for (;;) {
-    const d = music.list(l, { q }); t.say(); t.rule(q ? `Music matching ${safe(q)}` : 'Music'); if (!d.rows.length) t.say(`|07Nothing here yet.${d.upload ? ' Music is added from a browser.' : ''}`); await t.page(d.rows.map((s, i) => `|14${pad(i + 1, 3, true)} |15${cell(s.title, roomy(t, 34))} |07${pad(length(s.dur), 6, true)}  ${pad(safe(s.artist || s.who), 24)}|08${s.plays}`)); t.say();
-    const a = (await t.line('|03Song number, a word to search for, |14X|03 to leave: ')).trim(); if (!a || /^x$/i.test(a)) return; const s = d.rows[num(a) - 1]; if (!s) { q = a; continue; }
+  let q = '', page = 0; for (;;) {
+    const d = music.list(l, { q, page }); t.say(); t.rule(q ? `Music matching ${safe(q)}` : 'Music'); if (!d.rows.length) t.say(`|07Nothing here yet.${d.upload ? ' Music is added from a browser.' : ''}`); await t.page(d.rows.map((s, i) => `|14${pad(i + 1, 3, true)} |15${cell(s.title, roomy(t, 34))} |07${pad(length(s.dur), 6, true)}  ${pad(safe(s.artist || s.who), 24)}|08${s.plays}`)); t.say();
+    const a = (await t.line(`|03Song number, a word to search for${d.more ? ', |14N|03 for more' : ''}${page ? ', |14P|03 for the ones before' : ''}, |14X|03 to leave: `)).trim(); if (!a || /^x$/i.test(a)) return; if (d.more && /^n$/i.test(a)) { page++; continue; } if (page && /^p$/i.test(a)) { page--; continue; } const s = d.rows[num(a) - 1]; if (!s) { q = a; page = 0; continue; }
     try { await one(l, t, s.id); } catch (e) { oops(t, e); }
   }
 }
