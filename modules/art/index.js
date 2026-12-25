@@ -1,5 +1,5 @@
 // ANSI art: members draw on an 80-column screen, keep their drawings, and share them if they like.
-import { all, get, run } from '../../lib/db.js';
+import { all, fresh, get, run } from '../../lib/db.js';
 import { audit, broadcast, bus, int, isGuest, limit, need, now, str, text, userByName } from '../../lib/core.js';
 import { showArt } from '../../lib/screens.js';
 import { fill } from '../../lib/vars.js';
@@ -21,7 +21,7 @@ const view = (l, { id }) => { const a = open(l, id); l.at('ANSI art'); return { 
 function save(l, a) {
   const title = str(a.title, 80), d = clean(a.body); need(title, 'Give it a name first.'); limit('art:' + l.user.id, 60, 600000, 'You have saved a lot. Wait a minute and try again.');
   if (a.id) { const o = open(l, a.id); need(mine(l, o), 'That is not your drawing. Draw on a copy instead.', 403); run('UPDATE art SET title=?, body=?, cols=?, rows=?, at=? WHERE id=?', title, d.body, d.cols, d.rows, now(), o.id); return { id: o.id }; }
-  const most = api.cfg('most'); need(get('SELECT COUNT(*) n FROM art WHERE uid=?', l.user.id).n < most || isMod(l), `You can keep ${most} drawings here. Remove one first.`, 413); return { id: Number(run('INSERT INTO art(uid,who,title,body,cols,rows,at,made) VALUES(?,?,?,?,?,?,?,?)', l.user.id, l.user.name, title, d.body, d.cols, d.rows, now(), now()).lastInsertRowid) };
+  const most = api.cfg('most'); need(get('SELECT COUNT(*) n FROM art WHERE uid=?', l.user.id).n < most || isMod(l), `You can keep ${most} drawings here. Remove one first.`, 413); return { id: Number(run('INSERT INTO art(id,uid,who,title,body,cols,rows,at,made) VALUES(?,?,?,?,?,?,?,?,?)', fresh('art'), l.user.id, l.user.name, title, d.body, d.cols, d.rows, now(), now()).lastInsertRowid) };
 }
 function share(l, { id, on }) { const a = open(l, id); need(mine(l, a) || (isMod(l) && !on), 'That is not your drawing.', 403); if (on) { need(l.can('POST'), 'You need the POST key to share drawings.', 403); if (!a.shared) limit('art-share:' + l.user.id, 20, 864e5, 'You have shared a lot today. Come back tomorrow.'); } if (!!a.shared === !!on) return; run('UPDATE art SET shared=?, at=? WHERE id=?', on ? 1 : 0, on ? now() : a.at, a.id); audit(l.user.name, `${on ? 'Shared' : 'Stopped sharing'} the drawing “${a.title}”${mine(l, a) ? '' : ` by ${a.who}`}`); }
 function remove(l, { id }) { const a = open(l, id); need(mine(l, a) || isMod(l), 'That is not your drawing.', 403); run('DELETE FROM art WHERE id=?', a.id); run('DELETE FROM art_reports WHERE art=?', a.id); audit(l.user.name, `Removed the drawing “${a.title}” by ${a.who}`); }

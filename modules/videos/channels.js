@@ -1,5 +1,5 @@
 // Channels and playlists. Everyone who adds videos has a channel; anybody can follow it, and hears when there is a new video.
-import { all, get, run, tx } from '../../lib/db.js';
+import { all, fresh, get, run, tx } from '../../lib/db.js';
 import { audit, bus, hasKey, int, isGuest, limit, need, now, str, tell, text, userById, userByName } from '../../lib/core.js';
 import { allowed } from '../../lib/modules.js';
 import * as uploads from '../../lib/uploads.js';
@@ -45,7 +45,7 @@ export function lists(l, { who = '', page = 0, paged = false, others = false } =
 export function getList(l, { id }) { const p = list(l, id); l.at('Videos'); const vs = inside(l, p.id); return { ...show(l, p, vs), rows: vs.map(card) }; }
 export function saveList(l, a) {
   const uid = member(l), title = str(a.title, 100); need(title, 'Give the playlist a name.'); limit('playlist:' + uid, 60, 3600000, 'You have made a lot of playlists this hour. Try again later.'); if (a.id) { const p = own(l, a.id); run('UPDATE playlists SET title=?, descr=?, open=? WHERE id=?', title, text(a.descr, 2000), a.open ? 1 : 0, p.id); return { id: p.id }; }
-  need(get('SELECT COUNT(*) n FROM playlists WHERE uid=?', uid).n < MOST, `You can have ${MOST} playlists. Remove one first.`); return tx(() => { const id = Number(run('INSERT INTO playlists(uid,who,title,descr,open,at) VALUES(?,?,?,?,?,?)', uid, l.user.name, title, text(a.descr, 2000), a.open ? 1 : 0, now()).lastInsertRowid); if (a.video) putIn(l, { id, video: a.video, on: true }); return { id }; }); // all of it, or nothing
+  need(get('SELECT COUNT(*) n FROM playlists WHERE uid=?', uid).n < MOST, `You can have ${MOST} playlists. Remove one first.`); return tx(() => { const id = Number(run('INSERT INTO playlists(id,uid,who,title,descr,open,at) VALUES(?,?,?,?,?,?,?)', fresh('playlists'), uid, l.user.name, title, text(a.descr, 2000), a.open ? 1 : 0, now()).lastInsertRowid); if (a.video) putIn(l, { id, video: a.video, on: true }); return { id }; }); // all of it, or nothing
 }
 export function removeList(l, { id }) { const p = own(l, id); run('DELETE FROM playlist_videos WHERE list=?', p.id); run('DELETE FROM playlists WHERE id=?', p.id); if (p.uid !== l.user.id) audit(l.user.name, `Removed the playlist “${p.title}” by ${p.who}`); }
 export function putIn(l, { id, video, on }) {

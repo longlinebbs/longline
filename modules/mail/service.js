@@ -1,5 +1,5 @@
 // Private mail, with attachments, read receipts, class-wide mail for the sysop, and an Internet gateway.
-import { all, get, run, tx } from '../../lib/db.js';
+import { all, fresh, get, run, tx } from '../../lib/db.js';
 import { bus, classExists, count, int, isGuest, limit, need, now, str, tell, text, token, userById, userByName } from '../../lib/core.js';
 import * as uploads from '../../lib/uploads.js';
 import { setting } from '../../lib/modules.js';
@@ -68,7 +68,7 @@ export const address = u => `${u.name.toLowerCase().replace(/ /g, '.').replace(/
 export function byAddress(box) { box = box.toLowerCase(); return userByName(box) || userByName(box.replace(/\./g, ' ')) || all(`SELECT id,name FROM users WHERE status='active'`).map(u => ({ ...u, a: address(u).split('@')[0] })).find(u => u.a === box); }
 
 export function deliver({ from_id = 0, from_name, to, subject, body, receipt = 0, batch = token(9), reply_to = 0 }) {
-  const ids = []; tx(() => { for (const [id, name] of to) ids.push(Number(run('INSERT INTO mail(batch,from_id,from_name,to_id,to_name,subject,body,at,receipt,reply_to) VALUES(?,?,?,?,?,?,?,?,?,?)', batch, from_id, from_name, id, name, subject, body, now(), receipt ? 1 : 0, reply_to).lastInsertRowid)); });
+  const ids = []; tx(() => { for (const [id, name] of to) ids.push(Number(run('INSERT INTO mail(id,batch,from_id,from_name,to_id,to_name,subject,body,at,receipt,reply_to) VALUES(?,?,?,?,?,?,?,?,?,?,?)', fresh('mail'), batch, from_id, from_name, id, name, subject, body, now(), receipt ? 1 : 0, reply_to).lastInsertRowid)); });
   to.forEach(([id], i) => id && tell(id, 'mail', { unread: unread(id), from: from_name, subject, id: ids[i] })); to.forEach(([id], i) => id && bus.emit('wrote', id, { kind: 'mail', ref: ids[i], who: from_name, subject }));
   count('mail', to.length); return batch;
 }

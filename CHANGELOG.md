@@ -1,5 +1,20 @@
 # Changes
 
+## 2.29.7
+
+The Longline Daily, with real stories in it, and numbers that are used only once.
+
+**The Longline Daily**
+
+- **A whole story goes across the front page,** in two columns when it is long, and the short ones stand below it. It was one narrow column with an empty space beside it.
+- **News stories fill the page.** The first one has the headlines from the feeds beside it, and the others stand two by two below. They made one long column, and the other side was empty.
+- **A headline from a feed is left out when a story in the paper came from that page.** They stood beside each other.
+- **The weather says "High 54°F" or "Low 27°F".** It showed the highest of the day as if it was that warm now.
+
+**For all of the board**
+
+- **A number is never used twice.** When the newest file, video, song, drawing, poll, bounty, playlist, letter or comment was deleted, the next one got its number. An old link could lead to something else, and the paper told of a new file as yesterday's news. The first new ones after this update skip about a hundred numbers.
+
 ## 2.29.6
 
 Fixes for the Calendar and The Longline Daily, from a report on 2.29.5.

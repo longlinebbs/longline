@@ -1,5 +1,5 @@
 // File libraries: upload, describe, approve, download, with credit costs and rewards.
-import { all, get, run, tx, ftsQuery } from '../../lib/db.js';
+import { all, fresh, get, run, tx, ftsQuery } from '../../lib/db.js';
 import { audit, award, broadcast, cfg as board, charge, count, int, limit, need, now, str, tell, text, token, userById, bus, FORMER } from '../../lib/core.js';
 import * as uploads from '../../lib/uploads.js';
 import { setting } from '../../lib/modules.js';
@@ -21,7 +21,7 @@ export function add(l, a) {
   const b = lib(l, a.lib); need(l.can('UPLOAD') && l.can(b.write_lock), 'You cannot add files to this library.', 403); const up = uploads.row(a.upload); need(up && up.uid === l.user.id && !up.kind, 'That file did not finish uploading. Add it again.');
   need(!get('SELECT 1 FROM files WHERE lib=? AND sha=?', b.id, up.sha), 'This library already has that exact file.');
   return tx(() => {
-    const ok = !b.approve || isMod(l, b) ? 1 : 0, r = run('INSERT INTO files(lib,upload,name,descr,size,sha,uid,who,at,cost,approved) VALUES(?,?,?,?,?,?,?,?,?,?,?)', b.id, up.id, uploads.cleanName(a.name || up.name), text(a.descr, 2000), up.size, up.sha, l.user.id, l.user.name, now(), isMod(l, b) ? Math.max(0, int(a.cost)) : 0, ok), id = Number(r.lastInsertRowid);
+    const ok = !b.approve || isMod(l, b) ? 1 : 0, r = run('INSERT INTO files(id,lib,upload,name,descr,size,sha,uid,who,at,cost,approved) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)', fresh('files'), b.id, up.id, uploads.cleanName(a.name || up.name), text(a.descr, 2000), up.size, up.sha, l.user.id, l.user.name, now(), isMod(l, b) ? Math.max(0, int(a.cost)) : 0, ok), id = Number(r.lastInsertRowid);
     uploads.claim(l, [up.id], 'file', id, cfg('max_mb')); if (ok) publish(id, b); else broadcast('notice', { text: `${l.user.name} uploaded ${up.name} to ${b.name}. It is waiting for approval.` }, x => isMod(x, b)); count('uploads'); audit(l.user.name, `Uploaded ${uploads.cleanName(a.name || up.name)} to ${b.name}${ok ? '' : ', waiting for approval'}`); return { id, approved: ok };
   });
 }

@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { all, dataDir, ftsQuery, get, run, tx } from '../../lib/db.js';
+import { all, dataDir, fresh, ftsQuery, get, run, tx } from '../../lib/db.js';
 import { audit, broadcast, cfg as board, count, Fail, int, isGuest, limit, need, now, str, tell, text, bus } from '../../lib/core.js';
 import * as uploads from '../../lib/uploads.js';
 import { allowed, modules, setting } from '../../lib/modules.js';
@@ -48,7 +48,7 @@ const free4all = l => isMod(l) || !cfg('approve');
 export function add(l, a) {
   addable(l); const title = str(a.title, 100); need(title, 'Give the video a title.'); const up = uploads.row(a.upload); need(up && up.uid === l.user.id && !up.kind, 'That video did not finish uploading. Add it again.');
   const type = sniff(uploads.full(up.path)), conv = canConvert(); need(type, 'That file is not a video this board knows.'); need(conv || ['mov', 'matroska'].includes(type), 'This board can only take MP4 and WebM videos.'); mayKeep(l, up.size); limit('video:' + l.user.id, 20, 3600000, 'You have added a lot of videos this hour. Try again later.');
-  const id = tx(() => { const r = run('INSERT INTO videos(title,descr,tags,uid,who,at,dur,w,h,size,type,status,approved,hidden) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)', title, text(a.descr, 5000), cleanTags(a.tags).map(t => `|${t}|`).join(''), l.user.id, l.user.name, now(), Math.min(864000, Math.max(0, Number(a.dur) || 0)), Math.min(20000, Math.max(0, int(a.w))), Math.min(20000, Math.max(0, int(a.h))), up.size, type, conv ? 'queued' : 'ready', !a.private && free4all(l) ? 1 : 0, a.private ? 1 : 0), v = Number(r.lastInsertRowid); uploads.claim(l, [up.id], 'video', v); if (a.thumb) run('UPDATE videos SET thumb=? WHERE id=?', takeThumb(l, a.thumb, v), v); return v; });
+  const id = tx(() => { const r = run('INSERT INTO videos(id,title,descr,tags,uid,who,at,dur,w,h,size,type,status,approved,hidden) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', fresh('videos'), title, text(a.descr, 5000), cleanTags(a.tags).map(t => `|${t}|`).join(''), l.user.id, l.user.name, now(), Math.min(864000, Math.max(0, Number(a.dur) || 0)), Math.min(20000, Math.max(0, int(a.w))), Math.min(20000, Math.max(0, int(a.h))), up.size, type, conv ? 'queued' : 'ready', !a.private && free4all(l) ? 1 : 0, a.private ? 1 : 0), v = Number(r.lastInsertRowid); uploads.claim(l, [up.id], 'video', v); if (a.thumb) run('UPDATE videos SET thumb=? WHERE id=?', takeThumb(l, a.thumb, v), v); return v; });
   count('uploads'); if (conv) setImmediate(work); else ready(id); const v = row(id); audit(l.user.name, v.hidden ? 'Added a private video' : `Uploaded video “${v.title}”${v.approved ? '' : ', waiting for approval'}`); return { id, status: v.status, approved: v.approved };
 }
 function ready(id) {
@@ -125,7 +125,7 @@ export function seen(l, { id, pos, watched }) {
 }
 export function like(l, { id, on }) { const v = open(l, id); if (on) run('INSERT OR IGNORE INTO video_likes(video,uid) VALUES(?,?)', v.id, l.user.id); else run('DELETE FROM video_likes WHERE video=? AND uid=?', v.id, l.user.id); return { likes: get('SELECT COUNT(*) n FROM video_likes WHERE video=?', v.id).n, liked: !!on }; }
 export function comment(l, { id, body }) {
-  const v = open(l, id); need(cfg('comments'), 'Comments are turned off.', 403); need(l.can('POST'), 'You need the POST key to comment.', 403); body = text(body, 2000).trim(); need(body, 'Write something first.'); limit('vcomment:' + l.user.id, 15, 300000, 'You have commented a lot. Wait a few minutes.'); run('INSERT INTO video_comments(video,uid,who,body,at) VALUES(?,?,?,?,?)', v.id, l.user.id, l.user.name, body, now()); if (!v.hidden) audit(l.user.name, `Commented on video “${v.title}”`); if (v.uid !== l.user.id) tell(v.uid, 'notice', { text: `${l.user.name} commented on “${v.title}”.` }); broadcast('video-talk', { id: v.id }, x => x.where === `Watching: ${v.title}`.slice(0, 60)); return comments(v.id, l);
+  const v = open(l, id); need(cfg('comments'), 'Comments are turned off.', 403); need(l.can('POST'), 'You need the POST key to comment.', 403); body = text(body, 2000).trim(); need(body, 'Write something first.'); limit('vcomment:' + l.user.id, 15, 300000, 'You have commented a lot. Wait a few minutes.'); run('INSERT INTO video_comments(id,video,uid,who,body,at) VALUES(?,?,?,?,?,?)', fresh('video_comments'), v.id, l.user.id, l.user.name, body, now()); if (!v.hidden) audit(l.user.name, `Commented on video “${v.title}”`); if (v.uid !== l.user.id) tell(v.uid, 'notice', { text: `${l.user.name} commented on “${v.title}”.` }); broadcast('video-talk', { id: v.id }, x => x.where === `Watching: ${v.title}`.slice(0, 60)); return comments(v.id, l);
 }
 export function uncomment(l, { id }) { const c = get('SELECT * FROM video_comments WHERE id=?', int(id)); need(c, 'That comment is gone.'); const v = open(l, c.video); need(c.uid === l.user.id || isMod(l) || owns(l, v), 'That is not your comment.', 403); run('DELETE FROM video_comments WHERE id=?', c.id); if (c.uid !== l.user.id) audit(l.user.name, `Removed a comment by ${c.who} on video ${v.id}`); return comments(v.id, l); }
 export const talk = (l, { id }) => comments(open(l, id).id, l);
