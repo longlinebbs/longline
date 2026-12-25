@@ -1,5 +1,22 @@
 # Changes
 
+## 2.29.5
+
+The Longline Daily, after a look at a real one.
+
+- **The weather says what comes down:** rain, snow or both, by day and by night, in the words of the forecast. It always said "Rain or snow".
+- **A long list says how many more there are.** "10 new songs" named six and stopped. The same goes for videos, drawings, files, threads, journals, houses and badges.
+- **The drawing at the top shows on terminals only,** because the page has the paper's name in large letters right below it. Its line no longer runs into the frame. To have it in the browser too, choose that in the Console, under Screens. One that you drew yourself stays where it was.
+- **"The board had 13 visits yesterday"** is what it says now. It said that the board took calls.
+- **Headlines from outside make two columns** on a wide screen.
+- **No large empty space beside the weather.** When the right side of the front page is longer, stories from further down move up beside it.
+- **The two columns of a long story begin at the same height.**
+- **News that comes in parts, such as a case in the Case Room, is in today's paper once,** with the newest part. Your own briefing still has it too.
+
+**Longline Exchange**
+
+- **The briefing says what you made or lost on the last day,** in words. It said "The last day brought -736.33".
+
 ## 2.29.4
 
 Fixes for The Longline Daily and the Calendar, from a report on 2.29.3.

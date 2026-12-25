@@ -50,7 +50,7 @@ The menu is yours to arrange. The same menu appears in the browser and over Teln
 
 Every part of the board opens with a drawing: the main menu, each submenu, and every module. They are all under **Console, Screens**, and each one can be changed with **Draw it** or **Import a .ANS file**. The board comes with one for each, and **Put the original back** returns to it.
 
-- **Where it shows.** A module's drawing shows when somebody opens it, in the terminal (Telnet, SSH and the browser's terminal) and at the top of its page in the browser. Choose the terminal only, or nowhere, if you prefer. The main menu's shows in terminals only.
+- **Where it shows.** A module's drawing shows when somebody opens it, in the terminal (Telnet, SSH and the browser's terminal) and at the top of its page in the browser. Choose the terminal only, or nowhere, if you prefer. The main menu's shows in terminals only, and so does that of The Longline Daily until you choose otherwise, because the paper has its own name at the top.
 - **The choices under a menu.** Under the main menu and each submenu the terminal lists the keys. Turn that off if your drawing shows them itself, and remember to change the drawing when you change the menu.
 - Keep a drawing to 80 columns and about ten lines, so that there is room for what comes under it. On a window that is too narrow for it, the terminal leaves it out.
 - A module you add can bring its own, in a file called `screen.txt` in its folder.

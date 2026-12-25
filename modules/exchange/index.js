@@ -7,10 +7,10 @@ let api, ex; const busy = new Map(), guest = l => l.can('GUEST') && !l.can('SYSO
 const kind = fn => (l, a) => { try { return fn(who(l), a || {}, l); } catch (e) { if (e instanceof No) api.need(false, e.message); throw e; } }, slow = r => { const t = Date.now(), b = (busy.get(r.id) || []).filter(x => x > t - 10000); api.need(b.length < 30, 'Not so fast.'); b.push(t); busy.set(r.id, b); };
 // Somebody who is unlisted in the Registry is not named in the newspaper of the board.
 const listed = name => { const u = api.userByName(name); let s = u?.settings; if (typeof s === 'string') try { s = JSON.parse(s); } catch { s = {}; } return !!u && !s?.unlisted; };
-const brief = b => { const w = ex?.waits(b.user); if (w) b.add(`You own ${money(w.n)} marks on the Exchange now. The last day brought ${w.d ? signed(w.d) : 'no change'}`, '#/exchange/mine', 'exchange'); };
+const brief = b => { const w = ex?.waits(b.user); if (w) b.add(`You own ${money(w.n)} marks on the Exchange now. ${w.d ? `You ${w.d > 0 ? 'made' : 'lost'} ${money(Math.abs(w.d))} marks on the last day` : 'Nothing changed on the last day'}`, '#/exchange/mine', 'exchange'); };
 const boss = l => api.need(l.can('SYSOP'), 'Only the sysop can do that.');
 export default {
-  api: 1, kind: 'game', sort: 23, name: 'Longline Exchange', version: '1.0.2', descr: 'Trade shares, read the paper, and build a company of your own.', web: 'client.js', style: 'exchange.css', views: ['exchange'], guest: ['floor', 'paper', 'share', 'table', 'streets', 'firms'],
+  api: 1, kind: 'game', sort: 23, name: 'Longline Exchange', version: '1.0.3', descr: 'Trade shares, read the paper, and build a company of your own.', web: 'client.js', style: 'exchange.css', views: ['exchange'], guest: ['floor', 'paper', 'share', 'table', 'streets', 'firms'],
   config: { days: [60, 'Days in a season', { min: 14, max: 365, hint: 'Then everybody starts again, and the richest are remembered.' }], late: [100, 'Extra marks for a new member, for each day the season is old', { min: 0, max: 1000, hint: `Everybody starts with ${say(START / 100)}.` }] },
   actions: [{ label: 'Check the books', call: 'exchange.check', ask: 'Whose? A username, or ALL', hint: 'Adds up accounts from their ledgers, and compares the prices with what was printed.' }, { label: 'Start a new season', call: 'exchange.restart', ask: 'Type YES to end this one', hint: 'Everybody loses shares, money, property and company, and starts again. The richest and the old papers are kept. This cannot be undone.' }],
   init(a) {
