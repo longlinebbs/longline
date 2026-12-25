@@ -9,15 +9,16 @@ let api; export const init = a => { api = a; };
 // An event that comes every week is at the same time by the clock where it was made, in summer and in winter, so it is kept with that place's zone.
 const clocks = new Map(), clock = tz => { let f = clocks.get(tz); if (!f) clocks.set(tz, f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' })); return f; };
 const wall = (at, tz) => { const p = Object.fromEntries(clock(tz).formatToParts(at).map(x => [x.type, +x.value])); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) + at % 1000; }; // the time on the wall there, written as if it were UTC
-const real = (w, tz) => { let t = w - (wall(w, tz) - w); t = w - (wall(t, tz) - t); return t; };
+// A time that the clocks skip in spring, such as 2:30, moves on by what they skip, to 3:30. So does everything that comes back at such a time, for that one day.
+const real = (w, tz) => { let t = w - (wall(w, tz) - w); t = w - (wall(t, tz) - t); return wall(t, tz) === w ? t : w - (wall(w - DAY, tz) - (w - DAY)); };
 // A time as somebody writes it: by the clock of a place, such as 2027-01-09 19:00, or exact, with a Z or +01:00 at the end.
 export function moment(v, tz) {
   try { clock(tz); } catch { need(false, `There is no time zone called ${str(tz, 60)}. They look like America/Chicago.`); } const s = str(v, 40), m = /^(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d)(?::\d\d(?:\.\d+)?)?(Z|[+-]\d\d:\d\d)?$/.exec(s); need(m, 'Write a time like this: 2027-01-09 19:00.'); const [y, mo, d, h, mi] = m.slice(1, 6).map(Number), w = Date.UTC(y, mo - 1, d, h, mi), x = new Date(w);
-  need(x.getUTCMonth() === mo - 1 && x.getUTCDate() === d && h < 24 && mi < 60, `There is no such time as ${s}.`); if (!m[6]) return real(w, tz); const o = m[6] === 'Z' ? 0 : (m[6][0] === '-' ? -1 : 1) * (Number(m[6].slice(1, 3)) * 60 + Number(m[6].slice(4))); return w - o * MIN;
+  need(x.getUTCMonth() === mo - 1 && x.getUTCDate() === d && h < 24 && mi < 60, `There is no such time as ${s}.`); if (!m[6]) { const t = real(w, tz); need(wall(t, tz) === w, `There is no ${s.slice(11, 16)} on that day in ${tz}, because the clocks go forward then.`); return t; } const oh = Number(m[6].slice(1, 3)), om = Number(m[6].slice(4)); need(m[6] === 'Z' || om < 60 && oh * 60 + om <= 14 * 60, `There is no time zone ${m[6]} from UTC.`); const o = m[6] === 'Z' ? 0 : (m[6][0] === '-' ? -1 : 1) * (oh * 60 + om); return w - o * MIN;
 }
 const zone = v => { const tz = str(v, 60); try { clock(tz); return tz; } catch { return 'UTC'; } };
 export const here = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-const nth = (e, n) => STEP[e.repeat] ? real(wall(e.at, e.tz) + n * STEP[e.repeat] * DAY, e.tz) : e.at;
+const nth = (e, n) => n && STEP[e.repeat] ? real(wall(e.at, e.tz) + n * STEP[e.repeat] * DAY, e.tz) : e.at;
 const skipped = e => { try { return JSON.parse(e.skips); } catch { return []; } };
 // Each time an event comes round between two moments, one still going on at the first of them included.
 function times(e, from, to, most = 120) {

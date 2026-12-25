@@ -1,5 +1,25 @@
 # Changes
 
+## 2.29.4
+
+Fixes for The Longline Daily and the Calendar, from a report on 2.29.3.
+
+**The Longline Daily**
+
+- **What waits for the next paper is not lost when printing fails.** A paper is kept whole or not at all, and what waited goes in once when it is printed again.
+- **Taking out a story does not take its picture out of an older paper** that has the same one. A picture goes when the last paper with it goes. One that is in a paper for everybody also stays open to guests when it is used again for members only.
+- **"In the next paper" is never today's.** Just after midnight, before anybody had opened the paper, it could be.
+- **News by the co-sysop keeps to the number you want, also when it was written ahead.** What is over stays at the Sysop's desk, marked as held back, and goes in when there is room. News on a subject that you turned off since then waits too.
+- **Correcting a headline keeps the drawing as it was sent in.** It brought in what was drawn on it since. To send the newer one, choose the drawing again.
+- **What you sent shows each piece once** just after midnight.
+- **Old papers lists each paper by the story that came first,** also when the sysop chose it.
+
+**Calendar**
+
+- **An event at the hour that comes twice,** when the clocks go back, is at the one it was put at. The first one of a weekly or daily event could move an hour.
+- **An event that comes back at a time the clocks skip in spring,** such as 2:30 AM, is an hour later on that one day. It was an hour earlier. The co-sysop cannot put a new event at a time that does not exist.
+- **The co-sysop's times with a time zone that does not exist,** such as +03:99, are refused.
+
 ## 2.29.3
 
 - **Console: the headings of what waits for you stand in the middle between their lines.** On the Online page they stood right under the line above them.
