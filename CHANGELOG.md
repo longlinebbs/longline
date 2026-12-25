@@ -1,5 +1,9 @@
 # Changes
 
+## 2.29.3
+
+- **Console: the headings of what waits for you stand in the middle between their lines.** On the Online page they stood right under the line above them.
+
 ## 2.29.2
 
 - **The Longline Daily: all of your own drawings can go in the paper.** The list had only the ones you share in ANSI Art. One that only you can see is marked, and stays yours alone in ANSI Art. The paper prints it as it was when you chose it, so what you draw on it later does not show. To take it out of the paper, take back what it is in.
