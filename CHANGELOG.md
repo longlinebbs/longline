@@ -1,5 +1,28 @@
 # Changes
 
+## 2.32.0
+
+Versions of a file, answers in Chat, and an address for every post.
+
+**File libraries**
+
+- **A file can be a newer version of another.** Press **New version** beside it, or choose the older one when you add a file. Only the newest is in the list, and the older ones are found under it. Where uploads wait for approval, the older one stays in place until then. For files that are on the board already, **Change** has it too.
+- **The description fills itself in** from FILE_ID.DIZ, when a .zip or .tar.gz has one inside. You can change it before the file goes in. Longline itself carries one now.
+
+**Chat**
+
+- **Answer a line.** Press **Reply** beside it, and the line stands in small above your answer. Press that to go to it. On Telnet and SSH every line has a number, and `/r 12` with your words answers line 12. Whoever has left the channel hears that you answered them.
+
+**Forums**
+
+- **Every post has a Link,** which copies its address. It opens the right page and shows the post. Search leads to the post too, and no longer only to its thread.
+
+**Mail on Telnet and SSH**
+
+- **Starred, Drafts and Find.** A draft can be read, added to, sent or deleted there, and **S** under a letter gives it a star. A letter that cannot be sent is kept in Drafts. It was lost.
+
+The database of the board changes with this version, so an older version cannot open it afterward. The backup that an update makes first can.
+
 ## 2.31.0
 
 Nothing you write in the forums gets lost, polls close by themselves, and every list goes on to its end.

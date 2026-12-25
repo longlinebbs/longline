@@ -264,7 +264,7 @@ Members write to each other from the browser, the desktop and the terminal, and 
 - **Trash** holds deleted letters for 30 days. **Modules, Mail, Empty the trash of letters this many days old** changes that, and 0 turns the trash off, so that a deleted letter is gone at once. Each person's copy is their own: deleting yours does not touch theirs. A letter's files stay on the disk until everybody who had it has let it go.
 - **Delete mail this many days after it is read** takes letters straight away, not to the trash.
 
-In a terminal, `T` in the mailbox opens the trash, and `P` puts a letter back, and `F` under a letter forwards it. Drafts are in the browser only.
+In a terminal, the mailbox has the same folders: `I`, `S`, `*`, `D` and `T`. `F` finds letters, and under a letter `F` forwards it and `S` gives it a star. In the trash, `P` puts a letter back. A draft can be read, added to, sent or deleted. Only a browser saves a letter while it is being written.
 
 ## Calendar
 
@@ -585,6 +585,10 @@ When the forums are nearly empty, Checkup offers a few first threads and a poll.
 Once somebody has voted in a poll, its questions and choices stay as they are, so that no vote comes to mean something else. The title, the description, the key and whether it is open can still change. To ask something else, close it and add another.
 
 To have a poll close by itself, fill in **Closes by itself** when you add or change it. The time is by the clock of your own computer. A vote after that is refused, and the results show as in any closed poll. To open it again, choose a later time or clear the box.
+
+**Versions of a file.** Whoever added a file, or moderates the library, can press **New version** beside it. The new file takes its place in the list, with the same cost in credits, and the older ones are a press away under it. Addresses of older versions keep working. Where a library holds uploads for approval, the change happens when you approve the new one. When the newest version is removed, the one before it is back in the list. To join or part files that are there already, use **Change** and **Newer version of**.
+
+When a .zip or .tar.gz has a file called FILE_ID.DIZ at its top, or in its only folder, the board puts those words in the description for whoever adds it to read and change.
 
 What a member is writing in the forums in a browser is saved every moment as an unfinished post, with its files. Only that member can see it. It counts towards their room for files, is in every backup, and goes when it is posted or deleted.
 

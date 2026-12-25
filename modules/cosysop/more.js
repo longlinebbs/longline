@@ -6,7 +6,7 @@ import { hasKey, int, need, now, str, text } from '../../lib/core.js';
 import { parsePoll, remove as removeRecord, save as saveRecord } from '../../lib/admin.js';
 import { callModule, modules } from '../../lib/modules.js';
 import { full, row as uploaded } from '../../lib/uploads.js';
-import { fromCp437 } from '../../lib/term/term.js';
+import { readable } from '../../lib/archive.js';
 import { here, moment } from '../calendar/service.js';
 import { account } from './desk.js';
 
@@ -17,13 +17,7 @@ const show = (at, tz = here()) => new Date(at).toLocaleString('en-US', { timeZon
 const change = (was, is) => `Before:\n${was || '(nothing)'}\n\nAfter:\n${is || '(nothing)'}`;
 
 /* ---------- text files ---------- */
-// Old text files are in the letters of DOS, new ones in UTF-8. A zero byte, or many other control characters, is no text at all.
-export function readable(b) {
-  if (b.includes(0)) return null; let odd = 0; for (const c of b) if (c < 32 && ![7, 8, 9, 10, 12, 13, 26, 27].includes(c)) odd++; if (odd > b.length / 50) return null;
-  let s; for (let cut = 0; cut < 4 && s === undefined; cut++) try { s = new TextDecoder('utf-8', { fatal: true }).decode(b.subarray(0, b.length - cut)); } catch { /* cut off in the middle of a letter, or not UTF-8 */ }
-  s ??= fromCp437(b); const end = s.lastIndexOf('\x1a'); if (end >= 0 && /^\x1a(SAUCE|COMNT)/.test(s.slice(end))) s = s.slice(0, end); // the note that a drawing carries at its end
-  return s.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').replace(/\r\n?/g, '\n').replace(/[\x00-\x08\x0b-\x1f\x7f]/g, '');
-}
+export { readable };
 
 export const more = ({ iso, short, THEIRS, file, song, video, post }) => {
   const event = (l, id) => { need(modules.get('calendar')?.enabled, 'The calendar is turned off.'); const e = get('SELECT * FROM events WHERE id=? AND uid=0', int(id)); need(e && hasKey(l.user, e.lock), 'That is not on the calendar.', 404); return e; };

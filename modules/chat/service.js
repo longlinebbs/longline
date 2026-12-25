@@ -16,10 +16,12 @@ export function loadChannels() {
   }
   for (const [k, r] of rooms) if (r.pub && !seen.has(k)) { r.pub = false; if (!r.members.size) rooms.delete(k); }
 }
-const emit = (r, kind, from, text, extra = {}, log = true) => {
+// The line that another one answers, as much of it as goes above the answer. Whoever came in after it was said, where Chat starts empty, is not shown its words.
+const quote = (m, l) => !m ? { gone: true } : !cfg('past') && m.at < l.heard ? { id: m.id, early: true } : { id: m.id, from: m.who, text: m.text.length > 100 ? m.text.slice(0, 99) + '\u2026' : m.text };
+const emit = (r, kind, from, text, extra = {}, log = true, src = null) => {
   const d = { ch: r.name, kind, from, text, at: now(), ...extra };
-  if (log) { const x = run('INSERT INTO chatlog(ch,kind,uid,who,text,at) VALUES(?,?,?,?,?,?)', r.name, kind, extra.uid || 0, from || '', text, d.at); d.id = Number(x.lastInsertRowid); }
-  for (const l of r.members) l.event('chat', d);
+  if (log) { const x = run('INSERT INTO chatlog(ch,kind,uid,who,text,at,re) VALUES(?,?,?,?,?,?,?)', r.name, kind, extra.uid || 0, from || '', text, d.at, src?.id || 0); d.id = Number(x.lastInsertRowid); }
+  for (const l of r.members) l.event('chat', src ? { ...d, re: quote(src, l) } : d);
 };
 const roster = r => { const m = new Map(); for (const l of r.members) m.set(l.user.id, { name: l.user.name, away: l.away, mood: l.mood, op: isMod(l, r), ai: l.user.id === assistant() || undefined }); return [...m.values()].sort((a, b) => a.name.localeCompare(b.name)); };
 const isMod = (l, r) => l.can('OPERATOR') || (r.owner && r.owner === l.user.id) || (r.mod_lock && l.can(r.mod_lock));
@@ -59,7 +61,7 @@ export function join(l, { name }) {
     if (!here) emit(r, 'join', l.user.name, 'joined', {}, false);
     pushRoster(r);
   }
-  return { ch: r.name, topic: r.topic, members: roster(r), mod: isMod(l, r), seen: isGuest(l.user) ? 0 : get('SELECT at FROM chat_seen WHERE uid=? AND ch=?', l.user.id, r.name)?.at || 0, history: all('SELECT id,ch,kind,who "from",text,at FROM (SELECT * FROM chatlog WHERE ch=? COLLATE NOCASE AND at>=? ORDER BY id DESC LIMIT 100) ORDER BY id', r.name, cfg('past') ? 0 : l.heard) };
+  return { ch: r.name, topic: r.topic, members: roster(r), mod: isMod(l, r), seen: isGuest(l.user) ? 0 : get('SELECT at FROM chat_seen WHERE uid=? AND ch=?', l.user.id, r.name)?.at || 0, history: all('SELECT id,ch,kind,who "from",text,at,re FROM (SELECT * FROM chatlog WHERE ch=? COLLATE NOCASE AND at>=? ORDER BY id DESC LIMIT 100) ORDER BY id', r.name, cfg('past') ? 0 : l.heard).map(({ re, ...m }) => re ? { ...m, re: quote(get('SELECT * FROM chatlog WHERE id=?', re), l) } : m) };
 }
 
 const actions = () => Object.fromEntries(cfg('actions').split('\n').map(x => x.trim().match(/^([a-z]+)=([^|]+)\|(.+)$/)).filter(Boolean).map(m => [m[1], [m[2], m[3]]]));
@@ -92,13 +94,14 @@ export function page(l, { to, text }) {
   tell(u.id, 'page', { from: l.user.name, text: str(text, 300) || 'Come and chat.', where: doing(l, u), at: now() }); return { to: u.name };
 }
 
-export function say(l, { text }) {
+export function say(l, { text, re }) {
   text = str(text, 1500); if (!text) return; limit('chat:' + l.user.id, 12, 12000, 'Slow down a little.'); l.at();
-  if (text[0] !== '/') return speak(l, 'say', text);
+  if (text[0] !== '/') return speak(l, 'say', text, re);
   const [, cmd, rest] = text.match(/^\/(\S*)\s*(.*)$/s), r = l.channel, mod = r && isMod(l, r);
   const own = () => { need(r, 'Join a channel first.'); need(mod, 'Only this channel\'s moderators can do that.', 403); };
   switch (cmd.toLowerCase()) {
-    case 'me': return speak(l, 'act', need(rest, 'Try /me stretches.') || rest);
+    case 'me': return speak(l, 'act', need(rest, 'Try /me stretches.') || rest, re);
+    case 'r': case 'reply': return need(false, 'To answer a line, press Reply beside it. On Telnet and SSH, type /r, its number, and your words.');
     case 'w': case 'msg': case 'whisper': return whisper(l, ...splitName(rest));
     case 'j': case 'join': { const d = join(l, { name: rest }); l.event('joined', d); return; }
     case 'list': return sys(l, 'Channels: ' + list(l).map(c => `${c.name} (${c.n})`).join(', '));
@@ -121,16 +124,17 @@ export function say(l, { text }) {
   const ws = text.slice(1).split(' '); for (const k of [3, 2, 1]) { const u = userByName(ws.slice(0, k).join(' ')); if (u) target(l, u.name); }
   throw new Fail(`There is no command or member called ${cmd}. Type /help for a list.`);
 }
-function speak(l, kind, text) {
+function speak(l, kind, text, re = 0) {
   const r = l.channel; need(r, 'Join a channel first.'); need(!r.muted.has(l.user.id) || isMod(l, r), 'You are muted in this channel.', 403); need(l.can('CHAT'), 'You need the CHAT key to speak here.', 403);
-  emit(r, kind, l.user.name, text, { uid: l.user.id }); count('chat'); callOut(l, r, text);
+  const src = int(re) ? get("SELECT * FROM chatlog WHERE id=? AND ch=? COLLATE NOCASE AND kind IN ('say','act')", int(re), r.name) : null; need(!int(re) || src, 'The line you are answering is gone.');
+  emit(r, kind, l.user.name, text, { uid: l.user.id }, true, src); count('chat'); callOut(l, r, text, src);
 }
 // Members named with an @ who are not in the channel hear of it: on the board if they are on, or later, like a reply.
-function callOut(l, r, text) {
+function callOut(l, r, text, src) {
   const here = new Set([...r.members].map(x => x.user.id));
-  for (const u of mentioned(text, 5)) { if (u.id === l.user.id || here.has(u.id)) continue; const m = userById(u.id); if (!m || (m.settings.ignore || []).some(x => x.toLowerCase() === l.user.name.toLowerCase())) continue;
+  const named = mentioned(text, 5), to = src?.uid && userById(src.uid); if (to && !named.some(u => u.id === to.id)) named.push(to); for (const u of named) { if (u.id === l.user.id || here.has(u.id)) continue; const m = userById(u.id); if (!m || (m.settings.ignore || []).some(x => x.toLowerCase() === l.user.name.toLowerCase())) continue;
     if (r.pub ? !hasKey(m, r.lock) : r.closed && r.owner !== m.id && !r.invited.has(m.id)) continue; const said = text.length > 90 ? text.slice(0, 89) + '\u2026' : text;
-    tell(u.id, 'notice', { text: `${l.user.name} mentioned you in Chat, in ${r.name}: ${said}`, href: '#/chat' }); bus.emit('wrote', u.id, { kind: 'chat', ref: r.name, who: l.user.name, subject: said }); }
+    tell(u.id, 'notice', { text: `${l.user.name} ${to && u.id === to.id ? 'answered you' : 'mentioned you'} in Chat, in ${r.name}: ${said}`, href: '#/chat' }); bus.emit('wrote', u.id, { kind: 'chat', ref: r.name, who: l.user.name, subject: said }); }
 }
 export function removeLine(l, { id }) {
   const m = get('SELECT * FROM chatlog WHERE id=?', int(id)); need(m, 'That message has already gone.'); const r = rooms.get(key(m.ch)); need(r && isMod(l, r), 'Only moderators can remove a message.', 403);

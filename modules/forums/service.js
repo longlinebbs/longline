@@ -22,15 +22,17 @@ export function threads(l, { forum: id, page = 0 }) {
     FROM threads t WHERE t.forum=?2 ORDER BY t.pinned DESC, t.last_post DESC LIMIT 41 OFFSET ?3`, l.user.id, f.id, Math.max(0, int(page)) * 40);
   return { forum: { id: f.id, name: f.name, descr: f.descr, write: l.can(f.write_lock) && l.can('POST'), mod: isMod(l, f) }, rows: rows.slice(0, 40), more: rows.length > 40, draft: unfinished(l, f.id, 0) };
 }
-export function thread(l, { id, page = null }) {
+export function thread(l, { id, page = null, post = 0 }) {
   const t = get('SELECT * FROM threads WHERE id=?', int(id)); need(t, 'That thread is gone.', 404); const f = forum(l, t.forum), mod = isMod(l, f), PER = cfg('per_page');
   const total = get('SELECT COUNT(*) n FROM posts WHERE thread=?', t.id).n, pages = Math.max(1, Math.ceil(total / PER));
   const upto = Math.max(get('SELECT upto FROM read_thread WHERE uid=? AND thread=?', l.user.id, t.id)?.upto || 0, get('SELECT upto FROM read_forum WHERE uid=? AND forum=?', l.user.id, f.id)?.upto || 0);
   if (page === null || page === undefined) page = upto ? Math.floor(Math.min(total - 1, get('SELECT COUNT(*) n FROM posts WHERE thread=? AND id<=?', t.id, upto).n) / PER) : 0;
+  // A link to one post opens the page that it is on now, however many posts there are on a page.
+  const aim = int(post) ? get('SELECT id FROM posts WHERE id=? AND thread=?', int(post), t.id) : null; if (aim) page = Math.floor(get('SELECT COUNT(*) n FROM posts WHERE thread=? AND id<?', t.id, aim.id).n / PER);
   page = Math.min(pages - 1, Math.max(0, int(page))); l.at(`Forums: ${f.name}`);
   const posts = all('SELECT * FROM posts WHERE thread=? ORDER BY id LIMIT ? OFFSET ?', t.id, PER, page * PER).map(p => ({ id: p.id, who: p.deleted ? '' : p.who, body: p.deleted ? '' : p.body, at: p.at, edited: p.edited, deleted: p.deleted, mine: p.uid === l.user.id, fresh: p.id > upto && p.uid !== l.user.id, files: p.deleted ? [] : uploads.listFor('post', p.id) }));
   const last = posts.at(-1)?.id || 0; if (last > upto) run('INSERT INTO read_thread(uid,thread,upto) VALUES(?,?,?) ON CONFLICT(uid,thread) DO UPDATE SET upto=MAX(upto,excluded.upto)', l.user.id, t.id, last);
-  return { id: t.id, subject: t.subject, pinned: t.pinned, locked: t.locked, forum: { id: f.id, name: f.name }, posts, page, pages, mod, write: l.can(f.write_lock) && l.can('POST') && (!t.locked || mod), follow: follows(l.user.id, t.id), draft: unfinished(l, 0, t.id) };
+  return { id: t.id, subject: t.subject, pinned: t.pinned, locked: t.locked, forum: { id: f.id, name: f.name }, posts, page, pages, mod, write: l.can(f.write_lock) && l.can('POST') && (!t.locked || mod), follow: follows(l.user.id, t.id), draft: unfinished(l, 0, t.id), ...(int(post) ? { aim: aim?.id || 0 } : {}) };
 }
 // A number is never used twice, even after what had it is gone, because what people have read is kept by number.
 const NEXT = w => `(SELECT MAX(COALESCE((SELECT MAX(id) FROM ${w}),0), id)+1 FROM tops WHERE name='${w}')`;
