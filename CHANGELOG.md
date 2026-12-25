@@ -1,5 +1,13 @@
 # Changes
 
+## 2.34.2
+
+**The Console**
+
+- What you can do with somebody who is online has a bar between each: More | Help | Disconnect | Block.
+- Members on SSH show as *SSH* in that list. The place was empty before.
+- The line that tells a member that you see their screen begins with `***` and has the color of the board's other notices, like the line that says it is over.
+
 ## 2.34.1
 
 **The terminal**
