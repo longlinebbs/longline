@@ -1,5 +1,29 @@
 # Changes
 
+## 2.33.0
+
+A live Console, and visits to other boards.
+
+**The Console**
+
+- **Online shows what happens, as it happens.** Below the list of who is on stand the last entries of the log. In a terminal, **L** in the Console shows both on one screen that keeps itself up to date.
+- **A page for each member,** under *More*: what they did, where their credits came from and went, and what they are doing now. In a terminal it is `I` and their number.
+- **Give or take credits** there, with a reason. The member is told, and the log keeps it. In a terminal, `C 3 50 for the drawing`.
+- **View as this member** shows which menus, forums, libraries and channels they can open, and which key the others need. It shows nothing of theirs and changes nothing.
+- **Help this member** shows you the screen of somebody on Telnet, SSH or the terminal in the browser. They are asked first and have to type YES. Each part they open says that you see it, mail and account pages stay hidden, you cannot type for them, and ESC ends it. The log says who looked and when.
+
+**Other boards**
+
+- **Members can visit other bulletin boards from yours,** by Telnet, in the browser or in a terminal. You choose which: the list is in the Console, under Modules, Other boards. It goes on the menu when it has a board in it. Members cannot type an address of their own, and addresses inside your server and its network are refused.
+- To come back, type `+++` and wait a second, or press Ctrl+].
+- Files cannot be sent or fetched during a visit.
+
+**For people who write modules**
+
+- `api.award` takes a third argument, what the credits are for. The member's page shows it.
+
+The database of the board changes with this version, so an older version cannot open it afterward. The backup that an update makes first can.
+
 ## 2.32.0
 
 Versions of a file, answers in Chat, and an address for every post.

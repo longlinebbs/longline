@@ -56,7 +56,7 @@ export function add(l, a) {
 }
 // The newest of the versions that have been approved, counting on from one.
 const head = id => { for (let n = 0, x; n < 500 && (x = newerThan(id)); n++) id = x.id; return id; };
-function publish(id, b) { const f = get('SELECT * FROM files WHERE id=?', id); run('INSERT INTO file_fts(rowid,name,descr,who) VALUES(?,?,?,?)', id, f.name, f.descr, f.who); if (b.reward) { award(f.uid, b.reward); tell(f.uid, 'notice', { text: `${f.name} earned you ${b.reward} credits.` }); } }
+function publish(id, b) { const f = get('SELECT * FROM files WHERE id=?', id); run('INSERT INTO file_fts(rowid,name,descr,who) VALUES(?,?,?,?)', id, f.name, f.descr, f.who); if (b.reward) { award(f.uid, b.reward, `${f.name}, in ${b.name}`); tell(f.uid, 'notice', { text: `${f.name} earned you ${b.reward} credits.` }); } }
 const file = (l, id) => { const f = get('SELECT * FROM files WHERE id=?', int(id)); need(f, 'That file is gone.', 404); const b = lib(l, f.lib); return { f, b, mod: isMod(l, b) }; };
 export function look(l, id) { const { f, mod } = file(l, id); need(f.approved || mod || f.uid === l.user.id, 'That file is waiting for approval.', 403); return f; }
 export function approve(l, { id }) { const { f, b, mod } = file(l, id); need(mod, 'Only this library\'s moderators can approve files.', 403); if (f.approved) return; tx(() => { run('UPDATE files SET approved=1, at=? WHERE id=?', now(), f.id); const n = f.replaces && get('SELECT id FROM files WHERE replaces=? AND approved=1 AND id<>?', f.replaces, f.id); if (n) run('UPDATE files SET replaces=? WHERE id=?', head(n.id), f.id); publish(f.id, b); }); tell(f.uid, 'notice', { text: `${f.name} is now in ${b.name}.` }); audit(l.user.name, `Approved ${f.name} in ${b.name}`); }

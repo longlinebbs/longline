@@ -152,7 +152,7 @@ The number goes up when something is added or changed, and the changes are liste
 | `api.tell(userId, data)`, `api.broadcast(data)` | Sends to your browser code, and to `line.onModule` in the terminal |
 | `api.notify(userId, text)` | Shows a notice wherever the member is |
 | `api.charge(user, credits, what)` | Takes credits, or refuses with a clear message |
-| `api.award(userId, credits)` | Gives credits |
+| `api.award(userId, credits, why)` | Gives credits. `why` shows on the member's page in the Console, and is the name of the module if you leave it out |
 | `api.need(condition, message)` | Refuses with a message the member sees |
 | `api.menuItem({ keys: 'CK', label, descr })` | Adds the module to the menu the first time it loads, using the first free key |
 | `api.every(ms, fn)` | A timer that pauses while the module is turned off |

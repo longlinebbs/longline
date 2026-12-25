@@ -109,6 +109,24 @@ There are sixteen ink colours and eight paper colours, as terminals have. Two br
 
 A drawing with variables in it says something different to each person who looks.
 
+## Watching over the board
+
+**Online**, the first tab of the Console, shows who is on, what they are doing, and what happens as it goes into the log. In a terminal, `L` in the Console shows the same on one screen that keeps itself up to date.
+
+**More**, beside a member, opens their page: what they did, their credits, and what they are doing now. **Give or take credits** needs a reason, which the member sees. Credits for time online are not listed one by one. What came before version 2.33.0 is not there.
+
+**View as this member** works out from their class and keys which menus, forums, libraries and channels they can open. Use it to see why somebody cannot find something. It opens nothing of theirs.
+
+**Help** is there for members on Telnet, SSH and the terminal in the browser. It asks them first, and they have to type YES. You then see what they see, from that moment on. Their mail, their account pages and whispers stay hidden, you cannot type for them, and they can end it with ESC. Each time is in the log. While somebody is in a door or on another board, no question can be put to them. Only a member with the SYSOP key can do any of this.
+
+## Other boards
+
+Members can visit other bulletin boards by Telnet from yours. Put them on the list in the Console, under Modules, **Other boards**: a name, the address, the port, and a line about it. When the list has a board in it, *Other boards* goes on the menu.
+
+It is kind to ask the sysop of a board before you list it. To them, every visitor from here comes from the address of your server, so if they block one, they block all.
+
+Members cannot type an address of their own, and addresses inside your server and its network are refused, so that nobody can use your board to reach other machines. For a board on your own network, turn on **Allow boards on this server and on your own network**. The log says who visited which board, unless you turn that off, and never what they did there. Telnet has no encryption, and members are told so before each visit.
+
 ## E-mail and notices
 
 Under **Modules, E-mail and notices**. There are two halves, and either works without the other.
