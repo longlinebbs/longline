@@ -1,5 +1,15 @@
 # Changes
 
+## 2.29.1
+
+Fixes for The Longline Daily.
+
+- **The weather at night has a moon**, and frost has a picture of its own. A clear or frosty night had a sun.
+- **The chance of rain or snow says when.** The higher number of the day and the night stood beside the day, so a sunny day could seem to have a wet one.
+- **The buttons and the Extra! line are as wide as the paper.** On a wide screen they reached past its edge.
+- **A part with nothing in it takes one line.** Letters and small ads each took a whole band to say that there were none.
+- **A long line of code no longer shows at the bottom of the window** when the mouse is over a picture.
+
 ## 2.29.0
 
 **The Longline Daily is a real newspaper now.** The board still writes most of it. Now members write in it too, and it can have news from outside, the weather and comics.
