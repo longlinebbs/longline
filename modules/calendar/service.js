@@ -10,6 +10,11 @@ let api; export const init = a => { api = a; };
 const clocks = new Map(), clock = tz => { let f = clocks.get(tz); if (!f) clocks.set(tz, f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' })); return f; };
 const wall = (at, tz) => { const p = Object.fromEntries(clock(tz).formatToParts(at).map(x => [x.type, +x.value])); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) + at % 1000; }; // the time on the wall there, written as if it were UTC
 const real = (w, tz) => { let t = w - (wall(w, tz) - w); t = w - (wall(t, tz) - t); return t; };
+// A time as somebody writes it: by the clock of a place, such as 2027-01-09 19:00, or exact, with a Z or +01:00 at the end.
+export function moment(v, tz) {
+  try { clock(tz); } catch { need(false, `There is no time zone called ${str(tz, 60)}. They look like America/Chicago.`); } const s = str(v, 40), m = /^(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d)(?::\d\d(?:\.\d+)?)?(Z|[+-]\d\d:\d\d)?$/.exec(s); need(m, 'Write a time like this: 2027-01-09 19:00.'); const [y, mo, d, h, mi] = m.slice(1, 6).map(Number), w = Date.UTC(y, mo - 1, d, h, mi), x = new Date(w);
+  need(x.getUTCMonth() === mo - 1 && x.getUTCDate() === d && h < 24 && mi < 60, `There is no such time as ${s}.`); if (!m[6]) return real(w, tz); const o = m[6] === 'Z' ? 0 : (m[6][0] === '-' ? -1 : 1) * (Number(m[6].slice(1, 3)) * 60 + Number(m[6].slice(4))); return w - o * MIN;
+}
 const zone = v => { const tz = str(v, 60); try { clock(tz); return tz; } catch { return 'UTC'; } };
 export const here = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const nth = (e, n) => STEP[e.repeat] ? real(wall(e.at, e.tz) + n * STEP[e.repeat] * DAY, e.tz) : e.at;
@@ -23,7 +28,7 @@ function times(e, from, to, most = 120) {
 const next = (e, from = now()) => e.cancelled ? 0 : times(e, from, Math.max(from, e.at) + 400 * DAY, 400).find(at => !skipped(e).includes(at)) || 0;
 
 /* ---------- what somebody may see ---------- */
-const mayAdd = l => !isGuest(l.user) && hasKey(l.user, cfg('lock')), sees = (u, e) => e.uid ? e.uid === u.id : hasKey(u, e.lock), changes = (l, e) => e.uid ? e.uid === l.user.id : mayAdd(l);
+const mayAdd = l => !isGuest(l.user) && l.can(cfg('lock')), sees = (u, e) => e.uid ? e.uid === u.id : hasKey(u, e.lock), changes = (l, e) => e.uid ? e.uid === l.user.id : mayAdd(l);
 const find = (l, id) => { const e = get('SELECT * FROM events WHERE id=?', int(id)); need(e && sees(l.user, e), 'That is not on the calendar any more.', 404); return e; };
 const show = (l, e, at, r) => ({ id: e.id, at, ends: at + e.ends - e.at, title: e.title, note: e.note, to: e.dest, repeat: e.repeat, mine: !!e.uid, off: !!e.cancelled || skipped(e).includes(at), all_off: !!e.cancelled, before: r ? r.before : null, edit: changes(l, e), ...(changes(l, e) ? { lock: e.lock, start: e.at, tz: e.tz, skips: STEP[e.repeat] ? skipped(e).filter(x => x > now()).length : 0 } : {}) });
 function between(l, from, to) {

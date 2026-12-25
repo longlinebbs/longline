@@ -61,6 +61,8 @@ FOR THE SYSOP
 
   The paper, Sysop's desk (operators see it too):
     Write something for today's paper or tomorrow's. It comes first
+    Articles of the co-sysop, if you let it write any, are here too. You can change
+    them or take them out. They keep saying that the board's AI assistant wrote them
     Take a story out, or put it back. That goes for late news and open polls too. A
     poll that is taken out stays out of later papers, and stays open under Polls
 

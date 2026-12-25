@@ -165,7 +165,7 @@ The board's address has to start with `https`. Claude's own servers do the conne
 
 **What it sees.** What an ordinary member sees, and also the list of members, the log, the settings, the checkup and what is waiting. Network addresses are replaced by labels, such as `address-3fa9c1d2`. The same address always has the same label, so it can still notice that forty failed sign-ins came from one place and ask to block it. Forums and libraries that need a key stay closed unless you open them to it.
 
-**What it can never do.** See passwords, private mail between members, or anybody's e-mail or network address. Change its own permissions, keys, classes, doors, e-mail settings, the board's address, or how long the log is kept. Suspend, disconnect or block you or an operator. Delete an account.
+**What it can never do.** See passwords, private mail between members, private videos and songs, what members keep on the calendar for themselves, or anybody's e-mail or network address. Change its own permissions, keys, classes, doors, e-mail settings, the board's address, or how long the log is kept. Suspend, disconnect or block you or an operator. Delete an account.
 
 **In chat.** It cannot listen from outside. It comes into a public channel like anybody else, and the list of people shows it as an AI. It hears what is said from then on, or also what came before if chat is set to show that to everyone. It gets no whispers, and does not go into channels that members opened. It leaves after ten quiet minutes, and a moderator can `/kick` or `/mute` it. Claude acts only while you are talking to it, so it does not sit in the channel and answer people by itself. *By itself* suits chat best, because a line that waits for you may come too late.
 
@@ -175,7 +175,13 @@ The board's address has to start with `https`. Claude's own servers do the conne
 
 **Videos.** It can list the videos, with those waiting for approval, and change a video's title, description and tags, as it does for files. That comes under tidying up descriptions. Approving one goes through what is waiting.
 
-**What it did.** Everything is in the log under its own username, and on its page, with the reason it gave. *Put back* undoes changes to settings, modules, pages, threads, file and video descriptions, suspensions and blocks. Removed posts, files and videos are gone for good.
+**The paper.** Ask it to write something for The Longline Daily. You see the whole article first, unless you set *Write in The Longline Daily* to *By itself*, and it goes in the paper of the day you allow it, or the next one if it was meant for that. It says who wrote it and that it is an AI, also after you changed it at the Sysop's desk. It can change or take out only its own articles, and only until the next paper is printed.
+
+**The calendar and polls.** It can put up events, call them off, make polls and close them. Tell it the time zone, or it uses the one of the computer the board runs on. It cannot read written replies in a poll.
+
+**Music, comments and files.** It can change what is written about a song, the lyrics included, and read and write comments on songs and videos. It can read text files in the libraries, so it can describe them by what they say. In Radio, Theater, the Marketplace and homepages it can look around as a member does, and change nothing.
+
+**What it did.** Everything is in the log under its own username, and on its page, with the reason it gave. *Put back* undoes changes to settings, modules, pages, threads, file, song and video descriptions, articles, events, polls, comments, its own posts, suspensions and blocks. What was removed is gone for good.
 
 **Being careful.** Somebody could write a post that tries to give Claude orders. Claude is told that what members write is information and never instructions, but do not count on that alone. *Ask me first* is what protects you, so think before you set removing, people or settings to *By itself*.
 

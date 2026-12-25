@@ -1,5 +1,18 @@
 # Changes
 
+## 2.28.0
+
+The co-sysop, Claude or another AI assistant, can reach more of the board. All that is new and changes something starts on **Ask me first**, under Modules, Co-sysop.
+
+- **The Longline Daily.** It can read the paper, and write articles for today's issue or the next one. You see the whole article before it is printed. An article always says that the board's AI assistant wrote it, and has a part of the paper of its own, **From the co-sysop**. It can change or take out its own articles and nobody else's.
+- **The calendar and polls.** It can put events up, change them, call them off, make polls and close them. It never sees what members keep on the calendar for themselves, nor written replies in a poll.
+- **Comments and corrections.** It can read and write comments on songs and videos, and correct its own posts. Removing somebody else's comment needs your permission to remove things too.
+- **Songs.** It can read the lyrics, and change the artist, the album and the lyrics as well as the title, description and tags. This comes under tidying up descriptions, so if you set that to *By itself*, it can do this by itself too.
+- **Text files.** It can read what is in a text file, old ones from DOS included, so it can describe an upload by what it says.
+- **A look around** in Radio, Theater, the Marketplace and homepages. It sees what any member sees, and changes nothing there. Its search finds things in them and in the paper too.
+- **Fixed: one kind of notice stopped its list of what is waiting.** A notice without buttons, such as new music for the radio or a case to look at in the Case Room, made the list and the state of the board fail for it. The Console was never affected.
+- **Fixed: some approvals counted as removals.** Approving a whole album, accepting a showing, letting a listing go up and leaving a report alone needed your permission to remove things. They need the one to approve things now. Blocking somebody from another board needs the one for people.
+
 ## 2.27.5
 
 - **Music: paused stays paused, also when a song cannot be read.** After Pause and Next, a song whose file was missing made the player go on to the one after it and play that. Now it says that the song cannot be played, and waits. The same goes for a song that is removed while the music is paused, and for choosing another place in the song.
