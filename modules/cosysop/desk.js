@@ -39,11 +39,11 @@ export const mode = (tool, args) => { const g = [].concat(tool.group(args)).map(
 // One thing the co-sysop wants to do. Either it is done, or it waits here for the sysop.
 export async function wants(name, args, why, u) {
   const tool = TOOLS[name], how = mode(tool, args); need(how !== 'no', 'The sysop does not let you do that. It is set to “Not at all”.', 403); why = str(why, 500); need(why, 'Say why, in a sentence. The sysop reads it.');
-  const { text, more } = await describe(name, args, doer(u), reader(u)); // refuses here if it makes no sense
+  const { text, more, pic } = await describe(name, args, doer(u), reader(u)); // refuses here if it makes no sense
   if (how === 'yes' && tool.quiet) { limit('cosysop-chat', 40, 600000, 'You have said a lot. Let the others talk for a while.'); return (await change(name, args, doer(u))).text; } // everybody in the channel saw it, so it needs no list of its own
-  if (how === 'yes') { limit('cosysop-do:' + cfg('an_hour'), cfg('an_hour'), 36e5, 'That is all the sysop lets you do in an hour. Try again later.'); const done = await change(name, args, doer(u)); file({ state: 'done', by: 'itself', name, args, why, text, more, said: done.text, undo: done.undo || null, when: now() }); return done.text; }
+  if (how === 'yes') { limit('cosysop-do:' + cfg('an_hour'), cfg('an_hour'), 36e5, 'That is all the sysop lets you do in an hour. Try again later.'); const done = await change(name, args, doer(u)); file({ state: 'done', by: 'itself', name, args, why, text, more, pic, said: done.text, undo: done.undo || null, when: now() }); return done.text; }
   const same = waiting().find(r => r.name === name && JSON.stringify(r.args) === JSON.stringify(args)); if (same) return `You have already asked for this. It is request ${same.id}, and the sysop has not answered yet.`;
-  need(waiting().length < 50, 'Fifty requests are waiting for the sysop already. Wait until some are answered.', 429); const r = file({ state: 'waiting', name, args, why, text, more });
+  need(waiting().length < 50, 'Fifty requests are waiting for the sysop already. Wait until some are answered.', 429); const r = file({ state: 'waiting', name, args, why, text, more, pic });
   broadcast('notice', { text: `${u.name} asks: ${text}` }, l => l.can('SYSOP')); for (const uid of new Set(conns().map(c => c.uid))) bus.emit('wrote', uid, { kind: 'cosysop', ref: r.id, who: u.name, subject: text });
   return `The sysop has been asked, as request ${r.id}. Nothing has changed yet. my_requests shows the answer.`;
 }
@@ -59,7 +59,7 @@ export const mine = () => all().slice(0, 30).map(r => ({ request: r.id, asked: n
 export const checkup = add => { const cs = conns(); if (!cs.length) return; const list = Object.entries(modules.get('cosysop').config).filter(([k, d]) => d[2]?.options && cfg(k) === 'yes').map(([, d]) => d[1].toLowerCase()); add('ok', `${[...new Set(cs.map(c => c.client))].join(' and ')} can come in as co-sysop. ${list.length ? `By itself it may: ${list.join('; ')}.` : 'It may do nothing without asking you.'}`); };
 
 /* ---------- the sysop's page ---------- */
-const show = r => ({ id: r.id, at: r.at, when: r.when, state: r.state, text: r.text, more: r.more || '', why: r.why, by: r.by, said: r.said, undo: !!r.undo });
+const show = r => ({ id: r.id, at: r.at, when: r.when, state: r.state, text: r.text, more: r.more || '', pic: r.pic || 0, why: r.why, by: r.by, said: r.said, undo: !!r.undo });
 function desk(l) { sys(l); const a = all(); return { address: door.address(), ready: door.ready(), name: account()?.name || '', conns: conns().map(c => ({ id: c.id, client: c.client, host: c.host, at: c.at, last: c.last, who: userById(c.uid)?.name || '' })), waiting: waiting().map(show), done: a.filter(r => r.state !== 'waiting').slice(0, 50).map(show) }; }
 export const rpc = {
   desk, yes, no, undo, drop: (l, { id }) => { sys(l); drop(str(id, 40), l.user.name); return desk(l); },

@@ -177,6 +177,8 @@ The board's address has to start with `https`. Claude's own servers do the conne
 
 **The paper.** Ask it to write something for The Longline Daily. You see the whole article first, unless you set *Write in The Longline Daily* to *By itself*, and it goes in the paper of the day you allow it, or the next one if it was meant for that. It says who wrote it and that it is an AI, also after you changed it at the Sysop's desk. It can change or take out only its own articles, and only until the next paper is printed.
 
+**News and comics.** Ask it, "Write today's news for the paper". It looks at what you chose under News and weather in The Longline Daily, reads several sources, and writes in its own words, with the sources under the story. The board refuses a story on a subject that is off, one without sources, and one that uses a site you do not want. It can draw a picture for a story, or a comic strip, and you see the picture before you press Allow. It can be wrong, so read a news story before you allow it. It does not go looking for news by itself: ask it, or make a scheduled task in Claude.
+
 **The calendar and polls.** It can put up events, call them off, make polls and close them. Tell it the time zone, or it uses the one of the computer the board runs on. It cannot read written replies in a poll.
 
 **Music, comments and files.** It can change what is written about a song, the lyrics included, and read and write comments on songs and videos. It can read text files in the libraries, so it can describe them by what they say. In Radio, Theater, the Marketplace and homepages it can look around as a member does, and change nothing.
@@ -519,7 +521,7 @@ All of them are on to begin with, and can be turned off or closed with a key und
 
 | Part | What it is |
 | --- | --- |
-| [The Longline Daily](parts/daily.txt) | A newspaper that the board writes every night, with a private briefing for each member |
+| [The Longline Daily](parts/daily.txt) | A newspaper that the board and its members write, with news, weather, letters, comics, and a private briefing for each member |
 | [Daily Puzzle Arcade](parts/puzzles.txt) | Twelve small puzzles, new every midnight |
 | [Achievements](parts/achievements.txt) | Badges, titles and cards to collect |
 | [Homepages](parts/homepages.txt) | Pages that members make for themselves, on a street of their own |

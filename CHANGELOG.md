@@ -1,5 +1,22 @@
 # Changes
 
+## 2.29.0
+
+**The Longline Daily is a real newspaper now.** The board still writes most of it. Now members write in it too, and it can have news from outside, the weather and comics.
+
+- **Letters to the editor, articles, small ads and comics** from members. They press **Write for the paper**. You see everything first at the Sysop's desk, and print it today, in the next paper or on a day you choose, or turn it down and say why. You can answer a letter, and give a regular writer a column with a name. Members can take back what they wrote, also out of an old paper.
+- **Pictures** with a caption, from a computer or from ANSI Art. A browser makes a photo smaller and leaves out what the camera wrote into it. A comic strip folds up on a phone, one panel under the other. Drawings from ANSI Art show on Telnet too.
+- **News from outside, on the subjects you choose.** Under **News and weather** you turn subjects on and off, add your own, and say how many stories a paper takes, which words to leave out and which sites not to use. Politics, world news and most others begin turned off. Headlines come from feeds that you add: the headline, the source and a link, never the story. Members can leave subjects out of their own copy, if you let them.
+- **News stories and comics by the co-sysop.** Claude can read the news when you ask it to, write a story in its own words with its sources under it, draw a picture for it, and draw a comic strip. The board refuses one on a subject that is off or without sources. You see the whole story and its picture before it is printed.
+- **The weather** from the National Weather Service, for a town in the United States. It is off until you choose a place.
+- **Put it first.** You choose what leads the front page, or let the paper choose. **Drafts** can wait at the desk until they are ready.
+- **Extra!** prints a headline above today's paper and tells everybody online.
+- **On Sundays** the paper is bigger, with the week in review and a member to meet, from what they say in the Registry.
+- **Who leads in each game**, new listings from the Marketplace, tonight on Radio and in the Theater, what was in the paper a month or a year ago, and corrections.
+- **Talk about this** under a story opens a thread about it in the forum you name.
+- **Print it** prints the paper as a newspaper, without the menus.
+- In a terminal the paper has all of this too, and members can write a letter there.
+
 ## 2.28.0
 
 The co-sysop, Claude or another AI assistant, can reach more of the board. All that is new and changes something starts on **Ask me first**, under Modules, Co-sysop.

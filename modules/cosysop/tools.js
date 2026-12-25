@@ -60,7 +60,7 @@ function queue(l, op) {
 const waiting = (l, op, item, choice) => { const x = queue(l, op).find(q => q.item === item); need(x, 'That is not waiting any more. Look at the list again.', 404); need(x.acts.length, 'That has no answer that you can give. The sysop has to look at it.'); const a = x.acts.find(([n]) => n.toLowerCase() === String(choice).trim().toLowerCase()); need(a, `The answers to that are: ${x.acts.map(([n]) => n).join(', ')}.`); return { x, a }; };
 
 // Which permission an answer needs. One that nobody thought of counts as a removal, and a test fails when a part of Longline gives one that is not here.
-export const ANSWERS = [[/^(approve|approve all \d+ from this album|dismiss|accept|leave it|the report is dealt with|it can go up|yes|only here)$/, 'approve'], [/^(suspend|block them)$/, ['approve', 'people']], [/^skip this version$/, ['approve', 'settings']], [/^(remove|take (it|the name|both names) away|take the old name off its ribbons)$/, ['approve', 'remove']]];
+export const ANSWERS = [[/^(approve|approve all \d+ from this album|dismiss|accept|turn it down|leave it|the report is dealt with|it can go up|yes|only here)$/, 'approve'], [/^(suspend|block them)$/, ['approve', 'people']], [/^skip this version$/, ['approve', 'settings']], [/^(remove|take (it|the name|both names) away|take the old name off its ribbons)$/, ['approve', 'remove']]];
 export const answerGroup = s => ANSWERS.find(([re]) => re.test(String(s).trim().toLowerCase()))?.[1] || ['approve', 'remove'];
 
 /* ---------- settings ---------- */
@@ -176,5 +176,5 @@ export const catalogue = () => Object.entries(TOOLS).filter(([, t]) => there(t))
   annotations: t.group ? { title: t.title, readOnlyHint: false, destructiveHint: !!t.danger, openWorldHint: false } : { title: t.title, readOnlyHint: !t.turn, ...(t.turn ? { destructiveHint: false } : {}), openWorldHint: false },
 }));
 export const look = (name, args, l, op) => TOOLS[name].see(l, op, args);
-export const describe = async (name, args, op, l) => { const r = await TOOLS[name].tell(args, op, l); return { text: r.text, more: r.more || '' }; };
+export const describe = async (name, args, op, l) => { const r = await TOOLS[name].tell(args, op, l); return { text: r.text, more: r.more || '', pic: r.pic || 0 }; };
 export const change = async (name, args, op) => await TOOLS[name].act(args, op);

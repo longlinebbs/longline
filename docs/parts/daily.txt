@@ -1,5 +1,5 @@
 THE LONGLINE DAILY
-A newspaper for a Longline BBS that the board writes itself.
+A newspaper for a Longline BBS that the board and its members write.
 
 Every night at midnight, by the board's clock, it prints an issue about the day that
 ended: who joined, what is new in the forums, files, videos and drawings, who took
@@ -53,18 +53,54 @@ OLD PAPERS, AND E-MAIL
   daily letter.
 
 
+WRITING FOR THE PAPER
+
+  Members press "Write for the paper". They can send a letter to the editor, an
+  article with a picture, a small ad, or a comic strip. In a terminal, W writes a
+  letter. Nothing is printed before an operator has looked at it, but small ads can be
+  let in at once if you choose so.
+
+  Under "What you sent" they see what became of each one. Until it is printed they can
+  change or delete it. Afterwards they can take it back, also out of an old paper. What
+  somebody wrote goes when their account is deleted.
+
+  A picture is made smaller by the browser, which also leaves out what a camera wrote
+  into it, such as the place. A strip with gaps between its panels folds up on a phone.
+
+
 FOR THE SYSOP
 
-  Console, Modules, The Longline Daily:
-    Its name and the line under it, how many papers to keep, whether it says who
-    joined, lists files, tells of homepages, and shows on the main menu page
-
   The paper, Sysop's desk (operators see it too):
-    Write something for today's paper or tomorrow's. It comes first
-    Articles of the co-sysop, if you let it write any, are here too. You can change
-    them or take them out. They keep saying that the board's AI assistant wrote them
+    Waiting for you: print it today, in the next paper or on a day you choose. Answer a
+    letter, name a column, or turn it down and say why. It also waits on the Console
+    Write something: an article, a news story, a comic or a correction. Keep it as a
+    draft, or have it printed on a day. Your username is printed only if you tick it
+    Put it first: choose what leads the front page
+    Extra!: a headline above today's paper, which everybody online hears of at once
     Take a story out, or put it back. That goes for late news and open polls too. A
     poll that is taken out stays out of later papers, and stays open under Polls
+    Articles of the co-sysop, if you let it write any, are here too. You can change
+    them or take them out. They keep saying that the board's AI assistant wrote them
+
+  News and weather, for the sysop only, from the desk or Console, Modules:
+    Subjects: turn each on or off, and add your own. Space, technology, retro computing
+    and games begin turned on, and the others off
+    Feeds: an address, a name and a subject for each. The paper prints the headline,
+    the source and a link, never the story. Look at a site's rules before you add it
+    Place: a town for the weather and local news. The paper prints its name, so choose
+    a larger town nearby if you do not want to say where you live
+    How many stories, words to leave out, sites not to use, and who can read the news
+    The board asks feeds and the weather service every two hours, and asks nobody
+    anything until you have added a feed or a place. What you change counts for today's
+    paper and later ones. Older ones stay as they were printed
+
+  Console, Modules, The Longline Daily:
+    What it takes from members, the forum for talk about articles, the Sunday edition,
+    its name and the line under it, how many papers to keep, whether it says who
+    joined, lists files, tells of homepages, and shows on the main menu page
+
+  Pictures are kept in the board's database, so backups have them. They go when the last
+  paper with them goes.
 
 
 FOR PEOPLE WHO WRITE ADD-ONS

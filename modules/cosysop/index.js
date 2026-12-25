@@ -8,14 +8,14 @@ import { quiet } from './seat.js';
 const HOW = [['ask', 'Ask me first'], ['yes', 'By itself'], ['no', 'Not at all']], how = (label, hint) => ['ask', label, { options: HOW, hint }];
 export default {
   off: true, lock: 'SYSOP', // it starts turned off, and nobody but the sysop sees it
-  name: 'Co-sysop', version: '1.2.0', kind: 'service', sort: 12, descr: 'Lets Claude, or another AI assistant, help you run the board. You decide what it may do by itself.', web: 'client.js', views: ['cosysop'], page: ['#/cosysop', 'Connect it, answer what it asks, and see what it has done'], rpc: desk.rpc,
+  name: 'Co-sysop', version: '1.3.0', kind: 'service', sort: 12, descr: 'Lets Claude, or another AI assistant, help you run the board. You decide what it may do by itself.', web: 'client.js', views: ['cosysop'], page: ['#/cosysop', 'Connect it, answer what it asks, and see what it has done'], rpc: desk.rpc,
   config: {
     approve: how('Approve what is waiting, and close reports', 'New members, files, videos and music that wait for an answer, and reports from members.'),
     moderate: how('Lock, pin and move threads, and tidy up file, video and song descriptions', 'For a song also the artist, the album and the lyrics.'),
     remove: how('Remove posts, files, videos and songs', 'Also what members said in comments, events and polls, if it may touch those at all. What it removes is gone for good.'),
     people: how('Suspend and disconnect members, and block addresses', 'It can never do this to you or to an operator.'),
     write: how('Write in the forums, and announce things to everyone online', 'Everything it writes is under its own username.'),
-    paper: how('Write in The Longline Daily', 'Its articles say that the board’s AI assistant wrote them. It can change or take out its own, and nobody else’s.'),
+    paper: how('Write in The Longline Daily', 'Articles, news with its sources, and comics. They say that the board’s AI assistant made them. It can change or take out its own, and nobody else’s. Which subjects it may write about is under The Longline Daily.'),
     events: how('Put events on the calendar, and make polls', 'It can also change them, call them off and close them, whoever made them. It never sees what members keep for themselves.'),
     comments: how('Comment on songs and videos, and correct its own posts'),
     chat: how('Talk in chat', 'It has to come into a public channel to read it, and everybody there sees it, marked as an AI. Set to “Ask me first”, it reads freely and asks before each line.'),

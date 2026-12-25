@@ -10,7 +10,7 @@ A bulletin board system for Linux, in the spirit of The Major BBS and Worldgroup
 
 - **Talk:** live chat, forums, private mail, polls, a calendar with reminders, and news of replies by e-mail or on a phone
 - **Share:** file libraries, videos, music with albums and lyrics, a radio station, a theater for watching together, homepages, a marketplace, and an ANSI art editor
-- **Come back for:** a daily newspaper, twelve small puzzles every day, badges, and tournaments
+- **Come back for:** a daily newspaper that members write for, twelve small puzzles every day, badges, and tournaments
 - **Look:** ordinary pages, an 80-column terminal, or a desktop with windows, themes, shortcuts, friends and instant messages, which works on a phone too
 - **Play:** a casino, two MUDs, trivia, Drop Four, a town to build, a galaxy, rival realms, a stock exchange, mysteries to solve and animals to bring up, plus DOS and Linux door games
 - **Connect:** share forums, chat, letters and games with other Longline boards

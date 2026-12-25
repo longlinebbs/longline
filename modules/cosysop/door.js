@@ -112,5 +112,5 @@ export async function http(req, res, { p, url, ip, json, sameOrigin, page }) {
   const [id, s] = (String(req.headers.authorization || '').match(/^Bearer\s+([\w-]+\.[\w-]+)$/i)?.[1] || '').split('.'), c = conn(id || ''), h = sha(s || ''), k = c?.keys.find(x => same(x.h, h) && x.ends > now()), u = k && good(c);
   if (!u) { req.resume(); limit('cosysop-bad:' + netOf(ip), 120, 60000); return json(res, 401, { error: id ? 'invalid_token' : 'unauthorized', about: 'This address is for an AI assistant helping the sysop. People use the board itself.' }, { 'www-authenticate': `Bearer ${id ? 'error="invalid_token", ' : ''}resource_metadata="${base()}${ABOUT[1]}", scope="cosysop"` }); }
   if (!post) { req.resume(); return json(res, 405, { error: 'Use POST.' }, { allow: 'POST' }); }
-  if (now() - c.last > 60000) { c.last = now(); desk.saveConn(c); } const [code, d] = await mcp(req, await read(req), c, u); if (d) return json(res, code, d); res.writeHead(code); res.end();
+  if (now() - c.last > 60000) { c.last = now(); desk.saveConn(c); } const [code, d] = await mcp(req, await read(req, 900000), c, u); if (d) return json(res, code, d); res.writeHead(code); res.end();
 }
