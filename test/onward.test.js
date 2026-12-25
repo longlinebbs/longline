@@ -1,0 +1,23 @@
+// Finding things and going on with a game from a terminal, and the main menu page in a browser.
+import test from 'node:test'; import assert from 'node:assert/strict'; import path from 'node:path'; import { DatabaseSync } from 'node:sqlite'; import { board, until } from './helpers.js';
+const wide = t => Math.max(...t.text.split(/\r?\n/).map(x => [...x.replace(/.*\r/, '')].length));
+test('Search in a terminal finds what it finds in a browser, opens it, and comes back', async () => {
+  const b = await board({ signup_limit: 100 }); let t, g; try {
+    const boss = await b.login('Boss', 'sysop-pass'), ann = await b.join('Ann'), M = (c, id, fn, args = {}) => c.call('module.call', { id, fn, args }), W = 'Maplecomet';
+    await M(boss, 'daily', 'write', { title: `${W} observatory opens, with a headline that goes on for so long that no line can hold`, body: 'Opening night' }); const th = await boss.call('forums.start', { forum: 2, subject: `About ${W}`, body: `I saw the ${W} last night.` }); const lib = (await boss.call('libs.list'))[1]?.id || 2, up = await boss.upload('maplecomet.txt', 'data'); await boss.call('libs.add', { lib, upload: up, name: `${W}.txt`, descr: 'All about it' }); await M(boss, 'homepages', 'save', { title: `The ${W} page`, about: 'Hi', aud: 'all' }); await M(boss, 'market', 'post', { kind: 'sale', title: `${W} telescope`, text: 'Works', price: '$40', days: 30 }); void th;
+    const r = await ann.call('search.find', { q: W }), ids = Object.entries(r).filter(([, l]) => l.length).map(([k]) => k).sort(); assert.deepEqual(ids, ['daily', 'forums', 'homepages', 'libs', 'market']);
+    t = await b.telnet('Ann', 'caller-pass'); await t.type('S', 'Search for:'); t.clear(); t.send(W + '\r\n'); await t.expect('Number to open'); const seen = t.text; for (const x of ['Posts', 'Files', 'In the paper', 'Homepages', 'Marketplace', `About ${W}`, `${W}.txt`, `The ${W} page`, `${W} telescope`, `${W} observatory opens`]) assert.ok(seen.includes(x), x + '\n' + seen); assert.ok(wide(t) <= 80, String(wide(t))); const no = x => { const m = seen.split(/\r?\n/).find(y => y.includes(x)).match(/(\d+)\s/); return m[1]; };
+    const go = async (x, want, out) => { t.clear(); t.send(no(x) + '\r\n'); await t.expect(want); for (const k of out) { t.send(k); await new Promise(r => setTimeout(r, 250)); } await t.expect('Number to open'); };
+    await go(`About ${W}`, 'last night', ['\r']); await go(`${W}.txt`, 'SHA-256', ['n', ' ']); await go(`The ${W} page`, 'number 1', ['x\r\n']); await go(`${W} telescope`, 'Works', ['x']); await go(`${W} observatory opens`, 'Opening night', ['x\r\n']);
+    t.clear(); t.send('nothinglikethis\r\n'); await t.expect('Nothing matches.'); await boss.call('admin.module.save', { id: 'daily', enabled: false }); t.clear(); t.send(W + '\r\n'); await t.expect('Number to open'); assert.ok(!t.text.includes('observatory')); t.send('x\r\n'); await t.expect('Main menu>');
+    g = await b.telnet('', '').catch(() => null); assert.doesNotMatch(b.log, /Error/);
+  } finally { t?.s.destroy(); g?.s.destroy(); await b.stop(); }
+});
+test('Continue playing: a game somebody has going, in both places, and nothing when there is none', async () => {
+  const b = await board({ signup_limit: 100 }); let t; try {
+    const boss = await b.login('Boss', 'sysop-pass'), ann = await b.join('Ann'); assert.deepEqual((await ann.call('home.get')).playing, []); t = await b.telnet('Ann', 'caller-pass'); assert.doesNotMatch(t.text, /Continue playing/); t.s.destroy();
+    const M = (fn, args = {}) => ann.call('module.call', { id: 'puzzles', fn, args }), p = await M('today').catch(() => null); void p; const d = new DatabaseSync(path.join(b.dir, 'board.db')); d.exec('PRAGMA busy_timeout=4000'); const id = d.prepare("SELECT id FROM users WHERE name='Ann'").get().id; d.prepare("INSERT OR REPLACE INTO moddata(module,k,v) VALUES('undertow',?,?)").run('p:' + id, JSON.stringify({ lv: 3 })); d.close();
+    const g = (await ann.call('home.get')).playing; assert.deepEqual(g.map(x => [x.id, x.text, x.terminal]), [['undertow', 'Level 3', true]]); t = await b.telnet('Ann', 'caller-pass'); assert.match(t.text, /\[\+\] Continue playing/); t.clear(); await t.type('+', 'Number to go on with'); assert.match(t.text, /1 +Undertow +Level 3/); t.send('x\r\n'); await t.expect('Main menu>');
+    await boss.call('admin.module.save', { id: 'undertow', enabled: false }); assert.deepEqual((await ann.call('home.get')).playing, []); t.clear(); t.send('\r\n?\r\n'); await until(() => /Main menu>/.test(t.text)); t.clear(); await t.type('+', 'Type one of the keys'); 
+  } finally { t?.s.destroy(); await b.stop(); }
+});

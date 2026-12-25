@@ -1,5 +1,27 @@
 # Changes
 
+## 2.30.0
+
+Find things from a terminal, go on where you left off, and see tomorrow's paper today.
+
+**Search on Telnet and SSH**
+
+- **It finds everything that Search in a browser finds.** What was in the newspaper, on homepages, in the Marketplace and in the Theater was left out, and it said "Nothing matches".
+- **Every result has a number.** Type it to open that post, file, paper or page. When you leave it you are back at the list. Type other words to search again.
+
+**Continue playing**
+
+- **The main menu page shows the games you have going,** up to three, the ones that wait for you first. Only the desktop did.
+- **On Telnet and SSH, + on the main menu lists them,** and a number goes on with one. A game that has no terminal side is marked, with its address.
+
+**The Longline Daily**
+
+- **See the next paper before it is printed,** at the Sysop's desk, as a member or as a guest sees it. It says what is held back and why, what waits for you to decide, and what is for a later day. Looking at it changes nothing.
+
+**For people who write modules**
+
+- Module api 5: `hits` says what search results look like in a terminal, `terminal` is told what to open, and `ui.open` opens another module. Modules written for older boards work as before.
+
 ## 2.29.7
 
 The Longline Daily, with real stories in it, and numbers that are used only once.

@@ -46,6 +46,8 @@ To sell memberships, set a member's class and the date it ends. Longline does no
 
 The menu is yours to arrange. The same menu appears in the browser and over Telnet, and the letter is the same in both. An item opens one of: `module:name`, such as `module:chat` or `module:casino`; `page:name`; `door:name`; `menu` (a submenu); `admin` (the Console); or `url:https://…`. The names are `chat`, `mail`, `forums`, `libs`, `videos`, `polls`, `registry`, `who`, `search`, `account`, `pages`, `doors`, `terminal` and the games'. Items for a module that is off, or that a member has no key for, are hidden.
 
+**Continue playing.** On the main menu in a terminal, somebody who has a game going also gets **+**, which lists their games, the ones that wait for them first. It is not one of your menu items, and it goes away when there is nothing to go on with. In a browser the same list is on the main menu page. If your own drawing shows the menu, and the list of keys is turned off, say on it that **+** is there.
+
 ## Screens
 
 Every part of the board opens with a drawing: the main menu, each submenu, and every module. They are all under **Console, Screens**, and each one can be changed with **Draw it** or **Import a .ANS file**. The board comes with one for each, and **Put the original back** returns to it.

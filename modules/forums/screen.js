@@ -2,7 +2,8 @@ import { cell, hang, num, oops, pad, roomy, safe, size, when, wrap } from '../..
 import * as forums from './service.js';
 
 export const hear = { reply: d => `|10*** ${safe(d.who)} replied in “${safe(d.subject)}”` };
-export async function forumMenu(l, t) {
+export async function forumMenu(l, t, ui, arg) {
+  if (arg?.open) return readThread(l, t, arg.open);
   for (;;) {
     const fs = forums.list(l); t.say(); t.rule('Forums'); let g = null; const out = []; fs.forEach((f, i) => { if (f.grp !== g) { g = f.grp; if (g) out.push(`|03${safe(g)}`); } out.push(...hang(`|14${pad(i + 1, 3, true)} |15${pad(safe(f.name), 26)} `, f.descr, roomy(t, 32), ` ${f.fresh ? '|10' + f.fresh + ' new' : '|08' + f.posts}`)); }); await t.page(out); t.say();
     const s = (await t.line('|03Forum number, |14N|03ew posts, |14C|03atch up, |14X|03 to leave: ')).trim().toUpperCase(); if (s === 'X' || !s) return;

@@ -44,7 +44,8 @@ export function room({ store, desk, now, need, line, text, cfg, robot, news, pri
     due(today, last) {
       const had = new Set((last?.extra || []).map(x => x.id)), s = news.raw(), on = new Set(news.on().map(x => x.k)), old = store.get('next', []); let left = s.articles ? s.count : 0; const l = [], held = [], over = [];
       for (const x of waiting().filter(x => x.state === 'set' && x.day <= today).sort((a, b) => a.id - b.id)) if (had.has(x.id)) over.push(x); else if (x.kind === 'news' && x.ai && (!on.has(x.subj) || left <= 0)) held.push(x); else if (old.length + l.length < 60) { l.push(x); if (x.kind === 'news' && x.ai) left--; } else held.push(x);
-      return { l: [...old, ...l.map(({ state, day: d, top, by, held: h, ...x }) => ({ ...x, at: now() }))], top: (y => y ? 'x:' + y.id : '')(l.findLast(x => x.top)), done() { for (const x of [...l, ...over]) store.del(key(x)); for (const x of held) put({ ...x, held: true }); if (old.length) store.set('next', []); for (const id of new Set(l.map(x => x.pic))) settle(id); } };
+      const why = x => x.kind !== 'news' || !x.ai ? 'full' : !s.articles || !s.count ? 'off' : !on.has(x.subj) ? 'subject' : l.length + old.length >= 60 ? 'full' : 'count';
+      return { held: held.map(x => ({ id: x.id, title: x.title, kind: x.kind, why: why(x) })), room: 60 - old.length - l.length, left: Math.max(0, left), l: [...old, ...l.map(({ state, day: d, top, by, held: h, ...x }) => ({ ...x, at: now() }))], top: (y => y ? 'x:' + y.id : '')(l.findLast(x => x.top)), done() { for (const x of [...l, ...over]) store.del(key(x)); for (const x of held) put({ ...x, held: true }); if (old.length) store.set('next', []); for (const id of new Set(l.map(x => x.pic))) settle(id); } };
     },
     // An operator writes or changes something. `next` and `day` say when, and `draft` that it is not ready.
     write(r, { id, next, day: d, draft, top, sign, ...f }) {

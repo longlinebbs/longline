@@ -76,6 +76,8 @@ FOR THE SYSOP
     Write something: an article, a news story, a comic or a correction. Keep it as a
     draft, or have it printed on a day. Your username is printed only if you tick it
     Put it first: choose what leads the front page
+    See the next paper: how tomorrow's looks now, as a member or a guest sees it, what
+    is held back and why, and what waits for a later day. Looking changes nothing
     Extra!: a headline above today's paper, which everybody online hears of at once
     Take a story out, or put it back. That goes for late news and open polls too. A
     poll that is taken out stays out of later papers, and stays open under Polls

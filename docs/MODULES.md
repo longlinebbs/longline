@@ -109,8 +109,9 @@ All of these are optional. `l` is the connection asking, called a line in the co
 | `scoreboards()` | For a module with several games, such as Doors: `[{ name, enabled, scores }]`, where `scores()` returns what `scores()` above does. Each can have a bounty under its own name. |
 | `news(user, since)` | Returns `{ title, items: [[text, 'path'], ...] }`, what is new since that time, for the weekly letter. A path is the part of an address after `#/`, such as `thread/12`. Check what that member may see. |
 | `home(l, n)` | Returns up to `n` things for the main menu page, or `null`. The client exports `panel(data)` to draw them. |
-| `playing(l)` | For a game: what this member has going, as `{ text: 'Your turn', to: 'module/mygame', now: true }`, or `null` if they have never played. `text` is a few words. `to` is the part of an address after `#/`; leave it out for the module's own page. `now: true` says the game waits for them, and puts it first. Welcome shows it under Continue playing. |
+| `playing(l)` | For a game: what this member has going, as `{ text: 'Your turn', to: 'module/mygame', now: true }`, or `null` if they have never played. `text` is a few words. `to` is the part of an address after `#/`; leave it out for the module's own page. `now: true` says the game waits for them, and puts it first. The main menu, in a browser and in a terminal, and Welcome show it under Continue playing. |
 | `search(l, words)` | Returns rows for Search. The client exports `results(rows)`, which returns `[heading, element]`. |
+| `hits(rows, l)` | What those rows look like in a terminal: `{ title: 'Posts', rows: [{ t: 'Boats', by: 'in General', s: 'a line of it', open: 12 }] }`, in the same order. `by` and `s` can be left out. When somebody chooses a line, `terminal` is called with `{ open: 12 }` as its fourth argument, and should show that and return. Without `hits`, Search in a terminal only says how many there are. |
 | `badge(l)` | A number beside the menu item |
 | `greet(l)` | A line shown when a Telnet member reaches the main menu |
 | `tally(l, user)` | `[number, 'post', address]` for a member's registry entry |
@@ -130,7 +131,7 @@ Check permission in every function. The board checks only that the member may op
 
 ## The api's number
 
-What this page describes is the module api, and it has a number, now **4**. Write `api: 4` in your module to say which one it was made for. `api.version` is the board's own.
+What this page describes is the module api, and it has a number, now **5**. Write `api: 5` in your module to say which one it was made for. `api.version` is the board's own.
 
 The number goes up when something is added or changed, and the changes are listed here. If a module asks for a newer number than the board has, or one so old that something it may rely on is gone, the module still loads, and the sysop sees a warning in the Console, the checkup and the log. Only what this page lists is promised. The files in the board's `lib` folder, and names used by the board's own modules that are not listed here, can change with any version. So can the database's tables, and for that reason `lists`, which needs a table, is only for modules that come with the board.
 
@@ -140,6 +141,7 @@ The number goes up when something is added or changed, and the changes are liste
 | 2 | 2.11.1 | `style` |
 | 3 | 2.12.1 | `api.assistant` |
 | 4 | 2.19.0 | `playing`. Leave `api: 3` if you do not need it, and older boards stay happy. |
+| 5 | 2.30.0 | `hits`, the fourth argument of `terminal`, and `ui.open(module, what)`, which opens another module, at `what` if you give it. Leave a lower number if you do not need them. |
 
 ## What `api` offers
 
