@@ -1,0 +1,149 @@
+// FidoNet: this board connects to its hub every few hours, sends what members wrote, and gets what everybody else did.
+import crypto from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { addr, binkp, show } from '../../lib/binkp.js';
+import { audit, broadcast, cfg as board, Fail, FORMER, isGuest, need, now, stepper, str, text, userById, userByName, VERSION } from '../../lib/core.js';
+import { all, dataDir, get, run, tx } from '../../lib/db.js';
+import { assistant, setting } from '../../lib/modules.js';
+import * as uploads from '../../lib/uploads.js';
+import { unzip } from '../../lib/zip.js';
+import * as forums from '../forums/service.js';
+import * as mail from '../mail/service.js';
+import { build, read } from './packet.js';
+
+const cfg = k => setting('ftnet', k), HOUR = 3600000, MB = 1048576, ROOM = 500, KEEP = 200 * MB, PROGRAM = `Longline ${VERSION}`; let store, busy = null, told = 0; const watch = new Set();
+const say = (t, often) => { if (often && Date.now() - told < 400) return; told = Date.now(); for (const w of watch) w(t); };
+export const setStore = s => { store = s; };
+const me = () => { const a = addr(cfg('me')); return a ? show(a) : ''; }, hub = () => { const a = addr(cfg('hub')); return a ? show(a) : ''; }, box = (...p) => path.join(dataDir, 'ftn', ...p);
+const site = () => String(board('public_url') || '').replace(/^https?:\/\//, '').replace(/\/+$/, ''), tagline = () => str(cfg('tagline'), 60) || [String(board('board_name')), site()].filter(Boolean).join(' - ');
+const areas = () => all(`SELECT id,name,echo FROM forums WHERE echo<>'' ORDER BY sort,id`), ready = () => !!(me() && hub() && cfg('host') && (areas().length || store.list('a:').length || store.list('l:').length));
+const state = () => ({ at: 0, next: 0, fails: 0, ...store.get('state', {}) }), note = x => store.set('state', { ...state(), ...x }), soon = ms => { const s = state(); if (s.next > now() + ms) note({ next: now() + ms }); };
+const many = (n, a, b = a + 's') => `${n.toLocaleString('en')} ${n === 1 ? a : b}`, sys = l => need(l.can('SYSOP'), 'Only the sysop can do that.', 403);
+
+/* ---------- names ---------- */
+// Who writes under another name there. Letters that come in find the member by either.
+const pairs = v => String(v || '').split('\n').map(x => x.trim()).filter(Boolean).map(x => x.match(/^(.+?)\s*=\s*(.+)$/)?.slice(1, 3) || [x]);
+export const badNames = v => { const p = pairs(v), bad = p.find(x => x.length < 2 || x[1].length > 35); if (bad) return `Write it as username = name, with a name of up to 35 letters: ${bad[0]}`; const low = p.map(x => x[1].toLowerCase()); return low.some((x, i) => low.indexOf(x) !== i) ? 'Two members have the same name there.' : ''; };
+const known = name => pairs(cfg('names')).find(p => p[0].toLowerCase() === name.toLowerCase())?.[1], as = name => known(name) || name;
+const memberBy = name => { const p = pairs(cfg('names')).find(x => x[1]?.toLowerCase() === name.toLowerCase()), u = userByName(p ? p[0] : name); return u && u.status === 'active' && !isGuest(u) ? u : null; };
+// A number of its own for everything that goes out. It only ever grows, however fast people write.
+const number = () => { const n = Math.max(Math.floor(now() / 1000), store.get('number', 0) + 1); store.set('number', n); return `${me()} ${(n >>> 0).toString(16).padStart(8, '0')}`; };
+
+/* ---------- what the forums and the mail ask ---------- */
+const mayWrite = u => { need(!isGuest(u), 'Guests cannot write to other boards.', 403); need(u.id !== assistant(), 'This goes to other boards, where people expect to talk to people. An assistant cannot write there.', 403); need(!cfg('listed') || known(u.name), `${cfg('name')} wants the names that its members agreed on. Ask the sysop to add yours before you write there.`, 403); };
+export const wire = {
+  id: 'ftnet', has: f => !!f.echo, net: (f, l) => ({ name: cfg('name'), hours: cfg('every'), ...(known(l.user.name) ? { as: known(l.user.name) } : {}) }), may: l => mayWrite(l.user),
+  wrote({ id, thread, forum, body }) {
+    const area = get('SELECT echo FROM forums WHERE id=?', forum)?.echo; if (!area || !me()) return; const p = forums.answers(id, thread, body);
+    run(`INSERT INTO ftnmsgs(mid,area,post,state,ref,who_to,at) VALUES(?,?,?,'wait',?,?,?)`, number(), area, id, p ? get('SELECT mid FROM ftnmsgs WHERE post=?', p.id)?.mid || '' : '', p ? as(p.who.split('@')[0]) : 'All', now());
+  },
+  check(v, old) { if (v.echo === undefined) return; v.echo = String(v.echo || '').trim().toUpperCase(); if (!v.echo) return; need(/^[\x21-\x7e]{1,60}$/.test(v.echo), 'A name on FidoNet has no blanks, such as FSX_GEN.'); need(!v.conf, 'A forum can be on one network only. Set its number to 0, or leave this blank.'); const f = get('SELECT name FROM forums WHERE echo=? AND id<>?', v.echo, old?.id || 0); need(!f, `${f?.name} has that name already.`); },
+};
+const FAR = /^\s*([^@<>"]{1,36})@(\d+:\d+\/\d+(?:\.\d+)?)\s*$/;
+export const post = {
+  takes: n => FAR.test(n),
+  may(l, n) { need(me() && hub() && cfg('host'), 'This board is not on a network that can take that letter.'); need(l.can('NETMAIL'), `You need the NETMAIL key to write to people on ${cfg('name')}.`, 403); mayWrite(l.user); need(addr(n.match(FAR)[2]), `${n} is not an address.`); },
+  send(u, to, subject, body, ref) { for (const n of to) { const [, name, dest] = n.match(FAR); letterOut({ from: as(u.name), uid: u.id, to: name.trim(), dest, subject, body, ref }); } soon(300000); },
+};
+let turn = 0; const letterOut = x => store.set(`l:${now()}.${String(turn++).padStart(6, '0')}`, { ...x, mid: number(), at: now() });
+
+/* ---------- out ---------- */
+function outgoing() {
+  run(`DELETE FROM ftnmsgs WHERE state='wait' AND NOT EXISTS (SELECT 1 FROM posts p JOIN forums f ON f.id=p.forum WHERE p.id=ftnmsgs.post AND p.deleted=0 AND f.echo=ftnmsgs.area AND p.who<>?)`, FORMER);
+  const rows = all(`SELECT n.id,n.mid,n.area,n.ref,n.who_to,p.id post,p.who,p.body,p.at,t.subject,(SELECT MIN(id) FROM posts WHERE thread=t.id) first FROM ftnmsgs n JOIN posts p ON p.id=n.post JOIN threads t ON t.id=p.thread WHERE n.state='wait' ORDER BY n.id LIMIT ${ROOM * 10}`);
+  return rows.map(r => ({ id: r.id, mid: r.mid, ref: r.ref, area: r.area, at: r.at, to: r.who_to || 'All', from: as(r.who), subject: r.first === r.post ? r.subject : `Re: ${r.subject}`, foot: tagline(), body: `${r.body}${uploads.listFor('post', r.post).map(f => `\n\n[With a file: ${f.name}. It is on ${board('board_name')}.]`).join('')}` }));
+}
+// Forums that were added or taken off since the last time. The hub's area manager is told, in one letter.
+function changes() {
+  const have = new Set(store.list('a:').map(([k]) => k.slice(2))), want = areas().map(f => f.echo), add = want.filter(c => !have.has(c)), drop = [...have].filter(c => !want.includes(c)); return { add, drop, says: [...add.map(c => `+${c}`), ...drop.map(c => `-${c}`)] };
+}
+const toFix = (lines, from = 'Sysop') => ({ from, to: cfg('fix'), dest: hub(), subject: cfg('fixpass'), body: `${lines.join('\n')}\n`, mid: number(), at: now() });
+
+/* ---------- in ---------- */
+const plain = s => s.replace(/^(re(\[\d+\]|\^\d+)?: *)+/i, '').trim(), skips = () => cfg('skip').split('\n').map(x => x.trim().toLowerCase()).filter(Boolean), nameOf = m => (m.from || 'Somebody').replace(/@/g, ' ').slice(0, 40);
+const print = m => 'sha256:' + crypto.createHash('sha256').update(JSON.stringify([m.area, m.mid, m.orig, m.from, m.to, m.subject, m.at, m.ref, m.body])).digest('base64url');
+function take(m, byArea, no, old) {
+  if (!m.area) return letter(m); const f = byArea.get(m.area); if (!f) return 'other'; const mid = m.mid || print(m); if (get('SELECT 1 FROM ftnmsgs WHERE mid=? AND area=?', mid, m.area) || m.orig === me() && m.mid) return 'had';
+  const name = nameOf(m), who = `${name}@${m.orig}`; if (no.some(x => [name, who, '@' + m.orig].some(y => y.toLowerCase() === x))) return 'skipped'; const body = text(m.body, 60000); if (!body) return 'other';
+  const at = m.at > 315532800000 ? Math.min(m.at, now()) : now(), subject = str(m.subject, 120) || '(no subject)', bare = str(plain(subject), 120) || subject, past = m.again || old.has(m.area) && at < now() - 72 * HOUR;
+  let thread = m.ref ? get('SELECT p.thread FROM ftnmsgs n JOIN posts p ON p.id=n.post WHERE n.mid=? AND n.area=? AND p.forum=?', m.ref, m.area, f.id)?.thread : 0;
+  if (!thread && (bare !== subject || !m.mid || m.ref)) thread = get('SELECT id FROM threads WHERE forum=?2 AND (subject=?1 COLLATE NOCASE OR length(?1)>=60 AND substr(subject,1,length(?1))=?1 COLLATE NOCASE) AND last_at>?3 ORDER BY last_post DESC LIMIT 1', bare, f.id, at - 120 * 24 * HOUR)?.id;
+  const p = forums.bring({ forum: f.id, thread, subject: bare, who, body, at, quiet: past }); run('INSERT INTO ftnmsgs(mid,area,post,state,ref,at) VALUES(?,?,?,?,?,?)', mid, m.area, p.id, past ? 'old' : 'in', m.ref, now()); return 'new';
+}
+// A letter goes to the member it names, or else to the sysop. The area manager's list is also kept, so that forums get their descriptions.
+function letter(m) {
+  if (m.dest !== me()) return 'other'; const body = text(m.body, 60000), key = `m:${print(m)}`; // some area managers give several letters the same number
+  if (!body || store.get(key)) return 'had'; const u = memberBy(m.to), to = u ? [[u.id, u.name]] : all(`SELECT id,name FROM users WHERE status='active' AND class='SYSOP'`).map(x => [x.id, x.name]); if (!to.length) return 'other';
+  if (m.orig === hub() && !u) { const list = store.get('offers', {}); let n = 0; const whole = /list|area/i.test(m.subject); for (const x of m.body.split('\n')) { const y = whole && x.match(/^[ *+>-]{0,6}([A-Z0-9][A-Z0-9_.&!'$+-]{2,59})\s*()$/) || x.match(/^[ *+>-]{0,6}([A-Z0-9][A-Z0-9_.&!'$+-]{2,59})(?:[ .]{2,}|\t+|\s+-\s+|\s*:\s+)(\S.*)$/); if (y && /[A-Z]/.test(y[1])) { list[y[1]] = str(y[2].replace(/^[ .:-]+/, ''), 120); n++; } } if (n && Object.keys(list).length < 5000) store.set('offers', list); }
+  mail.deliver({ from_name: `${nameOf(m)}@${m.orig}`, to, subject: str(m.subject, 120) || '(no subject)', body: u || !m.to || /^sysop$/i.test(m.to) ? body : `${body}\n\n(This came for ${str(m.to, 40)}, who is not a member here.)` }); store.set(key, now()); return 'letter';
+}
+const PACKED = [[/^\x1a[\x01-\x0b]/, 'ARC'], [/^Rar!/, 'RAR'], [/^..-l[hz]/s, 'LZH'], [/^\x60\xea/, 'ARJ'], [/^ZOO /, 'ZOO']], BUNDLE = /\.(su|mo|tu|we|th|fr|sa)[0-9a-z]$/i;
+// What is in a file that came: packets, or nothing that Longline reads.
+function packets(name, b) {
+  if (/\.pkt$/i.test(name)) return [b]; if (b.length > 4 && b.readUInt32LE(0) === 0x04034b50) { if (!BUNDLE.test(name)) return null; return unzip(b, { most: 256 * MB, many: 2000 }).filter(([n]) => /\.pkt$/i.test(n)).map(x => x[1]); }
+  if (!BUNDLE.test(name)) return null; if (!b.length) return []; const p = PACKED.find(([r]) => r.test(b.subarray(0, 8).toString('latin1'))); throw new Fail(`The hub packs its messages with ${p?.[1] || 'a program that Longline does not know'}. Ask its sysop to send yours as ZIP, or not packed at all.`);
+}
+async function receive(n) {
+  const waiting = existsSync(box('in')) ? readdirSync(box('in')).filter(f => !f.endsWith('.part')).sort() : [], byArea = new Map(areas().map(f => [f.echo, f])), no = skips(), marks = store.list('a:'), old = new Set(marks.filter(([, a]) => a.first && a.first > now() - 72 * HOUR).map(([k]) => k.slice(2))), from = forums.newest(); let done = 0, wrong = '';
+  if (waiting.length) say('Reading what came.'); for (const f of waiting) {
+    const at = box('in', f), name = f.slice(f.indexOf('-') + 1); try {
+      const ps = packets(name, readFileSync(at)); if (!ps) { keepFile(at, name); n.files++; continue; }
+      for (const p of ps) { let lot = []; const put = async () => { tx(() => { for (const m of lot) n[take(m, byArea, no, old)]++; }); done += lot.length; lot = []; if (done) say(`Putting the posts in their forums: ${done.toLocaleString('en')} so far.`, true); await new Promise(ok => setImmediate(ok)); }; try { for (const m of read(p)) { lot.push(m); if (lot.length === 100) await put(); } } finally { if (lot.length) await put(); } }
+      rmSync(at, { force: true });
+    } catch (e) { if (!(e instanceof Fail)) throw e; mkdirSync(box('damaged'), { recursive: true, mode: 0o700 }); renameSync(at, box('damaged', f)); wrong = `${e.message} It is kept as ftn/damaged/${f} in the data folder.`; }
+  }
+  for (const { area } of all(`SELECT DISTINCT area FROM ftnmsgs WHERE state='old'`)) { const f = byArea.get(area); if (f) await forums.settled(f.id, 0, `SELECT 1 FROM ftnmsgs n WHERE n.post=p.id AND n.state='old'`); run(`UPDATE ftnmsgs SET state='in' WHERE state='old' AND area=?`, area); } if (n.new) broadcast('posts', {}); if (wrong) throw new Fail(wrong);
+}
+// Networks also send files, such as the list of their boards. They are kept for the sysop, and the oldest go when there are too many.
+function keepFile(at, name) {
+  mkdirSync(box('files'), { recursive: true, mode: 0o700 }); renameSync(at, box('files', name)); const l = readdirSync(box('files')).map(f => ({ f, s: statSync(box('files', f)) })).sort((a, b) => b.s.mtimeMs - a.s.mtimeMs); let sum = 0; l.forEach(({ f, s }, i) => { sum += s.size; if (i && sum > KEEP) rmSync(box('files', f), { force: true }); });
+}
+
+/* ---------- the exchange ---------- */
+async function go() {
+  mkdirSync(box('in'), { recursive: true, mode: 0o700 }); for (const f of readdirSync(box('in'))) if (f.endsWith('.part')) rmSync(box('in', f), { force: true }); const n = { new: 0, had: 0, other: 0, skipped: 0, letter: 0, files: 0 }; let sent = 0, mailed = 0, wrong = null; try { await receive(n); } catch (e) { if (!(e instanceof Fail)) throw e; wrong = e; }
+  const { add, drop, says } = changes(), rows = outgoing(), letters = store.list('l:'), lots = []; if (says.length) lots.push({ messages: [toFix(says)], then() { for (const k of add) store.set('a:' + k, { first: now() }); for (const k of drop) store.del('a:' + k); } });
+  for (let i = 0; i < letters.length; i += ROOM) { const part = letters.slice(i, i + ROOM); lots.push({ messages: part.map(x => x[1]), then() { for (const [k] of part) store.del(k); mailed += part.length; } }); }
+  for (let i = 0; i < rows.length; i += ROOM) { const part = rows.slice(i, i + ROOM); lots.push({ messages: part, then() { for (const r of part) run(`UPDATE ftnmsgs SET state='sent' WHERE id=?`, r.id); sent += part.length; } }); }
+  const base = Math.floor(now() / 1000), files = lots.map((l, i) => ({ name: `${(base + i >>> 0).toString(16).padStart(8, '0')}.pkt`, lot: l, data: build({ me: cfg('me'), hub: cfg('hub'), pass: cfg('packet'), program: PROGRAM, messages: l.messages }) })), took = names => tx(() => { for (const f of files) if (names.includes(f.name) && !f.done) { f.done = true; f.lot.then(); } });
+  say(`Connecting to ${cfg('host')}.`); let r, count = 0; const fresh = `${now()}`.padStart(15, '0'); if (rows.length || letters.length) say(`Sending ${[rows.length && many(rows.length, 'post'), letters.length && many(letters.length, 'letter')].filter(Boolean).join(' and ')}.`);
+  try {
+    r = await binkp({ host: cfg('host'), port: cfg('port'), me: cfg('me').trim(), hub: cfg('hub'), pass: cfg('pass'), files, seen: say, about: { name: str(board('board_name'), 60), sysop: 'Sysop', place: str(setting('qwk', 'city'), 40), program: `Longline/${VERSION}` },
+      room: (name, size) => uploads.free() < size + 200 * MB ? '' : box('in', `${fresh}.${String(count++).padStart(4, '0')}-${uploads.cleanName(name) || 'file'}.part`), came: (name, at) => renameSync(at, at.slice(0, -5)) });
+  } catch (e) { took(e.sent || []); await receive(n).catch(() => {}); throw Object.assign(e, { n }); }
+  took(r.sent); await receive(n); if (wrong) throw wrong; return { sent, letters: mailed, asked: says.length, got: n, safe: r.safe, hidden: r.hidden, left: files.length - r.sent.length };
+}
+export function exchange(who = '') {
+  watch.add(stepper()); if (busy) return busy; return busy = (async () => {
+    try {
+      const r = await go(), says = `${many(r.sent, 'post')}${r.letters ? ` and ${many(r.letters, 'letter')}` : ''} sent, ${many(r.got.new, 'new post')} received${r.got.letter ? `, ${many(r.got.letter, 'letter')} received` : ''}${r.got.skipped ? `, ${many(r.got.skipped, 'post')} left out` : ''}${r.got.files ? `, ${many(r.got.files, 'file')} kept` : ''}.${r.asked ? ' The hub was told which forums you want.' : ''}${r.left ? ' The hub did not take everything, so the rest waits.' : ''}`;
+      // The area manager needs a moment, and then its answer waits at the hub.
+      note({ at: now(), ok: now(), says, fails: 0, hold: '', safe: r.safe, hidden: r.hidden, next: now() + (r.asked || store.get('ask', 0) ? 5 * 60000 : cfg('every') * HOUR + Math.floor(Math.random() * 600000)) }); store.del('ask'); if (who || r.sent || r.letters || r.got.new || r.got.letter) audit(who, `${cfg('name')}: ${says}`); return { ok: true, says, ...r };
+    } catch (e) {
+      if (!(e instanceof Fail)) console.error('fidonet:', e); const m = e instanceof Fail ? e.message : 'Something went wrong. The log has more.', fails = state().fails + 1; note({ at: now(), says: m, fails, hold: e.login ? key() : '', next: now() + Math.min(cfg('every'), [.5, 1, 2, 4][Math.min(3, fails - 1)]) * HOUR }); audit(who, `${cfg('name')}: ${m}`); return { ok: false, says: m };
+    } finally { busy = null; watch.clear(); }
+  })();
+}
+const key = () => [cfg('host'), cfg('port'), cfg('me'), cfg('hub'), store.get('pass', 0)].join('|');
+export function due() { if (busy || !ready()) return; const s = state(); if (!s.next || s.next > now() || s.hold && s.hold === key()) return; exchange(); }
+export const saved = () => { store.set('pass', now()); const s = state(); if (s.hold) note({ hold: '', next: now() + 60000 }); };
+
+/* ---------- the Console ---------- */
+const missing = () => !me() ? 'the address of this board' : !hub() ? 'the address of the hub' : !cfg('host') ? 'where the hub is on the Internet' : '';
+export function about() {
+  const s = state(), m = missing(), ask = n => new Date(n).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }), wait = get(`SELECT COUNT(*) n FROM ftnmsgs WHERE state='wait'`).n, l = store.list('l:').length, k = Object.keys(store.get('offers', {})).length;
+  return [['This board is', me() || 'without an address yet'], ['Forums on the network', areas().map(f => f.name === f.echo ? f.name : `${f.name} (${f.echo})`).join(', ') || 'none yet'], ...(k ? [['Forums the hub has listed', String(k)]] : []), ['Waiting to go out', `${many(wait, 'post')}${l ? `, ${many(l, 'letter')}` : ''}`], ['Last exchange', s.at ? `${ask(s.at)}: ${s.says}` : 'none yet'], ...(s.ok ? [['Connection', `${s.hidden ? 'encrypted, in the old way of these networks' : 'not encrypted'}${s.safe ? '' : ', and the password went openly, so use it nowhere else'}`]] : []), ['Next one', m ? `not before there is ${m}` : s.hold && s.hold === key() ? 'not before the password or an address is changed' : s.next ? ask(s.next) : 'after you press Exchange now for the first time']];
+}
+const set = () => { const m = missing(); need(!m, `First it needs ${m}. Save your settings before you press this.`); };
+async function now_(l) { sys(l); set(); return { text: (await exchange(l.user.name)).says }; }
+async function tell(l, { value }) { sys(l); set(); const v = str(value, 200); need(v, 'Write a command first.'); letterOut(toFix([v])); store.set('ask', 1); const r = await exchange(l.user.name); return { text: r.ok ? 'The hub has it. Its answer comes as a letter to you, after the next exchange in about five minutes.' : r.says }; }
+const list = l => tell(l, { value: '%LIST' });
+function add(l, { value }) {
+  sys(l); set(); const v = [...new Set(String(value || '').toUpperCase().split(/[\s,]+/).filter(Boolean))]; need(v.length, 'Type the names of the forums you want, such as FSX_GEN.'); const bad = v.find(x => !/^[A-Z0-9][\x21-\x7e]{0,59}$/.test(x)); need(!bad, `${bad} is not the name of a forum.`); need(v.length <= 200, 'That is too many at once.');
+  const have = new Set(areas().map(f => f.echo)), fresh = v.filter(x => !have.has(x)), offers = store.get('offers', {}); if (!fresh.length) return { text: 'You have those already.' }; const odd = Object.keys(offers).length ? fresh.filter(x => offers[x] === undefined) : [];
+  tx(() => { const top = get('SELECT COALESCE(MAX(sort),0) n FROM forums').n; fresh.forEach((x, i) => run('INSERT INTO forums(grp,name,descr,sort,echo) VALUES(?,?,?,?,?)', cfg('name'), x, offers[x] || '', top + i + 1, x)); }); audit(l.user.name, `Added ${many(fresh.length, 'forum')} of ${cfg('name')}`);
+  return { text: `${many(fresh.length, 'forum')} added. The next exchange asks the hub for ${fresh.length === 1 ? 'it' : 'them'}.${odd.length ? ` Not in the hub’s list: ${odd.join(', ')}. Check the spelling.` : ''}` };
+}
+export const todo = l => { const s = state(); return l.can('SYSOP') && s.fails >= 3 && ready() ? { title: cfg('name'), rows: [{ text: `The last ${s.fails} exchanges with the hub failed.`, sub: s.says, href: '#/admin/modules/ftnet', acts: [] }] } : null; };
+export const rpc = { now: now_, list, add, tell };

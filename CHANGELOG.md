@@ -1,5 +1,28 @@
 # Changes
 
+## 2.37.0
+
+**FidoNet**
+
+- A new module shares forums with FidoNet, and with networks that work the same way, such as fsxNet. It is off until you turn it on under Modules in the Console. *docs/SYSOP.md* says how to join.
+- The board connects to a hub every few hours and gets its mail there. No port has to be opened.
+- The hub can be asked for its list of forums from the same page, and forums are added by name.
+- Members with the NETMAIL key can write letters to people on the network's other boards, as `Name@1:229/426`. Letters from there find the member, or else the sysop.
+- Members can write under another name there, such as their real one, where a forum wants that.
+- It works next to a network that uses QWK packets, such as DOVE-Net.
+
+**Message network**
+
+- A reply is addressed to the last person before you who wrote in the thread. If the last post was your own, it went to yourself.
+
+**Offline mail**
+
+- The page says that MultiMail also needs `zip` and `unzip` on Debian and Ubuntu.
+
+**Going back**
+
+- The database changes in this version. To go back to an older one, you need a backup from before the update.
+
 ## 2.36.3
 
 Five faults from a bug report.

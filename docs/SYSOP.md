@@ -293,7 +293,7 @@ Members can take the new posts and letters with them in one file, read and answe
 - **The replies** come back as `LONGLINE.REP`. Each goes into the thread that it answers, or starts a new one, and letters go to the person they are for. The rules are those of the board: keys, locked threads and the limits for a day. A reply always carries the name of whoever sends it, whatever the file says. The same reply is never posted twice.
 - **Older messages** may take more than one packet. *Get the rest of the older messages* goes on where the last one stopped, for up to a week.
 - **The letters are those of DOS,** as in all such readers. What those do not have, such as emoji, becomes a question mark. In replies the board goes by what the letters look like. Somebody whose reader gets é or drawings wrong can choose DOS or UTF-8 on the same page. Files stay on the board, and the message says so.
-- **A reader.** MultiMail is free, for Linux, Windows and macOS: https://github.com/wmcbrine/MultiMail. On Debian and Ubuntu it is the package `multimail`.
+- **A reader.** MultiMail is free, for Linux, Windows and macOS: https://github.com/wmcbrine/MultiMail. On Debian and Ubuntu, `sudo apt install multimail zip unzip` installs it with the two programs it needs to open a packet.
 
 In the Console, under Modules, **Offline mail**, you can set the short name of the board. Choose it once, because readers keep their packets under it. Left blank, it is made from the board's name.
 
@@ -301,7 +301,7 @@ To share forums with other boards, see the next section.
 
 ## Message network
 
-A message network shares forums between boards. A few times a day this board sends its new posts to a hub, and gets what everybody else wrote. DOVE-Net works this way, and other networks that use QWK packets do too. A board can be on one of them. It can be a member of a network, not a hub for others.
+A message network shares forums between boards. A few times a day this board sends its new posts to a hub, and gets what everybody else wrote. DOVE-Net works this way, and other networks that use QWK packets do too. A board can be on one of them. For FidoNet and fsxNet, see the next section. It can be a member of a network, not a hub for others.
 
 It is off until you turn it on.
 
@@ -331,6 +331,46 @@ From then on it goes by itself. The top of that page says how the last exchange 
 - You answer for what your members write. The network has rules, and can shut out a board: https://wiki.synchro.net/network:dove-net
 - After a wrong password, nothing is tried again until you change it. Other trouble is tried again after half an hour, and then less often. After three failures it shows on the Console's Online tab.
 - Letters to your board's account on the hub, usually from its sysop, come to you as mail.
+
+## FidoNet
+
+FidoNet is the oldest network of boards, and still runs. Other networks work the same way and are easier to join, such as fsxNet. Members share forums with the other boards, and can write letters to people there. A board can be on one such network, next to one that uses QWK packets such as DOVE-Net.
+
+It is off until you turn it on. Longline connects to a hub every few hours, sends what waits, and gets what is there. Nobody has to connect to your board, so you open no port. The hub keeps your mail until Longline comes for it.
+
+**Joining**
+
+1. Ask the network for an address, and tell it that your board connects to the hub by itself (sysops call this polling) and that it speaks BinkP.
+   - For fsxNet, fill in the form in its infopack: https://fsxnet.nz/fsxnet/join
+   - For FidoNet, read its policy first, and then write to the coordinator of your region: http://fido-z1.darkrealms.ca/ for North America. Many of its forums want real names.
+2. You get an address such as `21:1/199`, the address of a hub and where it is on the Internet, and passwords: one for connecting, one for the area manager (AreaFix), and sometimes one for packets.
+3. In the Console, under Modules, open **FidoNet** and turn it on. Fill those in, give the network its name, and save.
+4. Press **Exchange now**. It should say `0 posts sent, 0 new posts received.`
+5. Press **Ask for the list of forums**. The hub answers with a letter to you, after the next exchange about five minutes later.
+6. Press **Add forums** and type the names of one or two, with a blank between them. The next exchange asks the hub for them.
+
+From then on it goes by itself.
+
+**What members see**
+
+- The forums are in a group of their own, with a notice that what is written there goes to every board on the network, and under which name.
+- Until the next exchange, a post can be changed or removed like any other. After that, only this board's copy changes.
+- A name such as `Gamgee@1:229/426` belongs to somebody on another board. Members with the NETMAIL key can write to them: that is what to put after *To*. Such a letter passes other boards on its way, and their sysops could read it. Files cannot go with it.
+- Letters that come in go to the member they name, or else to you.
+- Guests and the co-sysop cannot write there.
+
+**Names**
+
+Under *Names that members write under*, one a line, `username = the name to use`. Everybody else writes under their username. Where a network wants real names from everybody, turn on *Only members in that list can write there*. Those names go to every board on the network, so ask each member first.
+
+**Good to know**
+
+- Any forum can be shared: under Forums in the Console, give it its *Name on FidoNet*. Blank stops it, and the hub is told.
+- **Write to the area manager** sends it one command. `%HELP` says what it knows. On many hubs, `%RESCAN` and the name of a forum sends its older posts, which do not count as new for anybody.
+- The hub must pack your messages as ZIP, or not at all. If it uses something else, the page says so, and the file is kept in `ftn/damaged` in the data folder. When the hub's sysop has changed it, ask for the posts again.
+- Networks send files too, such as the list of their boards. They are kept in `ftn/files` in the data folder, up to 200 MB.
+- Encryption between boards is the old kind that these networks have. It is weak, so use passwords that you use nowhere else.
+- After a wrong password, nothing is tried again until you change something. Other trouble is tried again after half an hour, and then less often.
 
 ## Calendar
 

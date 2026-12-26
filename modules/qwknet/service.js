@@ -23,11 +23,11 @@ const state = () => ({ at: 0, next: 0, fails: 0, ...store.get('state', {}) }), n
 
 /* ---------- what the forums ask ---------- */
 export const wire = {
-  net: () => ({ name: cfg('name'), hours: cfg('every') }),
+  id: 'qwknet', has: f => f.conf > 0, net: () => ({ name: cfg('name'), hours: cfg('every') }),
   may: l => { need(!isGuest(l.user), 'Guests cannot write in a forum that goes to other boards.', 403); need(l.user.id !== assistant(), 'This forum goes to other boards, where people expect to talk to people. An assistant cannot write in it.', 403); },
-  // A new post waits for the next exchange. Which post it answers is the one it quotes, or else the last one before it.
+  // A new post waits for the next exchange.
   wrote({ id, thread, forum, body }) {
-    const conf = get('SELECT conf FROM forums WHERE id=?', forum)?.conf; if (!conf) return; const before = all('SELECT id,who,body FROM posts WHERE thread=? AND id<? AND deleted=0 ORDER BY id DESC LIMIT 60', thread, id), q = body.split('\n').find(x => /^>+\s*\S{2}/.test(x))?.replace(/^>+\s*/, '').trim(), p = q && before.find(x => x.body.split('\n').some(y => y.trim() === q)) || before[0];
+    const conf = get('SELECT conf FROM forums WHERE id=?', forum)?.conf; if (!conf) return; const p = forums.answers(id, thread, body);
     run(`INSERT INTO netmsgs(mid,conf,post,state,ref,who_to,at) VALUES(?,?,?,'wait',?,?,?)`, `<${id}.${now().toString(36)}@${site().toLowerCase().replace(/[^a-z0-9.-].*$/, '') || `${myId().toLowerCase()}.longline`}>`, conf, id, p ? get('SELECT mid FROM netmsgs WHERE post=?', p.id)?.mid || '' : '', p ? p.who.split('@')[0] : 'All', now());
   },
 };

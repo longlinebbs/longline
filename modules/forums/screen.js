@@ -11,7 +11,7 @@ export async function forumMenu(l, t, ui, arg) {
   }
 }
 async function scan(l, t) { const ts = forums.scan(l); if (!ts.length) return t.say('|07Nothing new since you last looked.'); for (const x of ts) { t.say(); t.say(`|11${safe(x.name)}|08 / |15${safe(x.subject)} |10(${x.fresh} new)`); const k = await t.pick('|14Enter|03 reads it, |14S|03kips, |14X|03 stops: |15', ['\r', 'S', 'X']); if (k === 'X') return; if (k === '\r') await readThread(l, t, x.id, true); } t.say('|07That is all the new posts.'); }
-const abroad = (t, n) => { if (n) { t.say(); for (const x of wrap(`Shared by ${safe(n.name)}. What you write here goes to every board on this network, with your username. It goes out within ${n.hours === 1 ? 'an hour' : `${n.hours} hours`}, and cannot be taken back after that.`, Math.min(79, t.cols - 1))) t.say('|14' + x); t.say(); } };
+const abroad = (t, n) => { if (n) { t.say(); for (const x of wrap(`Shared by ${safe(n.name)}. What you write here goes to every board on this network, ${n.as ? `under the name ${safe(n.as)}` : 'with your username'}. It goes out within ${n.hours === 1 ? 'an hour' : `${n.hours} hours`}, and cannot be taken back after that.`, Math.min(79, t.cols - 1))) t.say('|14' + x); t.say(); } };
 async function threadMenu(l, t, id) {
   let page = 0;
   for (;;) {

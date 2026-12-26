@@ -4,7 +4,7 @@ import { call, guest, joinHint, nudge, on, route, setBadge, state, knock } from 
 
 let fresh = 0;
 // What somebody should know before they write in a forum that other boards share.
-const abroad = n => n ? h('p', { class: 'quiet abroad' }, h('b', {}, `Shared by ${n.name}. `), `What you write here goes to every board on this network, with your username. Posts go out every ${n.hours === 1 ? 'hour' : `${n.hours} hours`}. Until then you can change or remove yours. After that, only this board’s copy changes.`) : null;
+const abroad = n => n ? h('p', { class: 'quiet abroad' }, h('b', {}, `Shared by ${n.name}. `), `What you write here goes to every board on this network, ${n.as ? `under the name ${n.as}` : 'with your username'}. Posts go out every ${n.hours === 1 ? 'hour' : `${n.hours} hours`}. Until then you can change or remove yours. After that, only this board’s copy changes.`) : null;
 export function start({ ping }) {
   fresh = state.badges.forums || 0; on('post', () => setBadge('forums', ++fresh)); on('posts', () => refreshFresh());
   on('reply', d => { if (route()[0] !== 'thread' || route()[1] !== String(d.thread)) knock(`${d.who} replied in “${d.subject}”`, '', ['Read', () => go(`#/thread/${d.thread}`)]); ping('thread' + d.thread, `${d.who} replied`, d.subject); });

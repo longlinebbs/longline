@@ -44,6 +44,8 @@ export function read(l, { id, box }) {
   }
   return { id: m.id, batch: m.batch, from: m.from_name, to: m.from_id === me ? all('SELECT to_name,read_at FROM mail WHERE batch=?', m.batch) : [{ to_name: m.to_name }], subject: m.subject, body: m.body, at: m.at, mine: copy === 'out', star: !!(copy === 'out' ? m.star_from : m.star_to), gone: !here, receipt: !!m.receipt, files: uploads.listFor('mail', m.batch) };
 }
+// A module for a network can carry letters too: { takes(name), may(l, name), send(user, names, subject, body, ref) }.
+let post = null; export const setPost = p => { post = p; }; const far = n => !!post?.takes(n);
 export function resolve(l, to) {
   const out = new Map(), ext = [];
   for (let n of String(to || '').split(/[,;]/).map(s => s.trim()).filter(Boolean)) {
@@ -51,6 +53,7 @@ export function resolve(l, to) {
       need(l.can('SYSOP'), 'Only the sysop can mail everyone or a whole class.', 403); const c = n.slice(6).trim();
       if (!/^everyone$/i.test(n)) need(classExists(c), `There is no class called ${c}.`);
       for (const u of /^everyone$/i.test(n) ? all(`SELECT id,name FROM users WHERE status='active'`) : all(`SELECT id,name FROM users WHERE status='active' AND class=? COLLATE NOCASE`, c)) out.set(u.id, u.name);
+    } else if (far(n)) { post.may(l, n); ext.push(n);
     } else if (n.includes('@')) {
       const [box, dom] = n.split('@'); const local = cfg('domain') && dom.toLowerCase() === cfg('domain').toLowerCase();
       if (local) { const u = byAddress(box); need(u, `No member has the address ${n}.`); out.set(u.id, u.name); continue; }
@@ -80,14 +83,15 @@ export async function send(l, a, away) {
   // A page from before there was a `draft_at` cannot be asked, so its letter goes, and the draft stays unless it holds nothing that was not sent.
   const d = a.draft ? draftOf(l, a.draft) : null, theirs = d ? uploads.listFor('draft', d.id).map(f => f.id) : [], ids = [].concat(a.files || []).map(int).filter(Boolean); need(!d || !going.has(d.id), 'This letter is being sent already, from another window.', 423);
   const kept = !!a.draft && (a.draft_at ? !d || d.at !== int(a.draft_at) : !!d && !(body.startsWith(d.body.trim()) && (!d.subject || d.subject === subject) && theirs.every(f => ids.includes(f)))); need(!kept || !a.draft_at || a.anyway === true, d ? 'This letter was changed in another window after this one was opened.' : 'This letter was sent or deleted in another window.', 409);
-  const { local, ext } = resolve(l, a.to); if (!away) limit('mail:' + l.user.id, 20, 300000, 'You have sent a lot of mail. Wait a few minutes.');
+  const { local, ext } = resolve(l, a.to), inet = ext.filter(n => !far(n)), net = ext.filter(far); need(!net.length || !a.files?.length, 'Files cannot go with a letter to another board. Take them off, or send it without that person.'); if (!away) limit('mail:' + l.user.id, 20, 300000, 'You have sent a lot of mail. Wait a few minutes.');
   if (!l.can('OPERATOR')) { const deaf = local.filter(([id]) => (userById(id)?.settings.ignore || []).some(x => x.toLowerCase() === l.user.name.toLowerCase())); need(!deaf.length, `${deaf[0]?.[1]} is not taking messages from you.`, 403); for (let n = local.length + ext.length; n--;) limit('mail-day:' + l.user.id, cfg('per_day'), 864e5, 'You have sent all the mail you can today. Come back tomorrow.'); }
   const batch = token(9); if (d && !kept) uploads.release('draft', d.id);
   // Files kept with a draft go with the letter. If it cannot be sent, they go back to the draft.
   const back = () => { if (d && !kept) for (const f of int_(d.files)) run(`UPDATE uploads SET kind='draft', ref=? WHERE id=? AND uid=? AND kind=''`, String(d.id), f.id, l.user.id); };
   // The newer draft keeps its files, and this letter gets its own.
   let own = []; try { if (d && kept) own = uploads.copy(l.user, ids.filter(f => theirs.includes(f)).map(uploads.row)).map(f => f.id); let n = 0; uploads.claim(l, ids.map(f => d && kept && theirs.includes(f) ? own[n++] : f), 'mail', batch, cfg('max_mb')); } catch (e) { for (const f of own) uploads.dropRow(uploads.row(f)); back(); throw e; }
-  if (ext.length) { sending.add(batch); if (d && !kept) going.set(d.id, batch); try { const { sendOut } = await import('./gate.js'); await sendOut(l.user, ext, subject, body, uploads.paths('mail', batch)); } catch (e) { for (const f of own) uploads.dropRow(uploads.row(f)); uploads.release('mail', batch); back(); throw e; } finally { sending.delete(batch); if (d && !kept) going.delete(d.id); } }
+  if (inet.length) { sending.add(batch); if (d && !kept) going.set(d.id, batch); try { const { sendOut } = await import('./gate.js'); await sendOut(l.user, inet, subject, body, uploads.paths('mail', batch)); } catch (e) { for (const f of own) uploads.dropRow(uploads.row(f)); uploads.release('mail', batch); back(); throw e; } finally { sending.delete(batch); if (d && !kept) going.delete(d.id); } }
+  if (net.length) post.send(l.user, net, subject, body);
   deliver({ from_id: l.user.id, from_name: l.user.name, to: [...local, ...ext.map(e => [0, e])], subject, body, receipt: a.receipt, batch, reply_to: int(a.reply_to) }); if (d && !kept) { run('DELETE FROM drafts WHERE id=?', d.id); told(l); }
   return { ...(d && kept ? { kept: d.id } : {}), to: [...local.map(x => x[1]), ...ext] };
 }
