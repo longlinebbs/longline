@@ -17,7 +17,7 @@ async function hub() {
         if (c === 'USER') { user = a; say('331 Password'); } else if (c === 'PASS') { h.tries++; say(a === h.pass && user === 'LONGLINE' ? '230 In.' : '530 Invalid login.'); } else if (c === 'TYPE') say('200 ok'); else if (c === 'AUTH') say('500 No.'); else if (c === 'QUIT') { say('221 Bye'); s.end(); }
         else if (c === 'PASV') { data = net.createServer(); data.sock = new Promise(ok => data.once('connection', x => { x.on('error', () => {}); ok(x); })); await new Promise(ok => data.listen(0, '127.0.0.1', ok)); const p = data.address().port; say(`227 Entering Passive Mode (10,9,8,7,${p >> 8},${p & 255})`); }
         else if (c === 'STOR') { const x = await data.sock, l = []; say('150 Go'); x.on('data', y => l.push(y)); x.on('end', () => { h.got.push([a, Buffer.concat(l)]); if (h.drop === 'stor') { h.drop = ''; return s.destroy(); } say('226 Done'); }); data.close(); }
-        else if (c === 'RETR') { const x = await data.sock; data.close(); if (!h.out.length) { x.destroy(); say('550 No QWK packet created (no new messages)'); } else { const p = h.out.shift(); say('150 Coming'); x.end(h.drop === 'half' ? p.subarray(0, p.length >> 1) : p); if (h.drop) { h.drop = ''; s.destroy(); } else say('226 Done'); } }
+        else if (c === 'RETR') { const x = await data.sock; data.close(); if (h.slow) await new Promise(ok => setTimeout(ok, h.slow)); if (!h.out.length) { x.destroy(); say('550 No QWK packet created (no new messages)'); } else { const p = h.out.shift(); say('150 Coming'); x.end(h.drop === 'half' ? p.subarray(0, p.length >> 1) : p); if (h.drop) { h.drop = ''; s.destroy(); } else say('226 Done'); } }
         else say('502 What?');
       }
     });
@@ -71,6 +71,13 @@ test('What a forum begins with is marked as read, and what members wrote is not'
   await boss.call('qwknet.dove', { value: '2002' }); const ads = (await ann.call('forums.list')).find(f => f.name === 'DOVE-Net Advertisements').id, fresh = async c => (await c.call('forums.list')).find(f => f.id === ads).fresh; const x = await bob.call('forums.start', { forum: ads, subject: 'Local', body: 'Before the first exchange' });
   h.out.push(packet([{ conf: 2002, mid: '<g1@p>', subject: 'Archive', at: Date.now() - 864e5 }, { conf: 2002, mid: '<g2@p>', subject: 'Re: Local', body: 'Old answer', at: Date.now() - 864e5 }, { conf: 2002, mid: '<g3@p>', ref: '<g1@p>', subject: 'Re: Archive' }])); await go(); assert.deepEqual([await fresh(ann), await fresh(bob), await fresh(boss)], [1, 0, 1]); assert.deepEqual((await ann.call('forums.scan')).filter(t => t.forum === ads).map(t => [t.subject, t.fresh]), [['Local', 1]]);
   h.out.push(packet([{ conf: 2002, mid: '<g4@p>', ref: '<g1@p>', subject: 'Re: Archive', body: 'News' }])); await go(); assert.deepEqual([await fresh(ann), await fresh(bob)], [2, 1]); assert.deepEqual((await said(ann, x.thread)).map(p => p.fresh), [true, false]); assert.equal(await fresh(ann), 1); h.got.length = 0;
+});
+test('Whoever presses the button hears how far it is, also when the hub is slow', async () => {
+  h.slow = 11000; h.out.push(packet([{ mid: '<s1@p>', subject: 'Slow' }])); const n = boss.events.length, one = go(), t = Date.now(); await new Promise(ok => setTimeout(ok, 300)); const two = boss.call('qwknet.now'); assert.match(await one, /1 new post/); assert.match((await two).text, /1 new post/); assert.ok(Date.now() - t > 10000); h.slow = 0;
+  const said_ = boss.events.slice(n).filter(e => e.ev === 'step').map(e => e.d.s); for (const x of [/^Connecting to 127/, /^Asking for new posts/, /^Reading the packet/]) assert.ok(said_.some(y => x.test(y)), `${x} in ${said_}`); assert.ok(!ann.events.some(e => e.ev === 'step'));
+});
+test('A line in the letters of DOS under words in UTF-8 is read, and color codes of other programs go', () => {
+  const p = unzip(packet([{ subject: '|04Red ✓', body: 'Größe ✓ あ\n|03Mickey|07\na |12| b |\nXSyncX � end' }]), { most: 1e6 }).map(([n, d]) => [n, n === 'MESSAGES.DAT' ? Buffer.from(d.toString('latin1').replace('XSyncX', '\xfe Syn\xfe'), 'latin1') : d]); const [m] = read(zip(p), { most: 1e6 }); assert.equal(m.subject, 'Red ✓'); assert.equal(m.body, 'Größe ✓ あ\nMickey\na |12| b |\n■ Syn■ � end');
 });
 test('A time with Z is UTC, wherever the board is', () => {
   const was = process.env.TZ, at = s => { const e = unzip(packet([{}]), { most: 1e6 }).map(([n, d]) => [n, n === 'HEADERS.DAT' ? Buffer.from(d.toString().replace(/WhenWritten:[^\r\n]+/, 'WhenWritten: ' + s)) : d]); return new Date([...read(zip(e), { most: 1e6 })][0].at).toISOString().slice(0, 16); };

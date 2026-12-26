@@ -10,13 +10,34 @@ export function h(tag, props, ...kids) {
 export function add(el, kids) { for (const k of [].concat(kids).flat(Infinity)) if (k !== null && k !== undefined && k !== false) el.append(k instanceof Node ? k : String(k)); return el; }
 export const $ = (s, r = document) => r.querySelector(s);
 
+// What somebody pressed last, and when the page last told them something.
+let spoke = 0, press = { at: -1e9, link: false, button: null }, ended = -1e9, began = 0; const jobs = new Set(), soon = new Set(); let note = null, clockwork = 0;
+const pressed = e => { const el = e.target.closest?.('button, a, summary, label, input, select'), b = el?.closest('button'); press = { at: performance.now(), link: !!el?.closest('a[href]'), button: b && !b.closest('dialog') ? b : e.target.closest?.('dialog') ? press.button : null }; };
+document.addEventListener('click', e => { if (e.target.closest?.('button[aria-busy=true]')) { e.preventDefault(); e.stopImmediatePropagation(); return; } pressed(e); }, true); document.addEventListener('change', pressed, true); document.addEventListener('keydown', e => { if (e.key === 'Enter') pressed(e); }, true);
+function drawNote() {
+  const now = performance.now(), l = [...jobs], j = l.filter(x => x.say).at(-1) || l[0], s = Math.floor((now - Math.min(...l.map(x => x.at))) / 1000);
+  if (!note?.isConnected) { note = h('div', { class: 'toast working' }, h('span', {}, h('b', {}), h('small', { 'aria-hidden': 'true' }), h('progress', { 'aria-label': 'Working' }))); $('#toasts')?.prepend(note); }
+  const b = note.querySelector('b'), text = j.say || (j.link ? 'Loading.' : 'Working on it.'); if (b.textContent !== text) b.textContent = text; note.querySelector('small').textContent = s >= 5 ? `${s} seconds` : ''; const p = note.querySelector('progress'); if (typeof j.part === 'number') p.value = j.part; else p.removeAttribute('value');
+}
+// For everything that is asked of the board after a press. What takes more than a moment gets a note with a moving bar, and its button waits. When nothing else says how it ended, the note does.
+export function working() {
+  const now = performance.now(); if (now - press.at > 1000 && (press.link || now - ended > 200)) return { step() {}, end() {} };
+  // What follows right after it, such as the page fetching itself again, belongs to the same thing.
+  const j = { at: now - press.at > 1000 || press.at < began ? began : now, say: '', link: press.link, button: press.button, shown: false }, show = () => { soon.delete(j); clearTimeout(t); j.shown = true; if (j.button?.isConnected) j.button.setAttribute('aria-busy', 'true'); jobs.add(j); drawNote(); clockwork ||= setInterval(drawNote, 1000); }, t = setTimeout(show, 700); began = j.at; j.show = show; soon.add(j);
+  return { step(say, part) { if (say) j.say = say; j.part = part; if (j.shown && jobs.has(j)) drawNote(); }, end(ok) {
+    clearTimeout(t); soon.delete(j); ended = performance.now(); if (!j.shown) return; jobs.delete(j); j.button?.removeAttribute('aria-busy'); const long = ended - j.at > 2000; if (jobs.size) return drawNote(); clearInterval(clockwork); clockwork = 0;
+    setTimeout(() => { if (jobs.size) return; if (!j.link && soon.size) return [...soon].forEach(x => x.show()); note?.remove(); note = null; if (ok && long && !j.link && spoke < j.at) toast('Done.'); }, 150);
+  } };
+}
 export function toast(text, kind = '', action) {
+  spoke = performance.now();
   const box = $('#toasts'), t = h('div', { class: 'toast ' + kind }, h('span', {}, text), action && h('button', { class: 'btn', onclick: () => { t.remove(); action[1](); } }, action[0]), h('button', { class: 'x', 'aria-label': 'Dismiss', onclick: () => t.remove() }, '×'));
-  box.append(t); while (box.children.length > 5) box.firstChild.remove(); setTimeout(() => t.remove(), action ? 15000 : 7000);
+  box.append(t); while (box.children.length > 6) box.querySelector('.toast:not(.working)').remove(); setTimeout(() => t.remove(), action ? 15000 : 7000);
 }
 // A dialog that resolves to the button pressed, or null when dismissed. Enter presses the first one given, and only that one.
 // `firm` is for one that would lose something if it closed by accident: a press outside it does nothing, and nor does a key or a press left over from what was open before.
 export function dialog(title, body, buttons, firm) {
+  spoke = performance.now();
   return new Promise(ok => {
     const d = h('dialog', { 'aria-label': title }); const opened = performance.now(), done = v => { if (firm && performance.now() - opened < 400) return; d.close(); d.remove(); ok(v); };
     const f = h('form', { method: 'dialog', onsubmit: e => { e.preventDefault(); done(e.submitter?.value ?? buttons[0][1]); } }, h('h2', {}, title), body, h('div', { class: 'row end' }, [...buttons].reverse().map(([label, v, cls], i) => h('button', { class: 'btn ' + (cls ?? (i === buttons.length - 1 ? 'primary' : '')), value: v, formnovalidate: v === '', ...(i === buttons.length - 1 ? { type: 'submit' } : { type: 'button', onclick: () => done(v) }) }, label))));

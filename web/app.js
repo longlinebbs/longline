@@ -1,5 +1,5 @@
 // The browser client's shell: connection, sign-in, line board, menu, routes.
-import { $, h, toast, ago, confirmBox, dialog, field, clock, links, plural, prose, MISMATCH } from './ui.js';
+import { $, h, toast, ago, confirmBox, dialog, field, clock, links, plural, prose, working, MISMATCH } from './ui.js';
 import { still } from './terminal.js';
 // The drawing at the top of a page, where the sysop has one there.
 const artFor = (r, own) => r[0] === 'menu' ? state.menu.flatMap(m => [m, ...(m.items || [])]).find(m => String(m.id) === r[1])?.screen && 'menu:' + r[1] : r[0] === 'module' ? !r[2] && state.mods.find(m => m.id === r[1])?.screen && r[1] : own?.screen && r.length === 1 && own.views[0] === r[0] && own.id;
@@ -10,13 +10,13 @@ export const state = { me: null, line: 0, who: [], menu: [], mods: [], badges: {
 const app = $('#app'); let ws, seq = 0, tries = 0, stopView = null, refused = ''; const waits = new Map(), modSubs = new Set();
 
 /* ---------- connection ---------- */
-export function call(m, a) { return new Promise((ok, no) => { if (ws?.readyState !== 1) return no(new Error('You are disconnected. Reconnecting now.')); const id = ++seq, t = setTimeout(() => { waits.delete(id); no(Object.assign(new Error('The board took too long to answer. Try again.'), { unsure: true })); }, 30000); waits.set(id, { ok: r => { ok(r); emit('called', m); }, no, t }); ws.send(JSON.stringify({ id, m, a })); }); }
-export const api = async (p, d) => { const r = await fetch('/api/' + p, d ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d) } : {}); const x = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(x.error || 'The board did not answer.'), { code: r.status }); return x; };
+export function call(m, a) { return new Promise((ok, no) => { if (ws?.readyState !== 1) return no(new Error('You are disconnected. Reconnecting now.')); const id = ++seq, w = working(), late = () => setTimeout(() => { waits.delete(id); w.end(); no(Object.assign(new Error('The board took too long to answer. Try again.'), { unsure: true })); }, 30000), x = { ok: r => { w.end(true); ok(r); emit('called', m); }, no: e => { w.end(); no(e); }, t: late(), step(d) { clearTimeout(x.t); x.t = late(); if (d.s) w.step(d.s, d.part); } }; waits.set(id, x); ws.send(JSON.stringify({ id, m, a })); }); }
+export const api = async (p, d) => { const w = working(); let good = false; try { const r = await fetch('/api/' + p, d ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d) } : {}); const x = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(x.error || 'The board did not answer.'), { code: r.status }); good = true; return x; } finally { w.end(good); } };
 export const on = (ev, fn) => { if (!state.on.has(ev)) state.on.set(ev, new Set()); state.on.get(ev).add(fn); return () => state.on.get(ev).delete(fn); };
 export const emit = (ev, d) => state.on.get(ev)?.forEach(f => f(d));
 function connect() {
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`); let opened = false;
-  ws.onmessage = e => { const d = JSON.parse(e.data); if (d.id) { const w = waits.get(d.id); if (!w) return; waits.delete(d.id); clearTimeout(w.t); d.e ? w.no(Object.assign(new Error(d.e), { code: d.code })) : w.ok(d.r); } else { if (d.ev === 'hello') { opened = true; tries = 0; } incoming(d.ev, d.d); } };
+  ws.onmessage = e => { const d = JSON.parse(e.data); if (d.p) waits.get(d.p)?.step(d); else if (d.id) { const w = waits.get(d.id); if (!w) return; waits.delete(d.id); clearTimeout(w.t); d.e ? w.no(Object.assign(new Error(d.e), { code: d.code })) : w.ok(d.r); } else { if (d.ev === 'hello') { opened = true; tries = 0; } incoming(d.ev, d.d); } };
   ws.onclose = async e => {
     for (const w of waits.values()) { clearTimeout(w.t); w.no(Object.assign(new Error('The connection was lost.'), { unsure: true })); } waits.clear(); if (refused || e.code === 4001 || e.code === 4002) return offline(refused || 'You were disconnected.'); $('.shell')?.classList.add('down');
     if (!opened) { try { const f = await api('front'); if (!f.user) return signedOut(f); if (tries >= 2 && !$('.shell')) noLive(); } catch { /* still down */ } } setTimeout(connect, Math.min(15000, 500 * 2 ** tries++));

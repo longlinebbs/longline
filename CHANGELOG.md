@@ -1,5 +1,13 @@
 # Changes
 
+## 2.36.2
+
+- **A press that takes a while says so.** After a moment a note with a moving bar comes up, and the button waits, so that nothing is asked for twice. When it is done, the page says how it went. This goes for every button and link in the browser.
+- *Exchange now* says which step it is at, such as asking the hub for new posts.
+- Something that takes longer than 30 seconds is waited for. Before, the page said that the board took too long to answer, while the board was still working on it.
+- Removing a very large file, such as a video, no longer holds up the board while the disk gives its room back.
+- Posts from other boards: a line in the letters of DOS under words in UTF-8 is read right, and the color codes of other programs, such as |04, are left out.
+
 ## 2.36.1
 
 Eight faults in offline mail and the message network, all from a bug report.

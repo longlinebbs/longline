@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { audit, broadcast, cfg as board, Fail, FORMER, isGuest, need, now, str, text, userByName, VERSION } from '../../lib/core.js';
+import { audit, broadcast, cfg as board, Fail, FORMER, isGuest, need, now, stepper, str, text, userByName, VERSION } from '../../lib/core.js';
 import { all, dataDir, get, run, tx } from '../../lib/db.js';
 import { ftp } from '../../lib/ftp.js';
 import { assistant, setting } from '../../lib/modules.js';
@@ -12,7 +12,10 @@ import * as mail from '../mail/service.js';
 import { boardId } from '../qwk/service.js';
 import { build, read } from './packet.js';
 
-const cfg = k => setting('qwknet', k), HOUR = 3600000, MOST = 64 * 1048576, ROOM = 500; let store, busy = null; export const setStore = s => { store = s; };
+const cfg = k => setting('qwknet', k), HOUR = 3600000, MOST = 64 * 1048576, ROOM = 500; let store, busy = null, told = 0; const watch = new Set();
+// How far an exchange is, for everybody who waits for it.
+const say = (text, often) => { if (often && Date.now() - told < 400) return; told = Date.now(); for (const w of watch) w(text); };
+ export const setStore = s => { store = s; };
 export const myId = () => (cfg('id') || boardId()).toUpperCase(); const hub = () => cfg('hub').toUpperCase(), box = () => path.join(dataDir, 'net'), waiting = () => path.join(box(), 'incoming.qwk');
 const site = () => String(board('public_url') || '').replace(/^https?:\/\//, '').replace(/\/+$/, ''), tagline = () => str(cfg('tagline'), 70) || [String(board('board_name')), site()].filter(Boolean).join(' - ');
 const areas = () => all('SELECT id,name,conf FROM forums WHERE conf>0 ORDER BY conf,id').filter((f, i, a) => !i || a[i - 1].conf !== f.conf), ready = () => !!(cfg('host') && cfg('hub') && cfg('pass') && (areas().length || store.list('a:').length));
@@ -62,9 +65,9 @@ function letter(m) {
   const x = { from_name: `${(m.from || 'Somebody').replace(/@/g, ' ').slice(0, 40)}@${origin(m)}`, to, subject: str(m.subject, 120) || '(no subject)', body: `${body}\n\n(This came by ${cfg('name')}. It cannot be answered from here.)` }; if (old && mail.came({ ...x, to: to[0][0] })) return 'had'; mail.deliver(x); store.set(key, 1); return 'letter';
 }
 async function receive(file) {
-  const byConf = new Map(areas().map(f => [f.conf, f])), quiet = new Set(store.list('a:').filter(([, a]) => a.first).map(([k]) => +k.slice(2))), no = skips(), n = { new: 0, had: 0, other: 0, skipped: 0, letter: 0 }, seen = new Set(); let lot = [];
+  say('Reading the packet.'); let done = 0; const byConf = new Map(areas().map(f => [f.conf, f])), quiet = new Set(store.list('a:').filter(([, a]) => a.first).map(([k]) => +k.slice(2))), no = skips(), n = { new: 0, had: 0, other: 0, skipped: 0, letter: 0 }, seen = new Set(); let lot = [];
   // In small lots, so that the board goes on answering everybody meanwhile.
-  const put = async () => { tx(() => { for (const m of lot) { const r = take(m, byConf, quiet, no); n[r]++; if (r === 'new') seen.add(m.conf); } }); lot = []; await new Promise(ok => setImmediate(ok)); };
+  const put = async () => { tx(() => { for (const m of lot) { const r = take(m, byConf, quiet, no); n[r]++; if (r === 'new') seen.add(m.conf); } }); done += lot.length; lot = []; if (done) say(`Putting the posts in their forums: ${done.toLocaleString('en')} so far.`, true); await new Promise(ok => setImmediate(ok)); };
   for (const m of read(readFileSync(file), { most: MOST * 4 })) { lot.push(m); if (lot.length === 100) await put(); } await put();
   for (const c of quiet) { const f = byConf.get(c); if (f) { await forums.settled(f.id, store.get('a:' + c, {}).from || 0); store.set('a:' + c, {}); } } if (n.new) broadcast('posts', {}); return n;
 }
@@ -75,14 +78,14 @@ async function go() {
   mkdirSync(box(), { recursive: true, mode: 0o700 }); const got = { new: 0, had: 0, other: 0, skipped: 0, letter: 0 }, add = n => { for (const k in n) got[k] += n[k]; }; let sent = 0, safe = false;
   // One that was fetched, and not put away before the board stopped, comes first.
   const put = async () => { try { add(await receive(waiting())); } catch (e) { if (!(e instanceof Fail)) throw e; renameSync(waiting(), path.join(box(), 'damaged.qwk')); throw new Fail(`${e.message} It is kept as net/damaged.qwk in the data folder.`); } rmSync(waiting(), { force: true }); }; if (existsSync(waiting())) await put();
-  const c = await ftp({ host: cfg('host'), port: cfg('port'), user: myId(), pass: cfg('pass'), secure: cfg('secure') });
+  say(`Connecting to ${cfg('host')}.`); const c = await ftp({ host: cfg('host'), port: cfg('port'), user: myId(), pass: cfg('pass'), secure: cfg('secure') });
   try {
     safe = c.safe; for (;;) {
-      const { add: more, drop, says } = changes(), rows = outgoing(); if (rows.length || says.length) await c.put(`${hub()}.REP`, build({ hub: hub(), org: board('board_name'), full: cfg('synchronet'), messages: [...says, ...rows] }));
+      const { add: more, drop, says } = changes(), rows = outgoing(); if (rows.length || says.length) { say(rows.length ? `Sending ${many(rows.length, 'post')}.` : 'Telling the hub which forums you want.'); await c.put(`${hub()}.REP`, build({ hub: hub(), org: board('board_name'), full: cfg('synchronet'), messages: [...says, ...rows] })); }
       tx(() => { for (const r of rows) run(`UPDATE netmsgs SET state='sent' WHERE id=?`, r.id); for (const k of more) store.set('a:' + k, { first: true, from: forums.newest() }); for (const k of drop) store.del('a:' + k); }); sent += rows.length; if (rows.length < ROOM) break;
     }
     for (let i = 0; i < 5; i++) {
-      let p; try { p = await c.get(`${hub()}.QWK`, MOST); } catch (e) { if (e.ftp === 550 && /no new messages|no qwk packet|not found|no such file/i.test(e.message)) { for (const [k, a] of store.list('a:')) if (a.first) store.set(k, {}); break; } throw e; }
+      let p; say('Asking for new posts. The hub may need a minute to put them together.'); try { p = await c.get(`${hub()}.QWK`, MOST, n => say(`Getting the posts: ${Math.ceil(n / 1024).toLocaleString('en')} KB so far.`, true)); } catch (e) { if (e.ftp === 550 && /no new messages|no qwk packet|not found|no such file/i.test(e.message)) { for (const [k, a] of store.list('a:')) if (a.first) store.set(k, {}); break; } throw e; }
       need(p.data.length, 'The hub sent an empty packet.'); need(p.done || p.data.lastIndexOf(Buffer.from('PK\x05\x06')) >= Math.max(0, p.data.length - 66000), 'The packet stopped halfway.'); const part = waiting() + '.part'; writeFileSync(part, p.data, { mode: 0o600 }); renameSync(part, waiting()); const was = got.new; await put(); if (got.new - was < 5000 || !cfg('synchronet')) break; // a hub gives so many at once, and the rest the next time
     }
   } finally { c.quit(); }
@@ -90,12 +93,12 @@ async function go() {
 }
 // One at a time. Whoever asks while one is going gets the answer of that one.
 export function exchange(who = '') {
-  if (busy) return busy; return busy = (async () => {
+  watch.add(stepper()); if (busy) return busy; return busy = (async () => {
     try {
       const r = await go(), says = `${many(r.sent, 'post')} sent, ${many(r.got.new, 'new post')} received${r.got.letter ? `, ${many(r.got.letter, 'letter')}` : ''}${r.got.skipped ? `, ${many(r.got.skipped, 'post')} left out` : ''}.`; note({ at: now(), ok: now(), says, fails: 0, hold: '', safe: r.safe, next: now() + cfg('every') * HOUR + Math.floor(Math.random() * 600000) }); if (who || r.sent || r.got.new || r.got.letter) audit(who, `${cfg('name')}: ${says}`); return { ok: true, says, ...r };
     } catch (e) {
       if (!(e instanceof Fail)) console.error('message network:', e); const m = e instanceof Fail ? e.message : 'Something went wrong. The log has more.', fails = state().fails + 1; note({ at: now(), says: m, fails, hold: e.login ? key() : '', next: now() + Math.min(cfg('every'), [.5, 1, 2, 4][Math.min(3, fails - 1)]) * HOUR }); audit(who, `${cfg('name')}: ${m}`); return { ok: false, says: m };
-    } finally { busy = null; }
+    } finally { busy = null; watch.clear(); }
   })();
 }
 // A wrong password is not tried again and again, because hubs shut out whoever does that. It waits until one of these changes, or the sysop asks.
