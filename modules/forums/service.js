@@ -169,6 +169,7 @@ export function bundle(l, { forums: ids, since = 0, after = 0, until = 0, most =
     WHERE p.deleted=0 AND p.forum IN (SELECT value FROM json_each(?2)) AND ${since ? 'p.at>?3' : `?3=0 AND p.uid<>?1 AND p.id>MAX(COALESCE(r.upto,0),COALESCE(a.upto,0)) AND NOT ${AHEAD('p', '?1')}`} AND p.id>?5 AND (?6=0 OR p.id<=?6) ORDER BY p.id LIMIT ?4`, l.user.id, JSON.stringify(ok), since, most + 1, after, until);
   return { more: rows.length > most, rows: rows.slice(0, most).map(p => ({ ...p, to: p.ref ? get('SELECT who FROM posts WHERE id=?', p.ref)?.who || 'All' : 'All', files: uploads.listFor('post', p.id) })) };
 }
+export const wrote = (l, { conf, body }) => !!get('SELECT 1 FROM posts WHERE uid=? AND forum=? AND body=?', l.user.id, conf, text(body, 60000));
 export const newest = () => get('SELECT COALESCE(MAX(id),0) n FROM posts').n;
 // They have taken these with them: { thread: [[first, last], …] }, with every post between the two.
 export function took(l, threads_) { tx(() => { for (const [id, runs] of Object.entries(threads_)) { const t = get('SELECT id,forum FROM threads WHERE id=?', int(id)); if (t) for (const [a, b] of Array.isArray(runs[0]) ? runs : [runs]) readTo(l.user.id, t.id, uptoOf(l.user.id, t.id, t.forum), int(a), int(b)); } }); }

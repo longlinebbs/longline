@@ -79,6 +79,9 @@ test('Whoever presses the button hears how far it is, also when the hub is slow'
 test('A line in the letters of DOS under words in UTF-8 is read, and color codes of other programs go', () => {
   const p = unzip(packet([{ subject: '|04Red ✓', body: 'Größe ✓ あ\n|03Mickey|07\na |12| b |\nXSyncX � end' }]), { most: 1e6 }).map(([n, d]) => [n, n === 'MESSAGES.DAT' ? Buffer.from(d.toString('latin1').replace('XSyncX', '\xfe Syn\xfe'), 'latin1') : d]); const [m] = read(zip(p), { most: 1e6 }); assert.equal(m.subject, 'Red ✓'); assert.equal(m.body, 'Größe ✓ あ\nMickey\na |12| b |\n■ Syn■ � end');
 });
+test('Colors of other programs go, and tables stay', async () => {
+  const { pale } = await import('../modules/qwknet/packet.js'); for (const x of ['|10|12|15|', '| 10 | 12 |', '|10|12|\n|01|02|', '10|12|15', 'a |12| b', '|Name|07|22|', 'no|24', 'a||b']) assert.equal(pale(x), x); for (const [x, y] of [['|04Outlaw', 'Outlaw'], ['|03ab|05c - |11Bad|07', 'abc - Bad'], ['|07|16plain', 'plain'], ['|15Hot |07and cold\n|10|12|', 'Hot and cold\n|10|12|']]) assert.equal(pale(x), y);
+});
 test('A time with Z is UTC, wherever the board is', () => {
   const was = process.env.TZ, at = s => { const e = unzip(packet([{}]), { most: 1e6 }).map(([n, d]) => [n, n === 'HEADERS.DAT' ? Buffer.from(d.toString().replace(/WhenWritten:[^\r\n]+/, 'WhenWritten: ' + s)) : d]); return new Date([...read(zip(e), { most: 1e6 })][0].at).toISOString().slice(0, 16); };
   try { process.env.TZ = 'America/Chicago'; for (const [s, x] of [['20250115T120000Z', '2025-01-15T12:00'], ['20250715T120000Z', '2025-07-15T12:00'], ['20250115120000-0600', '2025-01-15T18:00'], ['20250715120000+0530', '2025-07-15T06:30'], ['20250115120000', '2025-01-15T18:00'], ['20250715120000', '2025-07-15T17:00']]) assert.equal(at(s), x, s); } finally { if (was === undefined) delete process.env.TZ; else process.env.TZ = was; }

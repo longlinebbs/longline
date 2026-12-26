@@ -14,7 +14,7 @@ BEGIN
   The kit is in every download of Longline, in the folder devkit. As an ordinary user and
   not as root:
 
-    tar xzf longline-2.36.2.tar.gz
+    tar xzf longline-2.36.3.tar.gz
 
     node longline/devkit/kit.mjs new lucky-dice
     node longline/devkit/kit.mjs try lucky-dice

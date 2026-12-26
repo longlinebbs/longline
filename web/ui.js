@@ -11,9 +11,11 @@ export function add(el, kids) { for (const k of [].concat(kids).flat(Infinity)) 
 export const $ = (s, r = document) => r.querySelector(s);
 
 // What somebody pressed last, and when the page last told them something.
-let spoke = 0, press = { at: -1e9, link: false, button: null }, ended = -1e9, began = 0; const jobs = new Set(), soon = new Set(); let note = null, clockwork = 0;
+let spoke = 0, press = { at: -1e9, link: false, button: null }, ended = -1e9, began = 0; const jobs = new Set(), soon = new Set(), held = new Map(); let note = null, clockwork = 0;
 const pressed = e => { const el = e.target.closest?.('button, a, summary, label, input, select'), b = el?.closest('button'); press = { at: performance.now(), link: !!el?.closest('a[href]'), button: b && !b.closest('dialog') ? b : e.target.closest?.('dialog') ? press.button : null }; };
-document.addEventListener('click', e => { if (e.target.closest?.('button[aria-busy=true]')) { e.preventDefault(); e.stopImmediatePropagation(); return; } pressed(e); }, true); document.addEventListener('change', pressed, true); document.addEventListener('keydown', e => { if (e.key === 'Enter') pressed(e); }, true);
+// A button waits while what it asked for is under way. Enter in a field also presses the button of its form: that goes through, so that quick typing in chat loses nothing.
+const hold = b => { if (b?.isConnected) b.setAttribute('aria-busy', 'true'); held.set(b, (held.get(b) || 0) + 1); }, free = b => { const n = held.get(b) - 1; if (n > 0) return held.set(b, n); held.delete(b); b?.removeAttribute('aria-busy'); };
+document.addEventListener('click', e => { const wait = e.target.closest?.('button[aria-busy=true]'); if (wait && !(e.detail === 0 && document.activeElement !== wait)) { e.preventDefault(); e.stopImmediatePropagation(); return; } pressed(e); }, true); document.addEventListener('change', pressed, true); document.addEventListener('keydown', e => { if (e.key === 'Enter') pressed(e); }, true);
 function drawNote() {
   const now = performance.now(), l = [...jobs], j = l.filter(x => x.say).at(-1) || l[0], s = Math.floor((now - Math.min(...l.map(x => x.at))) / 1000);
   if (!note?.isConnected) { note = h('div', { class: 'toast working' }, h('span', {}, h('b', {}), h('small', { 'aria-hidden': 'true' }), h('progress', { 'aria-label': 'Working' }))); $('#toasts')?.prepend(note); }
@@ -23,9 +25,10 @@ function drawNote() {
 export function working() {
   const now = performance.now(); if (now - press.at > 1000 && (press.link || now - ended > 200)) return { step() {}, end() {} };
   // What follows right after it, such as the page fetching itself again, belongs to the same thing.
-  const j = { at: now - press.at > 1000 || press.at < began ? began : now, say: '', link: press.link, button: press.button, shown: false }, show = () => { soon.delete(j); clearTimeout(t); j.shown = true; if (j.button?.isConnected) j.button.setAttribute('aria-busy', 'true'); jobs.add(j); drawNote(); clockwork ||= setInterval(drawNote, 1000); }, t = setTimeout(show, 700); began = j.at; j.show = show; soon.add(j);
+  const j = { at: now - press.at > 1000 || press.at < began ? began : now, say: '', link: press.link, button: press.button, shown: false, held: false }, show = () => { soon.delete(j); clearTimeout(t); j.shown = true; if (j.button && !j.held) { j.held = true; hold(j.button); } jobs.add(j); drawNote(); clockwork ||= setInterval(drawNote, 1000); }, t = setTimeout(show, 700); began = j.at; j.show = show; soon.add(j);
+  if (j.button && now - press.at < 50) { j.held = true; hold(j.button); } // what the press itself asked for, and not something that the page does on the side
   return { step(say, part) { if (say) j.say = say; j.part = part; if (j.shown && jobs.has(j)) drawNote(); }, end(ok) {
-    clearTimeout(t); soon.delete(j); ended = performance.now(); if (!j.shown) return; jobs.delete(j); j.button?.removeAttribute('aria-busy'); const long = ended - j.at > 2000; if (jobs.size) return drawNote(); clearInterval(clockwork); clockwork = 0;
+    clearTimeout(t); soon.delete(j); ended = performance.now(); if (j.held) { j.held = false; free(j.button); } if (!j.shown) return; jobs.delete(j); const long = ended - j.at > 2000; if (jobs.size) return drawNote(); clearInterval(clockwork); clockwork = 0;
     setTimeout(() => { if (jobs.size) return; if (!j.link && soon.size) return [...soon].forEach(x => x.show()); note?.remove(); note = null; if (ok && long && !j.link && spoke < j.at) toast('Done.'); }, 150);
   } };
 }

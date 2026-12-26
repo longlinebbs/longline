@@ -3,7 +3,7 @@
 import { need } from '../../lib/core.js';
 import { fromCp437, toCp437 } from '../../lib/term/term.js';
 import { unzip, zip } from '../../lib/zip.js';
-import { lines, said, sections } from '../qwk/packet.js';
+import { ends, lines, said, sections } from '../qwk/packet.js';
 
 const BLOCK = 128, END = 0xe3, p2 = n => String(n).padStart(2, '0'), one = s => String(s ?? '').replace(/[\x00-\x1f\x7f]+/g, ' ').trim(), plain = s => /^[\n\x20-\x7e]*$/.test(s);
 const dos = s => toCp437(String(s).replace(/π/g, 'pi').replace(/\t/g, '    ').replace(/[\x00-\x09\x0b-\x1f\x7f]/g, ''));
@@ -25,8 +25,9 @@ export function build({ hub, org, messages, full = true, at = new Date() }) {
 const bare = b => { let s = b.toString('latin1'); const z = s.search(/\x01Z/i); if (z >= 0) s = s.slice(0, z); return Buffer.from(s.replace(/\x01./gs, '').replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').replace(/[\x00-\x08\x0b-\x1f\x7f]/g, ''), 'latin1'); };
 // Words in UTF-8, where a board on the way may have added its own line in the letters of DOS.
 const mixed = b => b.toString('latin1').replace(/[\xc2-\xdf][\x80-\xbf]|[\xe0-\xef][\x80-\xbf]{2}|[\xf0-\xf4][\x80-\xbf]{3}|[\x80-\xff]/g, x => { const y = Buffer.from(x, 'latin1'), z = y.toString('utf8'); return z.includes('\ufffd') && x !== '\xef\xbf\xbd' ? fromCp437(y) : z; });
-// Colors as many other programs write them, a line and two digits. Numbers between the lines of a table stay.
-export const pale = s => s.replace(/\|(?:0\d|1\d|2[0-3])(?![ \t]*\|(?!\d\d))/g, '');
+// Colors as many other programs write them, a line and two digits. A row of a table stays as it is: one with a line at both ends, or one of numbers only. So does a number between two lines anywhere.
+const ROW = /^\s*(?:\|.*\|.*\||\d[\d.,:%$€£+\-\s]*(?:\|[\d.,:%$€£+\-\s]*)+)\s*$/, CODE = /\|(?:0\d|1\d|2[0-3])(?![ \t]*\|(?!\d\d))/g;
+export const pale = s => s.split('\n').map(l => ROW.test(l) ? l : l.replace(CODE, '')).join('\n');
 const when = s => { const m = String(s || '').match(/^(\d{4})(\d\d)(\d\d)T?(\d\d)(\d\d)(\d\d)(?:(Z)|([+-])(\d\d):?(\d\d))?/i); if (!m) return 0; return m[7] || m[8] ? Date.UTC(m[1], m[2] - 1, m[3], m[4], m[5], m[6]) - (m[8] === '-' ? -1 : 1) * ((m[9] || 0) * 60 + +(m[10] || 0)) * 60000 : new Date(m[1], m[2] - 1, m[3], m[4], m[5], m[6]).getTime(); };
 const old = s => { const m = s.match(/^(\d\d).(\d\d).(\d\d)(\d\d).(\d\d)/); return m ? new Date(+m[3] + (m[3] < 80 ? 2000 : 1900), m[1] - 1, m[2], m[4], m[5]).getTime() : 0; };
 // Gives one message after another: { conf, priv, from, net, to, subject, body, at, mid, ref }. `net` is the way it came, the board where it was written last.
@@ -34,7 +35,7 @@ export function* read(file, { most }) {
   const files = unzip(file, { most, many: 2000 }), b = files.find(([n]) => /^messages\.dat$/i.test(n))?.[1], hd = files.find(([n]) => /^headers\.dat$/i.test(n))?.[1], heads = hd ? sections(hd) : new Map(); need(b, 'There are no messages in that packet.');
   for (let i = BLOCK; i + BLOCK <= b.length;) {
     const h = b.subarray(i, i + BLOCK), at = i, f = (a, n) => one(fromCp437(h.subarray(a, a + n))), n = Number(f(116, 6)); if (h.every(x => x === 0x20 || x === 0)) { i += BLOCK; continue; } need(Number.isInteger(n) && n >= 1 && i + n * BLOCK <= b.length, 'The packet is damaged or cut short.'); i += n * BLOCK; if (n < 2 || h[0] === 0x56) continue; // a vote, which has no words
-    const x = heads.get(at) || {}, wide = /^true$/i.test(x.utf8 || ''), raw = Buffer.from(b.subarray(at + BLOCK, i)); if (!wide) for (let k = 0; k < raw.length; k++) if (raw[k] === END) raw[k] = 10;
+    const x = heads.get(at) || {}, wide = /^true$/i.test(x.utf8 || ''), body = b.subarray(at + BLOCK, i), raw = wide ? Buffer.from(body) : ends(body, x.utf8 ? 'dos' : 'auto');
     const m = { conf: h.readUInt16LE(123), priv: h[0] === 0x2a || h[0] === 0x2b, to: one(x.to || f(21, 25)), from: one(x.sender || f(46, 25)), subject: one(x.subject || f(71, 25)), at: when(x.whenwritten) || old(f(8, 13)), mid: one(x['message-id']).split(' ')[0], ref: one(x['in-reply-to']).split(' ')[0], net: one(x.sendernetaddr) }; let s = wide ? mixed(bare(raw)) : said(bare(raw)).replace(/\r/g, '');
     // Lines for programs, at the top. Hubs that send no HEADERS.DAT put the same things there.
     for (let k; (k = s.match(/^\s*(?:@(VIA|MSGID|REPLY|TZ|REPLYTO)|(To|Subject)):[ \t]*([^\n]*)\n/)) && (k[1] || (k[2] === 'To' ? m.to : m.subject).length >= 20 && k[3].toLowerCase().startsWith((k[2] === 'To' ? m.to : m.subject).toLowerCase()));) { const v = one(k[3]); if (k[1] === 'VIA') m.net ||= v; else if (k[1] === 'MSGID') m.mid ||= v.split(' ')[0]; else if (k[1] === 'REPLY') m.ref ||= v.split(' ')[0]; else if (k[2] === 'To') m.to = v; else if (k[2]) m.subject = v; s = s.slice(k[0].length); }

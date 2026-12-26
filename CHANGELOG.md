@@ -1,5 +1,23 @@
 # Changes
 
+## 2.36.3
+
+Five faults from a bug report.
+
+**Offline mail**
+
+- A private reply could be taken for one that was sent before, if the member had written the same words to somebody else. It was then not sent.
+- With more than 1,000 replies in one packet, sending that packet a second time posted some of them twice. What was posted is now kept for a year, however many there are.
+- Replies in Japanese are read right without choosing UTF-8 first.
+
+**Message network**
+
+- Rows of numbers in posts from other boards, such as |10|12|15|, are no longer taken for color codes.
+
+**In the browser**
+
+- A second quick press on a button does nothing while the first is still under way. Pressing Enter quickly in chat still sends every line.
+
 ## 2.36.2
 
 - **A press that takes a while says so.** After a moment a note with a moving bar comes up, and the button waits, so that nothing is asked for twice. When it is done, the page says how it went. This goes for every button and link in the browser.

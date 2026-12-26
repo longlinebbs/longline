@@ -137,8 +137,8 @@ export function bundle(l, { since = 0, after = 0, until = 0, most = 500 }) {
   return { more: rows.length > most, rows: rows.slice(0, most).map(m => ({ ...m, files: uploads.listFor('mail', m.batch) })) };
 }
 export const newest = l => get('SELECT COALESCE(MAX(id),0) n FROM mail WHERE to_id=?', l.user.id).n;
-// Whether they have sent this letter before, or this one came in before.
-export const wrote = (l, { subject, body }) => !!get('SELECT 1 FROM mail WHERE from_id=? AND subject=? AND body=?', l.user.id, str(subject, 120), text(body, 60000));
+// Whether they have sent this letter to this person before, or this one came in before.
+export const wrote = (l, { to, subject, body }) => !!get('SELECT 1 FROM mail WHERE from_id=? AND to_name=? COLLATE NOCASE AND subject=? AND body=?', l.user.id, String(to).trim(), str(subject, 120), text(body, 60000));
 export const came = ({ from_name, to, subject, body }) => !!get('SELECT 1 FROM mail WHERE to_id=? AND from_name=? AND subject=? AND body=?', to, from_name, subject, body);
 export const got = (l, id) => get('SELECT id,from_name FROM mail WHERE id=? AND to_id=? AND del_to<>1', int(id), l.user.id);
 export const mayFetch = (u, batch) => !!get('SELECT 1 FROM mail WHERE batch=? AND ((to_id=? AND del_to<>1) OR (from_id=? AND del_from<>1))', batch, u.id, u.id);

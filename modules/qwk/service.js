@@ -45,16 +45,22 @@ export function packet(l) {
   return { name: `${boardId()}.QWK`, path: file(u), size: p.size, at: p.at, begin() {}, took: () => { const x = store.get('p:' + u.id, null); if (!x || x.at !== p.at || x.took) return; if (has(l, 'forums')) forums.took(l, x.read); if (has(l, 'mail')) for (const id of x.mail) try { mail.rpc.read(l, { id, box: 'in' }); } catch (e) { if (!(e instanceof Fail)) throw e; /* deleted since */ } if (x.next) store.set('h:' + u.id, x.next); else if (x.next === null) store.del('h:' + u.id); store.set('p:' + u.id, { ...x, took: true }); } };
 }
 // A private one from a forum is a letter, so it is not the same as a post with the same words.
-const secret = m => !!m.conf && m.priv, print = (m, as = secret(m)) => crypto.createHash('sha256').update(JSON.stringify([m.conf, m.ref, m.to, m.subject, m.date, m.body, ...(as ? ['private'] : [])])).digest('base64url').slice(0, 16), busy = new Set();
+const secret = m => !!m.conf && m.priv, print = (m, as = false) => crypto.createHash('sha256').update(JSON.stringify([m.conf, m.ref, m.to, m.subject, m.date, m.body, ...(as ? [as] : [])])).digest('base64url').slice(0, 16), busy = new Set();
+// Each reply that was posted has a record of its own, kept for a year: `e:` with the member and a print that says whether it was a post or a letter.
+const mark = (u, m) => `e:${u.id}:${print(m, !m.conf || m.priv ? 'letter' : 'post')}`;
+// Up to 2.36.2 there was one list, `d:`, where the print of a post could also be that of a private one. It is only read. What it leaves open is settled by what is there: the letter to that person, or the post.
+function before(l, m, old) {
+  if (!old.length) return false; if (secret(m) && old.includes(print(m, 'private'))) return true; if (!old.includes(print(m))) return false; if (!m.conf) return true;
+  const letter = mail.wrote(l, m); return m.priv ? letter : !letter || forums.wrote(l, m);
+}
 // Posts what a reader sent back. One that cannot be posted does not stop the others, and one that was posted before is not posted again.
 export async function send(l, { upload }) {
   const u = mine(l), f = uploads.row(upload); need(f && f.uid === u.id && !f.kind, 'That file did not finish uploading. Send it again.'); need(!busy.has(u.id), 'Your last packet is still being posted. Wait a moment.', 429); busy.add(u.id);
   try {
     limit('rep:' + u.id, 20, 3600000, 'You have sent a lot of packets this hour. Try again later.'); need(f.size <= MOST / 2, 'That is too big for a packet of replies.'); const r = unpack(readFileSync(uploads.full(f.path)), { most: MOST, many: cfg('replies'), letters: prefs(u).letters }), id = boardId(); need(r.id.toUpperCase() === id, `Those replies are for another board, ${r.id || 'without a name'}. This one is ${id}.`); need(r.messages.length, 'There are no replies in that packet.');
-    const had = store.get('d:' + u.id, []), out = [], fs = new Map(open(l).map(x => [x.id, x]));
+    const old = store.get('d:' + u.id, []), out = [], fs = new Map(open(l).map(x => [x.id, x]));
     for (const m of r.messages) {
-      const key = print(m), what = m.subject || '(no subject)'; if (had.includes(key) || secret(m) && had.includes(print(m, false)) && mail.wrote(l, m)) { // 2.36.0 and before did not tell the two apart
-        out.push({ what, again: true }); continue; }
+      const key = mark(u, m), what = m.subject || '(no subject)'; if (store.get(key) || before(l, m, old)) { out.push({ what, again: true }); continue; }
       try {
         if (!m.conf || m.priv) {
           need(has(l, 'mail'), 'Mail is not open to you.', 403); const q = !m.conf && m.ref ? mail.got(l, m.ref) : null, to = q && m.to && q.from_name.toLowerCase().startsWith(m.to.toLowerCase()) ? q.from_name : m.to; need(!/^all$/i.test(to), 'A letter needs the username of the person it is for.');
@@ -62,7 +68,7 @@ export async function send(l, { upload }) {
         } else {
           const w = fs.get(m.conf); need(w, 'That forum is not open to you.', 404); const t = forums.threadFor(l, { forum: w.id, post: m.ref, subject: m.subject }), x = t ? forums.reply(l, { thread: t, body: m.body }, true) : forums.start(l, { forum: w.id, subject: m.subject || '(no subject)', body: m.body }, true); out.push({ what, ok: true, where: t ? `Reply in ${w.name}` : `New thread in ${w.name}`, href: `#/thread/${x.thread}/p${x.id}` });
         }
-        had.push(key); store.set('d:' + u.id, had.slice(-1000));
+        store.set(key, now());
       } catch (e) { if (!(e instanceof Fail)) { console.error('offline mail:', e); e = { message: 'Something went wrong. The sysop can find it in the log.' }; } out.push({ what, why: e.message }); }
     }
     audit(u.name, `Sent a packet with ${out.length} repl${out.length === 1 ? 'y' : 'ies'}`); return { rows: out, ok: out.filter(x => x.ok).length, bad: out.filter(x => x.why).length };
@@ -70,6 +76,6 @@ export async function send(l, { upload }) {
 }
 export const intake = l => { mine(l); return 8; };
 export function serve(l) { const p = packet(l); return { name: p.name, path: p.path, taken: p.took }; }
-export function forget(id) { rmSync(file({ id }), { force: true }); for (const k of ['u:', 'p:', 'd:', 'h:']) store.del(k + id); }
-export function tidy() { for (const [k, p] of store.list('p:')) if (p.at < now() - KEEP) { rmSync(file({ id: k.slice(2) }), { force: true }); store.del(k); } for (const [k, h] of store.list('h:')) if (h.at < now() - 7 * DAY) store.del(k); }
+export function forget(id) { rmSync(file({ id }), { force: true }); for (const k of ['u:', 'p:', 'd:', 'h:']) store.del(k + id); for (const [k] of store.list(`e:${id}:`)) store.del(k); }
+export function tidy() { for (const [k, p] of store.list('p:')) if (p.at < now() - KEEP) { rmSync(file({ id: k.slice(2) }), { force: true }); store.del(k); } for (const [k, h] of store.list('h:')) if (h.at < now() - 7 * DAY) store.del(k); for (const [k, at] of store.list('e:')) if (at < now() - 365 * DAY) store.del(k); }
 export const rpc = { status, choose, make, send };
