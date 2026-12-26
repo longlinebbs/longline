@@ -284,6 +284,20 @@ Members write to each other from the browser, the desktop and the terminal, and 
 
 In a terminal, the mailbox has the same folders: `I`, `S`, `*`, `D` and `T`. `F` finds letters, and under a letter `F` forwards it and `S` gives it a star. In the trash, `P` puts a letter back. A draft can be read, added to, sent or deleted. Only a browser saves a letter while it is being written.
 
+## Offline mail
+
+Members can take the new posts and letters with them in one file, read and answer them in a program of their own without a connection, and send the replies back later. It uses QWK, the packet that offline readers have known since the 1980s. *Offline mail* is on the main menu, in a browser and in a terminal. Over Telnet and SSH the files go by ZMODEM.
+
+- **The packet** is called after the board, such as `LONGLINE.QWK`. It has the posts that somebody has not read, in the forums that they chose, and their unread letters. They can also take everything from a number of days. Only what they may read on the board goes in.
+- **What is in it counts as read** once it has gone out. The packet is kept for a day, in case it did not arrive, and is then deleted. It is not in backups.
+- **The replies** come back as `LONGLINE.REP`. Each goes into the thread that it answers, or starts a new one, and letters go to the person they are for. The rules are those of the board: keys, locked threads and the limits for a day. A reply always carries the name of whoever sends it, whatever the file says. The same reply is never posted twice.
+- **The letters are those of DOS,** as in all such readers. What those do not have, such as emoji, becomes a question mark. Files stay on the board, and the message says so.
+- **A reader.** MultiMail is free, for Linux, Windows and macOS: https://github.com/wmcbrine/MultiMail. On Debian and Ubuntu it is the package `multimail`.
+
+In the Console, under Modules, **Offline mail**, you can set the short name of the board. Choose it once, because readers keep their packets under it. Left blank, it is made from the board's name.
+
+Sharing forums with other boards by QWK, as DOVE-Net does, is not in Longline yet.
+
 ## Calendar
 
 **Calendar**, in the main menu, shows what is on. To put something up, open it and press **Add an event**. Give it a name, when it starts and ends, and where it is, which makes a button that takes people there. Choose who sees it: everybody, one class, or the holders of a key.

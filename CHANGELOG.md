@@ -1,5 +1,20 @@
 # Changes
 
+## 2.35.0
+
+**Offline mail**
+
+- **Members can take their messages with them, in the QWK format.** A packet has the posts and letters that they have not read. They open it in an offline reader such as MultiMail, answer without a connection for as long as they like, and send the replies back.
+- It is on the main menu, in a browser and over Telnet and SSH, where the files go by ZMODEM.
+- Each reply goes into the thread that it answers, and each letter to the person it is for. A packet that is sent twice posts nothing twice, and one reply that cannot be posted does not stop the others.
+- Members choose which forums go in, and can start with older messages. What is in a packet counts as read once it has gone out. The packet is kept for a day in case it did not arrive.
+- The rules are those of the board. Nobody gets what they may not read, and a reply carries the name of whoever sent it, whatever the file says.
+- To turn it off, or to choose the short name of the board in packets: Console, Modules, *Offline mail*.
+
+**The Console**
+
+- The log has every sign-in on Telnet and SSH, also by somebody who is on already. The second one was left out.
+
 ## 2.34.3
 
 Fixes for what a review of 2.34.2 found.

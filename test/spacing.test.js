@@ -24,5 +24,6 @@ test('On a board: files, forums and search', async () => {
     const boss = await b.login('Boss', 'sysop-pass'); await boss.call('admin.save', { e: 'libs', row: { name: 'Bay', descr: 'Files', reward: 0, approve: 0 } }); const lib = (await boss.call('libs.list')).find(x => x.name === 'Bay').id; for (const n of ['one.txt', 'two.txt']) await boss.call('libs.add', { lib, upload: await boss.upload(n, n), descr: `About ${n}\nand more` });
     const t = await b.telnet('Boss', 'sysop-pass'); await t.type('L', 'Library number'); assert.match(t.text, /── File libraries ─+\r\n\r\n +1 /); await t.type(t.text.match(/(\d+) Bay/)[1], 'to leave:'); assert.match(t.text, /── Bay ─+\r\n\r\n +1 two\.txt.*\r\n +About two\.txt\r\n +and more\r\n\r\n +2 one\.txt.*\r\n +About one\.txt\r\n +and more\r\n\r\nFile number/);
     await t.type('X', 'Library number'); await t.type('X', 'Main menu>'); assert.doesNotMatch(t.text, /\r\n\r\n\r\n\r\n/); await t.type('F', 'Forum number'); assert.match(t.text, /── Forums ─+\r\n\r\n\S/); assert.doesNotMatch(b.log, /Error/); t.s.end();
+    const u = await b.telnet('Boss', 'sysop-pass'); assert.ok((await boss.call('admin.log', {})).some(r => /Signed in from .*\(telnet\), and is on elsewhere too/.test(r.what))); u.s.end();
   } finally { await b.stop(); }
 });

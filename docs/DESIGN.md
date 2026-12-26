@@ -59,4 +59,4 @@ Under the board's name is the number of people online. Everything below is set l
 
 ## Next
 
-In the order I would do them: QWK packets; FidoNet; more than one window of chat at a time.
+In the order I would do them: QWK networking, such as DOVE-Net; FidoNet; more than one window of chat at a time.

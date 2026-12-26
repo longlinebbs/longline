@@ -74,13 +74,13 @@ export function deliver({ from_id = 0, from_name, to, subject, body, receipt = 0
 }
 const going = new Map(); // drafts whose letter is on its way out, and the letter
 const sending = new Set(); // letters on their way out, which have files and are not in anybody's box yet
-export async function send(l, a) {
+export async function send(l, a, away) {
   need(l.can('MAIL'), 'You need the MAIL key to send mail.', 403); const subject = str(a.subject, 120) || '(no subject)', body = text(a.body, 60000); need(body || a.files?.length, 'Write something first.'); need(String(a.body ?? '').trimEnd().length <= 62000, 'That is too long for one letter. It can have 60,000 characters.');
   // `draft_at` is the version of the draft that the page has. If another window has saved a newer one, or sent it, nothing goes until the member has said so, and the newer one stays.
   // A page from before there was a `draft_at` cannot be asked, so its letter goes, and the draft stays unless it holds nothing that was not sent.
   const d = a.draft ? draftOf(l, a.draft) : null, theirs = d ? uploads.listFor('draft', d.id).map(f => f.id) : [], ids = [].concat(a.files || []).map(int).filter(Boolean); need(!d || !going.has(d.id), 'This letter is being sent already, from another window.', 423);
   const kept = !!a.draft && (a.draft_at ? !d || d.at !== int(a.draft_at) : !!d && !(body.startsWith(d.body.trim()) && (!d.subject || d.subject === subject) && theirs.every(f => ids.includes(f)))); need(!kept || !a.draft_at || a.anyway === true, d ? 'This letter was changed in another window after this one was opened.' : 'This letter was sent or deleted in another window.', 409);
-  const { local, ext } = resolve(l, a.to); limit('mail:' + l.user.id, 20, 300000, 'You have sent a lot of mail. Wait a few minutes.');
+  const { local, ext } = resolve(l, a.to); if (!away) limit('mail:' + l.user.id, 20, 300000, 'You have sent a lot of mail. Wait a few minutes.');
   if (!l.can('OPERATOR')) { const deaf = local.filter(([id]) => (userById(id)?.settings.ignore || []).some(x => x.toLowerCase() === l.user.name.toLowerCase())); need(!deaf.length, `${deaf[0]?.[1]} is not taking messages from you.`, 403); for (let n = local.length + ext.length; n--;) limit('mail-day:' + l.user.id, cfg('per_day'), 864e5, 'You have sent all the mail you can today. Come back tomorrow.'); }
   const batch = token(9); if (d && !kept) uploads.release('draft', d.id);
   // Files kept with a draft go with the letter. If it cannot be sent, they go back to the draft.
@@ -131,8 +131,11 @@ function dropDraft(l, { ids, at }) { let kept = 0; for (const id of [].concat(id
 // Files of a letter, for a letter that sends it on.
 function bring(l, { id, box }) { const m = get('SELECT * FROM mail WHERE id=?', int(id)), me = l.user.id; need(mine(m, me, box) || mine(m, me, box, 2), 'That message is gone.', 404); limit('bring:' + me, 30, 600000); return uploads.copy(l.user, all(`SELECT * FROM uploads WHERE kind='mail' AND ref=?`, m.batch).filter(f => f.size <= cfg('max_mb') * 1048576)); }
 
+// For offline readers: letters that somebody has not read, or all since a moment, oldest first.
+export const bundle = (l, { since = 0, most = 500 }) => all(`SELECT id,batch,from_name,to_name,subject,body,at,reply_to,read_at FROM mail WHERE to_id=?1 AND del_to=0 AND ${since ? 'at>?2' : '?2=0 AND read_at=0'} ORDER BY id LIMIT ?3`, l.user.id, since, most).map(m => ({ ...m, files: uploads.listFor('mail', m.batch) }));
+export const got = (l, id) => get('SELECT id,from_name FROM mail WHERE id=? AND to_id=? AND del_to<>1', int(id), l.user.id);
 export const mayFetch = (u, batch) => !!get('SELECT 1 FROM mail WHERE batch=? AND ((to_id=? AND del_to<>1) OR (from_id=? AND del_from<>1))', batch, u.id, u.id);
-export const rpc = { 'list': (l, a) => { l.at('Mail'); return list(l, a); }, 'read': read, 'send': send, 'remove': remove, 'folder': folder, 'back': putBack, 'star': star, 'seen': seen, 'empty': empty, 'draft': draft, 'draft.save': saveDraft, 'draft.drop': dropDraft, 'bring': bring, 'unread': l => unread(l.user.id) };
+export const rpc = { 'list': (l, a) => { l.at('Mail'); return list(l, a); }, 'read': read, 'send': (l, a) => send(l, a), 'remove': remove, 'folder': folder, 'back': putBack, 'star': star, 'seen': seen, 'empty': empty, 'draft': draft, 'draft.save': saveDraft, 'draft.drop': dropDraft, 'bring': bring, 'unread': l => unread(l.user.id) };
 bus.on('user-deleted', id => { for (const d of all('SELECT id FROM drafts WHERE uid=?', id)) uploads.drop('draft', d.id); run('DELETE FROM drafts WHERE uid=?', id); for (const m of all('SELECT DISTINCT batch FROM mail WHERE to_id=? OR from_id=?', id, id)) { run('UPDATE mail SET del_to=1 WHERE batch=? AND to_id=?', m.batch, id); run('UPDATE mail SET del_from=1 WHERE batch=? AND from_id=?', m.batch, id); } });
 // Read mail can be cleared away after a while. The copy kept by whoever sent it goes at the same age.
 export function tidy() {

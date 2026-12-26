@@ -6,7 +6,8 @@ import { setting } from '../../lib/modules.js';
 const cfg = k => setting('forums', k);
 
 const forum = (l, id) => { const f = get('SELECT * FROM forums WHERE id=?', int(id)); need(f && l.can(f.read_lock), 'That forum is not open to you.', 404); return f; };
-const slow = l => { limit('post:' + l.user.id, cfg('rate'), 300000, 'You have posted a lot. Wait a few minutes.'); if (!l.can('OPERATOR')) limit('post-day:' + l.user.id, cfg('per_day'), 864e5, 'You have posted all you can today. Come back tomorrow.'); };
+// Replies that were written away from the board come all at once, so for those only the limit for a day holds.
+const slow = (l, away) => { if (!away) limit('post:' + l.user.id, cfg('rate'), 300000, 'You have posted a lot. Wait a few minutes.'); if (!l.can('OPERATOR')) limit('post-day:' + l.user.id, cfg('per_day'), 864e5, 'You have posted all you can today. Come back tomorrow.'); };
 const isMod = (l, f) => l.can('OPERATOR') || (!!f.mod_lock && l.can(f.mod_lock));
 // Somebody who follows a link into the middle of a thread has read that page, and not the ones before it. `upto` says how far they have read without a gap, and
 // what they read beyond that is kept as stretches of its own until the gap is closed.
@@ -69,14 +70,14 @@ export const waiting = (uid, id, post) => { const t = get('SELECT * FROM threads
 const callOut = (l, f, t, id, body, told = new Set()) => { for (const u of mentioned(body)) { if (u.id === l.user.id || told.has(u.id)) continue; const m = userById(u.id); if (!m || !hasKey(m, f.read_lock) || (m.settings.ignore || []).some(x => x.toLowerCase() === l.user.name.toLowerCase())) continue; tell(u.id, 'notice', { text: `${l.user.name} mentioned you in \u201c${t.subject}\u201d.`, href: `#/thread/${t.id}` }); bus.emit('wrote', u.id, { kind: 'mention', ref: t.id, post: id, who: l.user.name, subject: t.subject }); } };
 export const mentionWaiting = (uid, id, post) => { const t = get('SELECT * FROM threads WHERE id=?', id), f = t && get('SELECT * FROM forums WHERE id=?', t.forum); return !!f && hasKey(userById(uid), f.read_lock) && !!get('SELECT 1 FROM posts WHERE id=? AND deleted=0', post) && !get('SELECT 1 FROM read_thread WHERE uid=? AND thread=? AND upto>=?', uid, id, post) && !get('SELECT 1 FROM read_ahead WHERE uid=? AND thread=? AND ? BETWEEN a AND b', uid, id, post); };
 const announce = (f, t, id, l) => { count('posts'); broadcast('post', { forum: f.id, thread: t.id, id, who: l.user.name, subject: t.subject, name: f.name }, x => x.can(f.read_lock) && x.user.id !== l.user.id); };
-export function start(l, a) {
+export function start(l, a, away) {
   const f = forum(l, a.forum); need(l.can('POST') && l.can(f.write_lock), 'You can read this forum but not post in it.', 403);
-  const subject = str(a.subject, 120), body = text(a.body, 60000); need(subject, 'Give the thread a subject.'); need(body, 'Write something first.'); slow(l);
+  const subject = str(a.subject, 120), body = text(a.body, 60000); need(subject, 'Give the thread a subject.'); need(body, 'Write something first.'); slow(l, away);
   return tx(() => { const r = run(`INSERT INTO threads(id,forum,subject,uid,who,at,last_at,last_who) VALUES(${NEXT('threads')},?,?,?,?,?,?,?)`, f.id, subject, l.user.id, l.user.name, now(), now(), l.user.name); const t = { id: Number(r.lastInsertRowid), forum: f.id, subject }; const id = addPost(l, t, body, spend(l, a)); announce(f, t, id, l); callOut(l, f, t, id, body); audit(l.user.name, `Started thread “${t.subject}” in ${f.name}`); return { thread: t.id, id }; });
 }
-export function reply(l, a) {
+export function reply(l, a, away) {
   const t = get('SELECT * FROM threads WHERE id=?', int(a.thread)); need(t, 'That thread is gone.', 404); const f = forum(l, t.forum); need(l.can('POST') && l.can(f.write_lock), 'You can read this forum but not post in it.', 403);
-  need(!t.locked || isMod(l, f), 'This thread is locked.', 403); const body = text(a.body, 60000); need(body, 'Write something first.'); slow(l);
+  need(!t.locked || isMod(l, f), 'This thread is locked.', 403); const body = text(a.body, 60000); need(body, 'Write something first.'); slow(l, away);
   return tx(() => {
     const id = addPost(l, t, body, spend(l, a)); announce(f, t, id, l); audit(l.user.name, `Replied in “${t.subject}” in ${f.name}`);
     const told = new Set(); for (const uid of followers(t)) if (uid !== l.user.id && hasKey(userById(uid), f.read_lock)) { told.add(uid); tell(uid, 'reply', { thread: t.id, who: l.user.name, subject: t.subject }); bus.emit('wrote', uid, { kind: 'thread', ref: t.id, post: id, who: l.user.name, subject: t.subject }); }
@@ -139,13 +140,26 @@ export function scan(l, quiet) {
   return all(`SELECT t.id,t.forum,t.subject,t.last_at,t.last_who,t.last_post,t.posts,(SELECT COUNT(*) FROM posts p WHERE ${unread}) fresh FROM threads t LEFT JOIN read_thread r ON r.uid=?1 AND r.thread=t.id LEFT JOIN read_forum a ON a.uid=?1 AND a.forum=t.forum
     WHERE t.last_post>MAX(COALESCE(r.upto,0),COALESCE(a.upto,0)) AND t.forum IN (SELECT value FROM json_each(?2)) AND EXISTS (SELECT 1 FROM posts p WHERE ${unread}) ORDER BY t.last_post DESC LIMIT 100`, l.user.id, JSON.stringify([...ok.keys()])).map(t => ({ ...t, name: ok.get(t.forum) }));
 }
+// For offline readers: the posts in these forums that somebody has not read, or all since a moment, oldest first. Each knows the post before it in its thread.
+export function bundle(l, { forums: ids, since = 0, most = 1000 }) {
+  const ok = list(l).map(f => f.id).filter(id => ids.includes(id)), rows = all(`SELECT p.id,p.thread,p.forum,p.who,p.body,p.at,t.subject,(SELECT MAX(q.id) FROM posts q WHERE q.thread=p.thread AND q.id<p.id AND q.deleted=0) ref FROM posts p JOIN threads t ON t.id=p.thread LEFT JOIN read_thread r ON r.uid=?1 AND r.thread=p.thread LEFT JOIN read_forum a ON a.uid=?1 AND a.forum=p.forum
+    WHERE p.deleted=0 AND p.forum IN (SELECT value FROM json_each(?2)) AND ${since ? 'p.at>?3' : `?3=0 AND p.uid<>?1 AND p.id>MAX(COALESCE(r.upto,0),COALESCE(a.upto,0)) AND NOT ${AHEAD('p', '?1')}`} ORDER BY p.id LIMIT ?4`, l.user.id, JSON.stringify(ok), since, most + 1);
+  return { more: rows.length > most, rows: rows.slice(0, most).map(p => ({ ...p, to: p.ref ? get('SELECT who FROM posts WHERE id=?', p.ref)?.who || 'All' : 'All', files: uploads.listFor('post', p.id) })) };
+}
+// They have taken these with them: { thread: [first, last] }.
+export function took(l, threads_) { tx(() => { for (const [id, [a, b]] of Object.entries(threads_)) { const t = get('SELECT id,forum FROM threads WHERE id=?', int(id)); if (t) readTo(l.user.id, t.id, uptoOf(l.user.id, t.id, t.forum), int(a), int(b)); } }); }
+// Where a reply from an offline reader belongs: the thread of the post it answers, if that is in the forum that it was written for, or the newest one there with that subject.
+export function threadFor(l, { forum: id, post, subject }) {
+  const f = forum(l, id), p = int(post) ? get('SELECT thread FROM posts WHERE id=? AND forum=?', int(post), f.id) : null; if (p && get('SELECT 1 FROM threads WHERE id=?', p.thread)) return p.thread;
+  const s = str(subject, 200), plain = s.replace(/^(re: *)+/i, ''); return s === plain ? 0 : get('SELECT id FROM threads WHERE forum=? AND subject=? COLLATE NOCASE ORDER BY last_post DESC LIMIT 1', f.id, plain.slice(0, 120))?.id || 0;
+}
 export function search(l, { q }) {
   const m = ftsQuery(q); if (!m) return []; const ok = new Map(all('SELECT * FROM forums').filter(f => l.can(f.read_lock)).map(f => [f.id, f.name]));
   return all(`SELECT p.id,p.thread,p.forum,p.who,p.at,t.subject,snippet(post_fts,1,'','','…',18) snip FROM post_fts JOIN posts p ON p.id=post_fts.rowid JOIN threads t ON t.id=p.thread WHERE post_fts MATCH ? ORDER BY rank LIMIT 200`, m).filter(p => ok.has(p.forum)).slice(0, 40).map(p => ({ ...p, name: ok.get(p.forum) }));
 }
 export function report(l, { id, reason }) { const p = get('SELECT * FROM posts WHERE id=? AND deleted=0', int(id)); need(p, 'That post is gone.'); forum(l, p.forum); limit('report:' + l.user.id, 5, 3600000); run('INSERT INTO reports(post,uid,who,reason,at) VALUES(?,?,?,?,?)', p.id, l.user.id, l.user.name, str(reason, 300), now()); audit(l.user.name, `Reported a post by ${p.who}`); broadcast('notice', { text: `${l.user.name} reported a post by ${p.who}.` }, x => x.can('OPERATOR')); }
 export const mayFetch = (l, ref) => { const p = get('SELECT f.read_lock FROM posts p JOIN forums f ON f.id=p.forum WHERE p.id=?', int(ref)); return !!p && l.can(p.read_lock); };
-export const rpc = { 'list': l => { l.at('Forums'); return list(l); }, 'threads': threads, 'thread': thread, 'start': start, 'reply': reply, 'follow': follow, 'edit': edit, 'remove': remove, 'moderate': moderate, 'catchup': catchup, 'scan': scan, 'report': report, 'drafts': drafts, 'draft': (l, a) => unfinished(l, int(a.forum), int(a.thread)), 'draft.save': saveDraft, 'draft.drop': dropDraft };
+export const rpc = { 'list': l => { l.at('Forums'); return list(l); }, 'threads': threads, 'thread': thread, 'start': (l, a) => start(l, a), 'reply': (l, a) => reply(l, a), 'follow': follow, 'edit': edit, 'remove': remove, 'moderate': moderate, 'catchup': catchup, 'scan': scan, 'report': report, 'drafts': drafts, 'draft': (l, a) => unfinished(l, int(a.forum), int(a.thread)), 'draft.save': saveDraft, 'draft.drop': dropDraft };
 export const limitMb = () => cfg('max_mb');
 export const countBy = uid => get('SELECT COUNT(*) n FROM posts WHERE uid=? AND deleted=0', uid).n;
 export const total = () => get('SELECT COUNT(*) n FROM posts WHERE deleted=0').n;

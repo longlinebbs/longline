@@ -1,0 +1,7 @@
+.qw > section { max-width: 46rem; }
+.qw > section > * + * { margin-top: .75rem; }
+.qw details .row, .qw details .form { margin-top: .75rem; }
+.qw .check small { margin-left: .5rem; color: var(--soft); }
+.qw-done:focus { outline: none; }
+.qw-done small.bad { color: var(--red); }
+.quiet + .qw { margin-top: 1.75rem; }

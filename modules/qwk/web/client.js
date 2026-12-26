@@ -1,0 +1,28 @@
+// Offline mail in the browser: choose what goes in the packet, get it, and send the replies back.
+import { act, ago, check, h, head, plural, size, toast, upload } from '/ui.js';
+import { call, guest, joinHint, state } from '/app.js';
+
+const many = (n, one, more = one + 's') => `${n.toLocaleString()} ${n === 1 ? one : more}`;
+async function qwk(c) {
+  if (guest()) return c.show(head('Offline mail'), h('p', {}, 'Take the new posts and letters with you in one file, read them without a connection, and send your replies later.'), joinHint('to get a packet'));
+  let s = await call('qwk.status'), done = null, busy = ''; if (c.gone) return;
+  const go = async (fn, after) => { try { return await act(fn, after); } finally { if (!c.gone) draw(); } }, fresh = async () => { s = await call('qwk.status'); };
+  const fetch_ = () => { const a = h('a', { href: '/qwk/1', download: `${s.id}.QWK` }); document.body.append(a); a.click(); a.remove(); setTimeout(() => fresh().then(() => c.gone || draw()).catch(() => {}), 1500); };
+  const make = days => go(() => call('qwk.make', { days }), async r => { if (!r.posts && !r.letters) return toast(days ? 'There is nothing from those days.' : 'There is nothing new for your packet.'); toast(`Your packet has ${many(r.posts, 'post')} and ${many(r.letters, 'letter')}.${r.more ? ' There is more, so get another one after this.' : ''}`); fetch_(); });
+  const send = async f => { if (!f) return; busy = f.name; draw(); try { const u = await upload(f, null, 'qwk'); done = await call('qwk.send', { upload: u.id }); await fresh(); } catch (e) { done = null; toast(e.message, 'bad'); } busy = ''; if (!c.gone) { draw(); document.querySelector('.qw-done')?.focus(); } };
+  const boxes = () => { const by = new Map(); for (const f of s.forums) { if (!by.has(f.grp)) by.set(f.grp, []); by.get(f.grp).push(f); } const tick = (label, on, note, fn) => { const x = check(label, on), i = x.querySelector('input'); i.addEventListener('change', () => fn(i.checked)); if (note) x.append(h('small', {}, note)); return x; }, save = a => call('qwk.choose', a).then(r => { s = r; if (!c.gone) sum.replaceChildren(...said()); }).catch(e => { toast(e.message, 'bad'); draw(); });
+    return [s.canMail ? tick('Letters to you', s.mail, '', on => save({ mail: on })) : null, ...[...by].map(([g, l]) => h('fieldset', {}, h('legend', {}, g || 'Forums'), l.map(f => tick(f.name, f.on, f.fresh ? many(f.fresh, 'new post') : '', on => { f.on = on; save({ on: s.forums.filter(x => x.on).map(x => x.id) }); }))))]; };
+  const said = () => [s.posts || s.letters ? h('p', {}, 'Waiting for your next packet: ', h('b', {}, many(s.posts, 'post')), ' and ', h('b', {}, many(s.letters, 'letter')), '.') : h('p', {}, 'There is nothing new for a packet at the moment.')]; let sum;
+  const draw = () => {
+    sum = h('div', { role: 'status' }, said()); const days = h('input', { type: 'number', min: 1, max: 3650, value: 30, class: 'short', 'aria-label': 'Days' }), pick = h('input', { type: 'file', accept: '.rep,.zip', hidden: true, onchange: () => send(pick.files[0]) });
+    c.show(head('Offline mail'), h('p', { class: 'quiet' }, 'Take the new posts and letters with you in one file, read and answer them without a connection, and send your replies later.'), h('div', { class: 'qw' },
+      h('section', {}, h('h2', {}, 'Get your packet'), sum, h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => make(0) }, 'Get what is new'), s.last ? h('button', { class: 'btn', onclick: fetch_ }, 'Get the last one again') : null), s.last ? h('p', { class: 'quiet' }, `The last one is from ${ago(s.last.at)}: ${many(s.last.posts, 'post')} and ${many(s.last.letters, 'letter')}, ${size(s.last.size)}. It is kept for a day.`) : null,
+        h('details', {}, h('summary', {}, 'Start with older messages'), h('div', { class: 'row' }, h('label', { class: 'inline' }, 'Everything from the last ', days, ' days'), h('button', { class: 'btn', onclick: () => make(Math.max(1, +days.value || 0)) }, 'Get them'))),
+        h('details', {}, h('summary', {}, 'Choose what goes in'), h('div', { class: 'form' }, boxes()))),
+      h('section', {}, h('h2', {}, 'Send your replies'), h('p', {}, `Your reader makes a file called ${s.id}.REP. Each reply goes into its own thread, and each letter to the person it is for.`), h('div', { class: 'row' }, h('button', { class: 'btn', disabled: !!busy, onclick: () => pick.click() }, busy ? 'Posting your replies' : `Choose ${s.id}.REP`), pick),
+        done ? h('div', { class: 'qw-done', tabindex: -1, role: 'status' }, h('h3', {}, `${many(done.ok, 'reply', 'replies')} posted`), h('ul', { class: 'rows' }, done.rows.map(r => h('li', {}, h('span', { class: 'grow' }, r.href ? h('a', { href: r.href }, r.what) : r.what, h('small', { class: r.why ? 'bad' : '' }, r.ok ? r.where : r.again ? 'Was posted before, so not again.' : r.why))))), done.bad ? h('p', { class: 'quiet' }, 'You can send the same file again later. Only what was not posted is tried.') : null) : null),
+      h('section', {}, h('h2', {}, 'What you need'), h('p', {}, 'An offline reader is a program on your own computer that opens QWK packets. ', h('a', { href: 'https://github.com/wmcbrine/MultiMail', target: '_blank', rel: 'noopener' }, 'MultiMail'), ' is a free one for Linux, Windows and macOS. On Debian and Ubuntu it is in the package multimail.'), h('p', { class: 'quiet' }, 'What is in a packet counts as read here once you have it. The packet holds your private letters, so keep it somewhere safe. In a terminal program such as SyncTERM, Offline mail is on the main menu.'))));
+  };
+  draw();
+}
+export const views = { qwk };
