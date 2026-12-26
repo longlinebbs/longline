@@ -1,6 +1,6 @@
 // File libraries: upload, describe, approve, download, with credit costs and rewards.
 import { all, fresh, get, run, tx, ftsQuery } from '../../lib/db.js';
-import { audit, award, broadcast, cfg as board, charge, count, int, limit, need, now, str, tell, text, token, userById, bus, FORMER } from '../../lib/core.js';
+import { audit, award, broadcast, cfg as board, charge, count, exempt, int, limit, need, now, str, tell, text, token, userById, bus, FORMER } from '../../lib/core.js';
 import { noteIn } from '../../lib/archive.js';
 import * as uploads from '../../lib/uploads.js';
 import { setting } from '../../lib/modules.js';
@@ -68,15 +68,17 @@ const gone = f => { run('UPDATE files SET replaces=? WHERE replaces=?', f.replac
 export function remove(l, { id }) { const { f, b, mod } = file(l, id); need(mod || f.uid === l.user.id, 'That is not your file.', 403); tx(() => gone(f)); audit(l.user.name, `Removed file ${f.name} from ${b.name}`); }
 // A file charges once per member; a resumed or repeated download is free. `taken` is called when the file is really about to go out: looking at it, or asking for
 // a part of it that is not there, costs nothing and counts for nothing.
+// What it costs this member now. The one place that says so, for the question before and for the charge.
+export const owed = (l, f) => !f.cost || f.uid === l.user.id || exempt(l.user) || get('SELECT 1 FROM paid WHERE uid=? AND file=?', l.user.id, f.id) ? 0 : f.cost;
 export function openFile(l, id) {
   const { f, mod } = file(l, id); need(f.approved || mod || f.uid === l.user.id, 'That file is waiting for approval.', 403); need(l.can('DOWNLOAD'), 'You need the DOWNLOAD key.', 403);
-  const taken = () => tx(() => { if (get('SELECT 1 FROM paid WHERE uid=? AND file=?', l.user.id, f.id)) return; if (f.cost && f.uid !== l.user.id) charge(l.user, f.cost, f.name); run('INSERT INTO paid(uid,file,at) VALUES(?,?,?)', l.user.id, f.id, now()); run('UPDATE files SET downloads=downloads+1 WHERE id=?', f.id); count('downloads'); });
+  const taken = () => tx(() => { if (get('SELECT 1 FROM paid WHERE uid=? AND file=?', l.user.id, f.id)) return; charge(l.user, owed(l, f), f.name); run('INSERT INTO paid(uid,file,at) VALUES(?,?,?)', l.user.id, f.id, now()); run('UPDATE files SET downloads=downloads+1 WHERE id=?', f.id); count('downloads'); });
   const u = uploads.row(f.upload); need(u, 'That file is missing from disk.', 404); return { name: f.name, size: u.size, path: uploads.full(u.path), taken };
 }
 // Files for a member's terminal program, all at once. Each is charged for when it is really about to go, like any other download.
 export function outgoing(l, ids) {
   limit('zmodem:' + l.user.id, 60, 3600000, 'You have asked for a lot of files this hour. Try again later.'); need(ids.length <= 50, 'Choose up to 50 files at once.');
-  const files_ = ids.map(id => { const f = look(l, id), o = openFile(l, id); return { id: f.id, name: o.name, path: o.path, size: o.size, at: f.at, begin: o.taken, cost: f.cost && f.uid !== l.user.id && !get('SELECT 1 FROM paid WHERE uid=? AND file=?', l.user.id, f.id) ? f.cost : 0 }; });
+  const files_ = ids.map(id => { const f = look(l, id), o = openFile(l, id); return { id: f.id, name: o.name, path: o.path, size: o.size, at: f.at, begin: o.taken, cost: owed(l, f) }; });
   return { files: files_, size: files_.reduce((n, f) => n + f.size, 0), cost: files_.reduce((n, f) => n + f.cost, 0) };
 }
 export const mayTransfer = () => cfg('zmodem');

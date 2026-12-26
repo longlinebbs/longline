@@ -1,5 +1,22 @@
 # Changes
 
+## 2.34.3
+
+Fixes for what a review of 2.34.2 found.
+
+**Files in the terminal**
+
+- **A file that the board cannot read costs nothing.** It was paid for a moment before it was opened. Now it is opened and read from first. The member hears what happened.
+- **File numbers above 999 are shown whole.** They were cut to three digits, so that several files had the same number. This holds for every list in the terminal.
+- **Two files never arrive under one name.** Names that come out alike in the letters of an older terminal, or in small and capital letters, get a number, such as `Art-2.txt`. The board says so before it asks. Letters that file names cannot have become `_`.
+- **The price asked is the price paid.** Members with unlimited credits, and boards that do not count credits, were asked about a price that nobody took.
+- **A range that runs backward is refused,** with a word of how to type it. `1 3-2` got the first file only. The same goes for anything else in the line that is not a number.
+- **The name of a file that somebody sends is read in the letters of their terminal.** When it could be read in another way too, the board asks which is right before the file goes into the library.
+
+**The terminal**
+
+- The question for more comes before the screen is full, also when lines are longer than the screen is wide. Colors go on into the next row.
+
 ## 2.34.2
 
 **The Console**
