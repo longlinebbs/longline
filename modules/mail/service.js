@@ -1,6 +1,6 @@
 // Private mail, with attachments, read receipts, class-wide mail for the sysop, and an Internet gateway.
 import { all, fresh, get, run, tx } from '../../lib/db.js';
-import { bus, classExists, count, int, isGuest, limit, need, now, str, tell, text, token, userById, userByName } from '../../lib/core.js';
+import { bus, classExists, count, int, isGuest, limit, need, now, str, tell, text, written, token, userById, userByName } from '../../lib/core.js';
 import * as uploads from '../../lib/uploads.js';
 import { setting } from '../../lib/modules.js';
 const cfg = k => setting('mail', k);
@@ -44,7 +44,7 @@ export function read(l, { id, box }) {
   }
   return { id: m.id, batch: m.batch, from: m.from_name, to: m.from_id === me ? all('SELECT to_name,read_at FROM mail WHERE batch=?', m.batch) : [{ to_name: m.to_name }], subject: m.subject, body: m.body, at: m.at, mine: copy === 'out', star: !!(copy === 'out' ? m.star_from : m.star_to), gone: !here, receipt: !!m.receipt, files: uploads.listFor('mail', m.batch) };
 }
-// A module for a network can carry letters too: { takes(name), may(l, name), send(user, names, subject, body, ref) }.
+// A module for a network can carry letters too: { takes(name), may(l, name), check(user, names, subject, body), send(user, names, subject, body) }.
 let post = null; export const setPost = p => { post = p; }; const far = n => !!post?.takes(n);
 export function resolve(l, to) {
   const out = new Map(), ext = [];
@@ -53,11 +53,11 @@ export function resolve(l, to) {
       need(l.can('SYSOP'), 'Only the sysop can mail everyone or a whole class.', 403); const c = n.slice(6).trim();
       if (!/^everyone$/i.test(n)) need(classExists(c), `There is no class called ${c}.`);
       for (const u of /^everyone$/i.test(n) ? all(`SELECT id,name FROM users WHERE status='active'`) : all(`SELECT id,name FROM users WHERE status='active' AND class=? COLLATE NOCASE`, c)) out.set(u.id, u.name);
-    } else if (far(n)) { post.may(l, n); ext.push(n);
+    } else if (far(n)) { n = post.may(l, n); if (!ext.some(x => x.toLowerCase() === n.toLowerCase())) ext.push(n);
     } else if (n.includes('@')) {
       const [box, dom] = n.split('@'); const local = cfg('domain') && dom.toLowerCase() === cfg('domain').toLowerCase();
       if (local) { const u = byAddress(box); need(u, `No member has the address ${n}.`); out.set(u.id, u.name); continue; }
-      need(cfg('domain'), 'Internet mail is not turned on for this board.'); need(l.can('NETMAIL'), 'You need the NETMAIL key to send Internet mail.', 403); need(INET.test(n), `${n} is not a mail address.`); ext.push(n);
+      need(cfg('domain'), 'Internet mail is not turned on for this board.'); need(l.can('NETMAIL'), 'You need the NETMAIL key to send Internet mail.', 403); need(INET.test(n), `${n} is not a mail address.`); if (!ext.some(x => x.toLowerCase() === n.toLowerCase())) ext.push(n);
     } else {
       if (/^sysop$/i.test(n)) { const s = all(`SELECT id,name FROM users WHERE status='active' AND (keys LIKE '%SYSOP%' OR class IN (SELECT name FROM classes WHERE ' '||REPLACE(UPPER(keys),',',' ')||' ' LIKE '% SYSOP %'))`); if (s.length) { s.forEach(u => out.set(u.id, u.name)); continue; } }
       const u = userByName(n); need(u, `There is no member called ${n}.`); need(!isGuest(u), `${u.name} is a guest, and guests have no mailbox.`); out.set(u.id, u.name);
@@ -78,12 +78,12 @@ export function deliver({ from_id = 0, from_name, to, subject, body, receipt = 0
 const going = new Map(); // drafts whose letter is on its way out, and the letter
 const sending = new Set(); // letters on their way out, which have files and are not in anybody's box yet
 export async function send(l, a, away) {
-  need(l.can('MAIL'), 'You need the MAIL key to send mail.', 403); const subject = str(a.subject, 120) || '(no subject)', body = text(a.body, 60000); need(body || a.files?.length, 'Write something first.'); need(String(a.body ?? '').trimEnd().length <= 62000, 'That is too long for one letter. It can have 60,000 characters.');
+  need(l.can('MAIL'), 'You need the MAIL key to send mail.', 403); const subject = str(a.subject, 120) || '(no subject)', body = written(a.body, 'letter'); need(body || a.files?.length, 'Write something first.');
   // `draft_at` is the version of the draft that the page has. If another window has saved a newer one, or sent it, nothing goes until the member has said so, and the newer one stays.
   // A page from before there was a `draft_at` cannot be asked, so its letter goes, and the draft stays unless it holds nothing that was not sent.
   const d = a.draft ? draftOf(l, a.draft) : null, theirs = d ? uploads.listFor('draft', d.id).map(f => f.id) : [], ids = [].concat(a.files || []).map(int).filter(Boolean); need(!d || !going.has(d.id), 'This letter is being sent already, from another window.', 423);
   const kept = !!a.draft && (a.draft_at ? !d || d.at !== int(a.draft_at) : !!d && !(body.startsWith(d.body.trim()) && (!d.subject || d.subject === subject) && theirs.every(f => ids.includes(f)))); need(!kept || !a.draft_at || a.anyway === true, d ? 'This letter was changed in another window after this one was opened.' : 'This letter was sent or deleted in another window.', 409);
-  const { local, ext } = resolve(l, a.to), inet = ext.filter(n => !far(n)), net = ext.filter(far); need(!net.length || !a.files?.length, 'Files cannot go with a letter to another board. Take them off, or send it without that person.'); if (!away) limit('mail:' + l.user.id, 20, 300000, 'You have sent a lot of mail. Wait a few minutes.');
+  const { local, ext } = resolve(l, a.to), inet = ext.filter(n => !far(n)), net = ext.filter(far); need(!net.length || !a.files?.length, 'Files cannot go with a letter to another board. Take them off, or send it without that person.'); if (net.length) post.check(l.user, net, subject, body); if (!away) limit('mail:' + l.user.id, 20, 300000, 'You have sent a lot of mail. Wait a few minutes.');
   if (!l.can('OPERATOR')) { const deaf = local.filter(([id]) => (userById(id)?.settings.ignore || []).some(x => x.toLowerCase() === l.user.name.toLowerCase())); need(!deaf.length, `${deaf[0]?.[1]} is not taking messages from you.`, 403); for (let n = local.length + ext.length; n--;) limit('mail-day:' + l.user.id, cfg('per_day'), 864e5, 'You have sent all the mail you can today. Come back tomorrow.'); }
   const batch = token(9); if (d && !kept) uploads.release('draft', d.id);
   // Files kept with a draft go with the letter. If it cannot be sent, they go back to the draft.
@@ -123,7 +123,7 @@ function draft(l, { id }) { const d = draftOf(l, id); need(d, 'That draft is gon
 function saveDraft(l, a) {
   need(l.can('MAIL'), 'You need the MAIL key to send mail.', 403); limit('draft:' + l.user.id, 240, 60000, 'That is saving too often. Wait a moment.'); const was = a.id ? draftOf(l, a.id) : null, split = !!was && (going.has(was.id) || !!a.at && was.at !== int(a.at)), old = split ? null : was;
   need(old || get('SELECT COUNT(*) n FROM drafts WHERE uid=?', l.user.id).n < MOST_DRAFTS, `You have ${MOST_DRAFTS} drafts. Delete some first.`);
-  const want = [].concat(a.files || []).map(int).filter(Boolean); need(want.length <= 10, 'Attach up to 10 files.'); const at = Math.max(now(), (old?.at || 0) + 1), v = [str(a.to, 300), str(a.subject, 120), text(a.body, 60000), int(a.reply_to)];
+  const want = [].concat(a.files || []).map(int).filter(Boolean); need(want.length <= 10, 'Attach up to 10 files.'); const at = Math.max(now(), (old?.at || 0) + 1), v = [str(a.to, 300), str(a.subject, 120), text(a.body, 200000), int(a.reply_to)];
   return tx(() => {
     const id = old ? old.id : Number(run('INSERT INTO drafts(uid,at,made) VALUES(?,?,?)', l.user.id, at, at).lastInsertRowid), have = uploads.listFor('draft', id), fresh = want.filter(f => !have.some(x => x.id === f)), theirs = split ? (going.has(was.id) ? uploads.listFor('mail', going.get(was.id)) : uploads.listFor('draft', was.id)).map(f => f.id) : [];
     uploads.claim(l, [...fresh.filter(f => !theirs.includes(f)), ...(theirs.length ? uploads.copy(l.user, theirs.filter(f => want.includes(f)).map(uploads.row)).map(f => f.id) : [])], 'draft', id, cfg('max_mb')); for (const f of have) if (!want.includes(f.id)) uploads.dropRow(uploads.row(f.id));

@@ -5,7 +5,8 @@ import crypto from 'node:crypto';
 import net from 'node:net';
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
-import { board } from './helpers.js';
+import { DatabaseSync } from 'node:sqlite';
+import { board, until } from './helpers.js';
 import { addr, show } from '../lib/binkp.js';
 import { zip } from '../lib/zip.js';
 import { build, read } from '../modules/ftnet/packet.js';
@@ -55,7 +56,9 @@ test('It is off until the sysop turns it on, and says what is missing', async ()
 });
 test('The hub is asked for the forums, and its list gives them their descriptions', async () => {
   assert.match((await boss.call('ftnet.list')).text, /comes as a letter/); let [m] = sent(); assert.deepEqual([m.to, m.subject, m.body, m.dest], ['AreaFix', 'FIX', '%LIST', HUB]); const same = `${HUB} 7`; h.out.push(['a.pkt', packet([{ dest: ME, to: 'Sysop', from: 'AreaFix', subject: 'List', mid: same, body: '* FSX_GEN    General chat\n  FSX_ADS .... Boards and programs\nFSX_BARE' }, { dest: ME, to: 'Sysop', from: 'AreaFix', subject: 'Done', mid: same, body: 'Another, with the same number' }])]);
-  assert.match(await go(), /2 letters received/); assert.deepEqual((await inbox(boss)).slice(0, 2).map(x => x.subject).sort(), ['Done', 'List']); assert.match((await boss.call('ftnet.add', { value: 'fsx_gen fsx_ads NO_SUCH' })).text, /^3 forums added.*Not in the hub’s list: NO_SUCH/); const l = await boss.call('forums.list'), f = n => l.find(x => x.name === n); assert.equal(f('FSX_GEN').descr, 'General chat'); assert.equal(f('FSX_ADS').descr, 'Boards and programs'); gen = f('FSX_GEN').id;
+  // No forums yet, nothing to send, and nobody presses anything: once the five minutes are over, the board gets the answer by itself.
+  { const d = new DatabaseSync(path.join(b.dir, 'board.db')); d.exec('PRAGMA busy_timeout=4000'); const g = () => JSON.parse(d.prepare("SELECT v FROM moddata WHERE module='ftnet' AND k='state'").get().v), st = g(); assert.ok(st.next - Date.now() < 301000); d.prepare("UPDATE moddata SET v=? WHERE module='ftnet' AND k='state'").run(JSON.stringify({ ...st, next: Date.now() - 1 })); await until(() => d.prepare("SELECT COUNT(*) n FROM mail WHERE from_name LIKE 'AreaFix@%'").get().n === 2 && g().next > Date.now(), 'the answer of the hub', 75000); assert.ok(g().next - Date.now() > 3000000, 'and then as often as usual'); d.close(); }
+  assert.deepEqual((await inbox(boss)).slice(0, 2).map(x => x.subject).sort(), ['Done', 'List']); assert.match((await boss.call('ftnet.add', { value: 'fsx_gen fsx_ads NO_SUCH' })).text, /^3 forums added.*Not in the hub’s list: NO_SUCH/); const l = await boss.call('forums.list'), f = n => l.find(x => x.name === n); assert.equal(f('FSX_GEN').descr, 'General chat'); assert.equal(f('FSX_ADS').descr, 'Boards and programs'); gen = f('FSX_GEN').id;
   await boss.call('admin.save', { e: 'forums', id: f('NO_SUCH').id, row: { echo: '' } }); h.drop = 'got'; await go(); await go(); [m] = sent(); assert.equal(m.body, '+FSX_GEN\n+FSX_ADS'); assert.equal((await go(), sent().length), 0, 'once is enough'); await assert.rejects(boss.call('admin.save', { e: 'forums', id: 3, row: { echo: 'fsx_gen' } }), /has that name already/); await assert.rejects(boss.call('admin.save', { e: 'forums', id: gen, row: { conf: 2001 } }), /one network only/);
   await boss.call('admin.save', { e: 'forums', id: f('FSX_ADS').id, row: { echo: '' } }); await go(); assert.equal(sent()[0].body, '-FSX_ADS');
 });
@@ -80,4 +83,25 @@ test('Who may write there, and whose posts stay out', async () => {
 test('A connection that breaks loses nothing, and a damaged or strange file is put aside', async () => {
   h.out.push(['h.pkt', packet([{ subject: 'Halfway', body: 'Long words. '.repeat(3000) }])]); h.drop = 'half'; assert.match(await go(), /closed the connection/); assert.match(await go(), /1 new post/); h.out.push(['i.pkt', Buffer.concat([packet([{ subject: 'Whole' }]).subarray(0, -2), Buffer.from('\x02\0junk that is no message')])]); assert.match(await go(), /damaged.*kept as ftn\/damaged/); assert.ok((await rows()).some(t => t.subject === 'Whole'), 'what came before the damage is kept');
   h.out.push(['0000ffb6.MO1', Buffer.from('\x1a\x08packed')]); assert.match(await go(), /with ARC\. Ask its sysop/); h.out.push(['../../NODELIST.Z01', Buffer.from('a list')], ['info.zip', zip([['x.txt', Buffer.from('x')]])]); assert.match(await go(), /2 files kept/); assert.deepEqual(readdirSync(path.join(b.dir, 'ftn', 'files')).sort(), ['NODELIST.Z01', 'info.zip']); assert.ok(!existsSync(path.join(b.dir, '..', 'NODELIST.Z01'))); assert.deepEqual(readdirSync(path.join(b.dir, 'ftn', 'in')), []);
+});
+test('A name that does not fit is refused, and never cut to somebody else’s', async () => {
+  const send = (to, x = {}) => boss.call('mail.send', { to, subject: 'Name', body: 'Words', ...x }), names = async () => { await go(); return sent().map(m => m.to); }; sent(); await assert.rejects(send(`${'A'.repeat(36)}@${HUB}, Bob`), /too long for these networks, so nothing was sent/); assert.ok(!(await inbox(bob)).some(x => x.subject === 'Name')); assert.deepEqual(await names(), []);
+  await send(`${'A'.repeat(35)}@${HUB}`); assert.deepEqual(await names(), ['A'.repeat(35)]); await send(`${'é'.repeat(35)}@${HUB}`); assert.deepEqual(await names(), ['é'.repeat(35)], 'in the letters of DOS it fits'); await assert.rejects(send(`${'é'.repeat(35)}@${HUB}`, { body: '✓' }), /too long/); await send(`${'é'.repeat(17)}@${HUB}`, { body: '✓' }); assert.deepEqual(await names(), ['é'.repeat(17)]);
+  await assert.rejects(set({ names: `Ann = ${'é'.repeat(18)}` }), /takes the room/); await assert.rejects(set({ names: 'Ann = Bob' }), /username of another member/); await set({ names: 'Ann = ann' });
+});
+test('The same address twice is one letter, and others on that board still get theirs', async () => {
+  await boss.call('mail.send', { to: `Gamgee@${HUB}, gamgee@${HUB}.0, Bob, Other@${HUB}, Bob, Gamgee@1:1/1`, subject: 'Once each', body: 'x' }); await go(); assert.deepEqual(sent().map(m => `${m.to}@${m.dest}`).sort(), ['Gamgee@1:1/1', `Gamgee@${HUB}`, `Other@${HUB}`]); assert.equal((await inbox(bob)).filter(x => x.subject === 'Once each').length, 1);
+});
+test('Somebody on another board keeps their name, whoever has the same one here', async () => {
+  await set({ names: 'Ann = Anne Local' }); h.out.push(['n.pkt', packet([{ from: 'Ann', subject: 'Two of them', mid: `${HUB} abcd0001` }])]); await go(); const t = (await rows()).find(x => x.subject === 'Two of them'); await boss.call('forums.reply', { thread: t.id, body: 'To the other Ann' }); await ann.call('forums.reply', { thread: t.id, body: 'From ours' }); await boss.call('forums.reply', { thread: t.id, body: 'To ours' }); await go(); assert.deepEqual(sent().map(m => [m.from, m.to, !!m.ref]), [['Boss', 'Ann', true], ['Anne Local', 'Boss', true], ['Boss', 'Anne Local', true]]);
+});
+test('Each set of letters is read as itself', () => {
+  const as = (set, byte) => { const p = packet([{ body: 'Price: X' }]), x = Buffer.from(p.toString('latin1').replace('ASCII 1', set).replace('Price: X', `Price: ${String.fromCharCode(byte)}`), 'latin1'); return [...read(x)][0].body.split('\n')[0].slice(7); };
+  assert.deepEqual([as('CP850 2', 0x9b), as('IBM850 2', 0x9b), as('CP437 2', 0x9b), as('CP858 2', 0xd5), as('CP852 2', 0xa9), as('CP865 2', 0x9b), as('CP866 2', 0x80), as('LATIN-1 2', 0xf8), as('IBMPC 2', 0x9b)], ['ø', 'ø', '¢', '€', 'ę', 'ø', 'А', 'ø', '¢']);
+});
+test('A letter or post that is too long is refused whole, and its draft keeps every letter', async () => {
+  const body = n => 'x'.repeat(n - 1) + 'Z', mail = n => ann.call('mail.send', { to: 'Bob', subject: `L${n}`, body: body(n) }), last = async n => { const m = (await inbox(bob)).find(x => x.subject === `L${n}`); return m && (await bob.call('mail.read', { id: m.id, box: 'in' })).body; };
+  for (const n of [59999, 60000]) { await mail(n); assert.equal(await last(n), body(n)); } await assert.rejects(mail(60001), /60,000 characters, and this has 60,001/); assert.equal(await last(60001), undefined); await ann.call('mail.send', { to: 'Bob', subject: 'Lines', body: 'a\r\n'.repeat(29999) + 'b' });
+  const d = await ann.call('mail.draft.save', { to: 'Bob', subject: 'D', body: body(70000) }).catch(e => e); if (d.id) { await assert.rejects(ann.call('mail.send', { to: 'Bob', subject: 'D', body: body(70000), draft: d.id, draft_at: d.at }), /too long/); assert.equal((await ann.call('mail.draft', { id: d.id })).body, body(70000)); } else throw d;
+  await assert.rejects(ann.call('forums.start', { forum: 2, subject: 'Long', body: body(60001) }), /too long for one post/); const { thread } = await ann.call('forums.start', { forum: 2, subject: 'Long', body: body(60000) }); await assert.rejects(ann.call('forums.reply', { thread, body: body(60001) }), /too long/); const [p] = await posts(ann, thread); assert.equal(p.body.length, 60000); await assert.rejects(ann.call('forums.edit', { id: p.id, body: body(60001) }), /too long/);
 });

@@ -1,6 +1,6 @@
 // Forums: groups, threads, "new since you last read", search, moderation.
 import { all, get, run, tx, ftsQuery } from '../../lib/db.js';
-import { broadcast, count, hasKey, int, limit, userById, need, now, str, text, tell, audit, bus, FORMER, isGuest, mentioned } from '../../lib/core.js';
+import { broadcast, count, hasKey, int, limit, userById, need, now, str, text, written, tell, audit, bus, FORMER, isGuest, mentioned } from '../../lib/core.js';
 import * as uploads from '../../lib/uploads.js';
 import { setting } from '../../lib/modules.js';
 const cfg = k => setting('forums', k);
@@ -79,12 +79,12 @@ export const mentionWaiting = (uid, id, post) => { const t = get('SELECT * FROM 
 const announce = (f, t, id, l) => { count('posts'); broadcast('post', { forum: f.id, thread: t.id, id, who: l.user.name, subject: t.subject, name: f.name }, x => x.can(f.read_lock) && x.user.id !== l.user.id); };
 export function start(l, a, away) {
   const f = forum(l, a.forum); need(l.can('POST') && l.can(f.write_lock), 'You can read this forum but not post in it.', 403);
-  const subject = str(a.subject, 120), body = text(a.body, 60000); need(subject, 'Give the thread a subject.'); need(body, 'Write something first.'); abroad(l, f); slow(l, away);
+  const subject = str(a.subject, 120), body = written(a.body, 'post'); need(subject, 'Give the thread a subject.'); need(body, 'Write something first.'); abroad(l, f); slow(l, away);
   return tx(() => { const r = run(`INSERT INTO threads(id,forum,subject,uid,who,at,last_at,last_who) VALUES(${NEXT('threads')},?,?,?,?,?,?,?)`, f.id, subject, l.user.id, l.user.name, now(), now(), l.user.name); const t = { id: Number(r.lastInsertRowid), forum: f.id, subject }; const id = addPost(l, t, body, spend(l, a)); announce(f, t, id, l); callOut(l, f, t, id, body); audit(l.user.name, `Started thread “${t.subject}” in ${f.name}`); return { thread: t.id, id }; });
 }
 export function reply(l, a, away) {
   const t = get('SELECT * FROM threads WHERE id=?', int(a.thread)); need(t, 'That thread is gone.', 404); const f = forum(l, t.forum); need(l.can('POST') && l.can(f.write_lock), 'You can read this forum but not post in it.', 403);
-  need(!t.locked || isMod(l, f), 'This thread is locked.', 403); const body = text(a.body, 60000); need(body, 'Write something first.'); abroad(l, f); slow(l, away);
+  need(!t.locked || isMod(l, f), 'This thread is locked.', 403); const body = written(a.body, 'post'); need(body, 'Write something first.'); abroad(l, f); slow(l, away);
   return tx(() => {
     const id = addPost(l, t, body, spend(l, a)); announce(f, t, id, l); audit(l.user.name, `Replied in “${t.subject}” in ${f.name}`);
     const told = new Set(); for (const uid of followers(t)) if (uid !== l.user.id && hasKey(userById(uid), f.read_lock)) { told.add(uid); tell(uid, 'reply', { thread: t.id, who: l.user.name, subject: t.subject }); bus.emit('wrote', uid, { kind: 'thread', ref: t.id, post: id, who: l.user.name, subject: t.subject }); }
@@ -129,7 +129,7 @@ export function drafts(l) {
 // `at` is when the page last saved it. If another window has saved it since, this one is kept beside it, and nothing is lost.
 export function saveDraft(l, a) {
   need(!isGuest(l.user) && l.can('POST'), 'You need the POST key to write here.', 403); limit('postdraft:' + l.user.id, 240, 60000, 'That is saving too often. Wait a moment.');
-  const was = a.id ? draftOf(l, a.id) : null, old = was && was.at === int(a.at) ? was : null, body = text(a.body, 60000), subject = str(a.subject, 120), want = [].concat(a.files || []).map(int).filter(Boolean); need(want.length <= 10, 'Attach up to 10 files.');
+  const was = a.id ? draftOf(l, a.id) : null, old = was && was.at === int(a.at) ? was : null, body = text(a.body, 200000), subject = str(a.subject, 120), want = [].concat(a.files || []).map(int).filter(Boolean); need(want.length <= 10, 'Attach up to 10 files.');
   if (!old) { need(get('SELECT COUNT(*) n FROM post_drafts WHERE uid=?', l.user.id).n < MOST, `You have ${MOST} unfinished posts. Delete some first.`); need(int(a.thread) ? get('SELECT 1 FROM threads WHERE id=?', int(a.thread)) || was : get('SELECT 1 FROM forums WHERE id=?', int(a.forum)) || was, 'That thread is gone.', 404); }
   return tx(() => {
     const at = Math.max(now(), (old?.at || 0) + 1), id = old ? old.id : Number(run('INSERT INTO post_drafts(uid,forum,thread) VALUES(?,?,?)', l.user.id, int(a.thread) ? 0 : int(a.forum), int(a.thread)).lastInsertRowid), have = uploads.listFor('postdraft', id).map(f => f.id), theirs = was && !old ? uploads.listFor('postdraft', was.id).map(f => f.id) : [];
@@ -145,7 +145,7 @@ function spend(l, a) {
   const theirs = uploads.listFor('postdraft', d.id).map(f => f.id); return ids.flatMap(f => theirs.includes(f) ? uploads.copy(l.user, [uploads.row(f)]).map(x => x.id) : [f]);
 }
 const own = (l, id) => { const p = get('SELECT * FROM posts WHERE id=?', int(id)); need(p && !p.deleted, 'That post is gone.', 404); const f = forum(l, p.forum), mod = isMod(l, f); need(mod || p.uid === l.user.id, 'That is not your post.', 403); return { p, f, mod }; };
-export function edit(l, { id, body }) { const { p, f, mod } = own(l, id), mins = cfg('edit_minutes'); need(mod || !mins || now() - p.at < mins * 60000, `Posts can be changed for ${mins} minute${mins === 1 ? '' : 's'}. That time is up.`, 403); need(mod || (l.can('POST') && l.can(f.write_lock) && !get('SELECT locked FROM threads WHERE id=?', p.thread).locked), 'This thread is locked.', 403); body = text(body, 60000); need(body, 'Write something first.'); run('UPDATE posts SET body=?, edited=? WHERE id=?', body, now(), p.id); run('UPDATE post_fts SET body=? WHERE rowid=?', body, p.id); if (p.uid !== l.user.id) audit(l.user.name, `Edited post ${p.id} by ${p.who}`); }
+export function edit(l, { id, body }) { const { p, f, mod } = own(l, id), mins = cfg('edit_minutes'); need(mod || !mins || now() - p.at < mins * 60000, `Posts can be changed for ${mins} minute${mins === 1 ? '' : 's'}. That time is up.`, 403); need(mod || (l.can('POST') && l.can(f.write_lock) && !get('SELECT locked FROM threads WHERE id=?', p.thread).locked), 'This thread is locked.', 403); body = written(body, 'post'); need(body, 'Write something first.'); run('UPDATE posts SET body=?, edited=? WHERE id=?', body, now(), p.id); run('UPDATE post_fts SET body=? WHERE rowid=?', body, p.id); if (p.uid !== l.user.id) audit(l.user.name, `Edited post ${p.id} by ${p.who}`); }
 export function remove(l, { id }) {
   const { p, f } = own(l, id);
   tx(() => {

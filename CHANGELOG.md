@@ -1,5 +1,22 @@
 # Changes
 
+## 2.37.1
+
+Six faults from a bug report.
+
+**FidoNet**
+
+- After you asked for the list of forums, the answer did not come by itself on a board with no forums yet. The board now looks for it after 5, 10 and 15 minutes more, and goes on connecting every few hours with or without forums.
+- A name that is too long for the network was cut, so a letter could have gone to somebody else. It is now refused before anything is sent. The same goes for the names that members write under.
+- The same address twice in *To* sends one letter.
+- A reply to somebody on another board keeps their name, even if a member here has the same username and writes under another name there.
+- A member cannot be given a name there that is another member's username.
+- Text marked as CP850, and five other sets of letters from DOS, is read right.
+
+**Mail and forums**
+
+- A letter or post of more than 60,000 characters could lose its end without a word. It is now refused, and the draft keeps all of it, up to 200,000.
+
 ## 2.37.0
 
 **FidoNet**

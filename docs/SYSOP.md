@@ -346,7 +346,7 @@ It is off until you turn it on. Longline connects to a hub every few hours, send
 2. You get an address such as `21:1/199`, the address of a hub and where it is on the Internet, and passwords: one for connecting, one for the area manager (AreaFix), and sometimes one for packets.
 3. In the Console, under Modules, open **FidoNet** and turn it on. Fill those in, give the network its name, and save.
 4. Press **Exchange now**. It should say `0 posts sent, 0 new posts received.`
-5. Press **Ask for the list of forums**. The hub answers with a letter to you, after the next exchange about five minutes later.
+5. Press **Ask for the list of forums**. The hub answers with a letter to you, by itself, usually five minutes later. If the hub is slow, the board looks twice more in the next half hour.
 6. Press **Add forums** and type the names of one or two, with a blank between them. The next exchange asks the hub for them.
 
 From then on it goes by itself.

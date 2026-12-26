@@ -10,21 +10,21 @@ import * as uploads from '../../lib/uploads.js';
 import { unzip } from '../../lib/zip.js';
 import * as forums from '../forums/service.js';
 import * as mail from '../mail/service.js';
-import { build, read } from './packet.js';
+import { build, NAME, read, room } from './packet.js';
 
 const cfg = k => setting('ftnet', k), HOUR = 3600000, MB = 1048576, ROOM = 500, KEEP = 200 * MB, PROGRAM = `Longline ${VERSION}`; let store, busy = null, told = 0; const watch = new Set();
 const say = (t, often) => { if (often && Date.now() - told < 400) return; told = Date.now(); for (const w of watch) w(t); };
 export const setStore = s => { store = s; };
 const me = () => { const a = addr(cfg('me')); return a ? show(a) : ''; }, hub = () => { const a = addr(cfg('hub')); return a ? show(a) : ''; }, box = (...p) => path.join(dataDir, 'ftn', ...p);
 const site = () => String(board('public_url') || '').replace(/^https?:\/\//, '').replace(/\/+$/, ''), tagline = () => str(cfg('tagline'), 60) || [String(board('board_name')), site()].filter(Boolean).join(' - ');
-const areas = () => all(`SELECT id,name,echo FROM forums WHERE echo<>'' ORDER BY sort,id`), ready = () => !!(me() && hub() && cfg('host') && (areas().length || store.list('a:').length || store.list('l:').length));
+const areas = () => all(`SELECT id,name,echo FROM forums WHERE echo<>'' ORDER BY sort,id`), ready = () => !!(me() && hub() && cfg('host')); // also without any forums: letters wait at the hub, and its list of forums is the first of them
 const state = () => ({ at: 0, next: 0, fails: 0, ...store.get('state', {}) }), note = x => store.set('state', { ...state(), ...x }), soon = ms => { const s = state(); if (s.next > now() + ms) note({ next: now() + ms }); };
 const many = (n, a, b = a + 's') => `${n.toLocaleString('en')} ${n === 1 ? a : b}`, sys = l => need(l.can('SYSOP'), 'Only the sysop can do that.', 403);
 
 /* ---------- names ---------- */
 // Who writes under another name there. Letters that come in find the member by either.
 const pairs = v => String(v || '').split('\n').map(x => x.trim()).filter(Boolean).map(x => x.match(/^(.+?)\s*=\s*(.+)$/)?.slice(1, 3) || [x]);
-export const badNames = v => { const p = pairs(v), bad = p.find(x => x.length < 2 || x[1].length > 35); if (bad) return `Write it as username = name, with a name of up to 35 letters: ${bad[0]}`; const low = p.map(x => x[1].toLowerCase()); return low.some((x, i) => low.indexOf(x) !== i) ? 'Two members have the same name there.' : ''; };
+export const badNames = v => { const p = pairs(v), bad = p.find(x => x.length < 2); if (bad) return `Write it as username = name: ${bad[0]}`; const long = p.find(x => Buffer.byteLength(x[1]) > NAME); if (long) return `${long[1]} is too long for these networks. A name can have ${NAME} letters, and one with an accent takes the room of two or more.`; const other = p.find(x => { const u = userByName(x[1]); return u && u.name.toLowerCase() !== x[0].toLowerCase(); }); if (other) return `${other[1]} is the username of another member, whose letters would go astray.`; const low = p.map(x => x[1].toLowerCase()); return low.some((x, i) => low.indexOf(x) !== i) ? 'Two members have the same name there.' : ''; };
 const known = name => pairs(cfg('names')).find(p => p[0].toLowerCase() === name.toLowerCase())?.[1], as = name => known(name) || name;
 const memberBy = name => { const p = pairs(cfg('names')).find(x => x[1]?.toLowerCase() === name.toLowerCase()), u = userByName(p ? p[0] : name); return u && u.status === 'active' && !isGuest(u) ? u : null; };
 // A number of its own for everything that goes out. It only ever grows, however fast people write.
@@ -36,15 +36,17 @@ export const wire = {
   id: 'ftnet', has: f => !!f.echo, net: (f, l) => ({ name: cfg('name'), hours: cfg('every'), ...(known(l.user.name) ? { as: known(l.user.name) } : {}) }), may: l => mayWrite(l.user),
   wrote({ id, thread, forum, body }) {
     const area = get('SELECT echo FROM forums WHERE id=?', forum)?.echo; if (!area || !me()) return; const p = forums.answers(id, thread, body);
-    run(`INSERT INTO ftnmsgs(mid,area,post,state,ref,who_to,at) VALUES(?,?,?,'wait',?,?,?)`, number(), area, id, p ? get('SELECT mid FROM ftnmsgs WHERE post=?', p.id)?.mid || '' : '', p ? as(p.who.split('@')[0]) : 'All', now());
+    run(`INSERT INTO ftnmsgs(mid,area,post,state,ref,who_to,at) VALUES(?,?,?,'wait',?,?,?)`, number(), area, id, p ? get('SELECT mid FROM ftnmsgs WHERE post=?', p.id)?.mid || '' : '', p ? p.uid ? as(p.who) : p.who.split('@')[0] : 'All', now());
   },
   check(v, old) { if (v.echo === undefined) return; v.echo = String(v.echo || '').trim().toUpperCase(); if (!v.echo) return; need(/^[\x21-\x7e]{1,60}$/.test(v.echo), 'A name on FidoNet has no blanks, such as FSX_GEN.'); need(!v.conf, 'A forum can be on one network only. Set its number to 0, or leave this blank.'); const f = get('SELECT name FROM forums WHERE echo=? AND id<>?', v.echo, old?.id || 0); need(!f, `${f?.name} has that name already.`); },
 };
-const FAR = /^\s*([^@<>"]{1,36})@(\d+:\d+\/\d+(?:\.\d+)?)\s*$/;
+const FAR = /^\s*([^@<>"]{1,120})@(\d+:\d+\/\d+(?:\.\d+)?)\s*$/;
 export const post = {
   takes: n => FAR.test(n),
-  may(l, n) { need(me() && hub() && cfg('host'), 'This board is not on a network that can take that letter.'); need(l.can('NETMAIL'), `You need the NETMAIL key to write to people on ${cfg('name')}.`, 403); mayWrite(l.user); need(addr(n.match(FAR)[2]), `${n} is not an address.`); },
-  send(u, to, subject, body, ref) { for (const n of to) { const [, name, dest] = n.match(FAR); letterOut({ from: as(u.name), uid: u.id, to: name.trim(), dest, subject, body, ref }); } soon(300000); },
+  may(l, n) { need(me() && hub() && cfg('host'), 'This board is not on a network that can take that letter.'); need(l.can('NETMAIL'), `You need the NETMAIL key to write to people on ${cfg('name')}.`, 403); mayWrite(l.user); const [, name, a] = n.match(FAR); need(addr(a), `${n} is not an address.`); return `${name.trim().replace(/\s+/g, ' ')}@${show(addr(a))}`; },
+  // Before anything is sent: a name that does not fit would be cut, and could then be somebody else's.
+  check(u, to, subject, body) { for (const n of to) { const m = { from: as(u.name), to: n.match(FAR)[1], subject, body }; need(room(m, 'to'), `${m.to} is too long for these networks, so nothing was sent. A name can have ${NAME} letters, and one with an accent takes the room of two or more.`); need(room(m, 'from'), `Your name, ${m.from}, is too long for these networks. Ask the sysop to add a shorter one for you there.`); } },
+  send(u, to, subject, body) { for (const n of to) { const [, name, dest] = n.match(FAR); letterOut({ from: as(u.name), uid: u.id, to: name.trim(), dest, subject, body }); } soon(300000); },
 };
 let turn = 0; const letterOut = x => store.set(`l:${now()}.${String(turn++).padStart(6, '0')}`, { ...x, mid: number(), at: now() });
 
@@ -114,12 +116,13 @@ async function go() {
   } catch (e) { took(e.sent || []); await receive(n).catch(() => {}); throw Object.assign(e, { n }); }
   took(r.sent); await receive(n); if (wrong) throw wrong; return { sent, letters: mailed, asked: says.length, got: n, safe: r.safe, hidden: r.hidden, left: files.length - r.sent.length };
 }
+// The area manager needs a moment, and then its answer waits at the hub. Some hubs take longer, so this looks after 5, 10 and 15 minutes more, until a letter has come.
+function soonAgain(r) { const n = r.asked ? 1 : store.get('ask', 0); if (!n || n > 3 || n > 1 && r.got.letter) { store.del('ask'); return 0; } store.set('ask', n + 1); return n * 5 * 60000; }
 export function exchange(who = '') {
   watch.add(stepper()); if (busy) return busy; return busy = (async () => {
     try {
       const r = await go(), says = `${many(r.sent, 'post')}${r.letters ? ` and ${many(r.letters, 'letter')}` : ''} sent, ${many(r.got.new, 'new post')} received${r.got.letter ? `, ${many(r.got.letter, 'letter')} received` : ''}${r.got.skipped ? `, ${many(r.got.skipped, 'post')} left out` : ''}${r.got.files ? `, ${many(r.got.files, 'file')} kept` : ''}.${r.asked ? ' The hub was told which forums you want.' : ''}${r.left ? ' The hub did not take everything, so the rest waits.' : ''}`;
-      // The area manager needs a moment, and then its answer waits at the hub.
-      note({ at: now(), ok: now(), says, fails: 0, hold: '', safe: r.safe, hidden: r.hidden, next: now() + (r.asked || store.get('ask', 0) ? 5 * 60000 : cfg('every') * HOUR + Math.floor(Math.random() * 600000)) }); store.del('ask'); if (who || r.sent || r.letters || r.got.new || r.got.letter) audit(who, `${cfg('name')}: ${says}`); return { ok: true, says, ...r };
+      note({ at: now(), ok: now(), says, fails: 0, hold: '', safe: r.safe, hidden: r.hidden, next: now() + (soonAgain(r) || cfg('every') * HOUR + Math.floor(Math.random() * 600000)) }); if (who || r.sent || r.letters || r.got.new || r.got.letter) audit(who, `${cfg('name')}: ${says}`); return { ok: true, says, ...r };
     } catch (e) {
       if (!(e instanceof Fail)) console.error('fidonet:', e); const m = e instanceof Fail ? e.message : 'Something went wrong. The log has more.', fails = state().fails + 1; note({ at: now(), says: m, fails, hold: e.login ? key() : '', next: now() + Math.min(cfg('every'), [.5, 1, 2, 4][Math.min(3, fails - 1)]) * HOUR }); audit(who, `${cfg('name')}: ${m}`); return { ok: false, says: m };
     } finally { busy = null; watch.clear(); }
