@@ -38,7 +38,7 @@ export const clock = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', 
 export const size = n => n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)} KB` : n < 1073741824 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1073741824).toFixed(2)} GB`;
 export const plural = (n, w, p = w + 's') => `${Number(n).toLocaleString()} ${n === 1 ? w : p}`;
 export const links = { person: true, me: 0 }; // a name is a link while the registry is open; `me` is who this page is signed in as
-export const person = name => links.person ? h('a', { class: 'person', href: '#/registry/' + encodeURIComponent(name) }, name) : h('span', { class: 'person' }, name);
+export const person = name => links.person && !String(name).includes('@') ? h('a', { class: 'person', href: '#/registry/' + encodeURIComponent(name) }, name) : h('span', { class: 'person' }, name);
 
 /* ---------- message text: a few marks, drawn as elements ---------- */
 const INLINE = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(\*[^*\s][^*\n]*\*)|(https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]])/g;

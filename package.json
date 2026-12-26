@@ -1,6 +1,6 @@
 {
   "name": "longline",
-  "version": "2.35.0",
+  "version": "2.36.0",
   "description": "A bulletin board (BBS) for Linux, for browsers and smartphones, with a real text terminal",
   "type": "module",
   "private": true,

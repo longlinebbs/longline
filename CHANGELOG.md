@@ -1,5 +1,17 @@
 # Changes
 
+## 2.36.0
+
+**Message network**
+
+- **A board can share forums with other boards, by QWK networking.** This is how DOVE-Net works. A few times a day the board sends its new posts to a hub, and gets what everybody else wrote.
+- It is off until the sysop turns it on: Console, Modules, *Message network*. One button adds the public forums of DOVE-Net, and another exchanges at once. The guide has the steps for joining.
+- Replies land in the thread that they answer, on this board and on the others. Whoever follows a thread hears of answers from other boards.
+- Shared forums say so before somebody writes. Until the next exchange a post can still be changed or removed, and one that was removed never goes out.
+- Older messages that a new forum begins with do not count as new posts for anybody.
+- Guests and the co-sysop cannot write in shared forums. The sysop can leave out posts by a name or a whole board.
+- The connection is encrypted when the hub offers it.
+
 ## 2.35.0
 
 **Offline mail**

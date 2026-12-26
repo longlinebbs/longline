@@ -8,6 +8,8 @@ const cfg = k => setting('forums', k);
 const forum = (l, id) => { const f = get('SELECT * FROM forums WHERE id=?', int(id)); need(f && l.can(f.read_lock), 'That forum is not open to you.', 404); return f; };
 // Replies that were written away from the board come all at once, so for those only the limit for a day holds.
 const slow = (l, away) => { if (!away) limit('post:' + l.user.id, cfg('rate'), 300000, 'You have posted a lot. Wait a few minutes.'); if (!l.can('OPERATOR')) limit('post-day:' + l.user.id, cfg('per_day'), 864e5, 'You have posted all you can today. Come back tomorrow.'); };
+// A forum that is shared with other boards. The module for message networks says what holds there: { net(f, l), may(l), wrote(post) }.
+let wire = null; export const setWire = w => { wire = w; }; const shared = (l, f) => f.conf ? wire?.net(f, l) || undefined : undefined, abroad = (l, f) => { if (f.conf) wire?.may(l, f); };
 const isMod = (l, f) => l.can('OPERATOR') || (!!f.mod_lock && l.can(f.mod_lock));
 // Somebody who follows a link into the middle of a thread has read that page, and not the ones before it. `upto` says how far they have read without a gap, and
 // what they read beyond that is kept as stretches of its own until the gap is closed.
@@ -17,14 +19,14 @@ const NEW = `(SELECT COUNT(*) FROM posts p LEFT JOIN read_thread r ON r.uid=?1 A
 export function list(l) {
   return all(`SELECT f.*, (SELECT COUNT(*) FROM threads WHERE forum=f.id) threads, (SELECT COUNT(*) FROM posts WHERE forum=f.id AND deleted=0) posts,
     (SELECT last_at FROM threads WHERE forum=f.id ORDER BY last_post DESC LIMIT 1) last_at, (SELECT last_who FROM threads WHERE forum=f.id ORDER BY last_post DESC LIMIT 1) last_who, ${NEW} fresh FROM forums f ORDER BY f.sort, f.grp, f.name`, l.user.id)
-    .filter(f => l.can(f.read_lock)).map(f => ({ id: f.id, grp: f.grp, name: f.name, descr: f.descr, threads: f.threads, posts: f.posts, last_at: f.last_at, last_who: f.last_who, fresh: f.fresh, write: l.can(f.write_lock) && l.can('POST') }));
+    .filter(f => l.can(f.read_lock)).map(f => ({ id: f.id, grp: f.grp, name: f.name, descr: f.descr, threads: f.threads, posts: f.posts, last_at: f.last_at, last_who: f.last_who, fresh: f.fresh, write: l.can(f.write_lock) && l.can('POST'), net: f.conf ? shared(l, f)?.name : undefined }));
 }
 export const fresh = l => list(l).reduce((n, f) => n + f.fresh, 0);
 export function threads(l, { forum: id, page = 0 }) {
   const f = forum(l, id); l.at(`Forums: ${f.name}`);
   const rows = all(`SELECT t.*, (SELECT COUNT(*) FROM posts p WHERE p.thread=t.id AND p.deleted=0 AND p.uid<>?1 AND p.id>MAX(COALESCE((SELECT upto FROM read_thread WHERE uid=?1 AND thread=t.id),0), COALESCE((SELECT upto FROM read_forum WHERE uid=?1 AND forum=t.forum),0)) AND NOT ${AHEAD('p', '?1')}) fresh
     FROM threads t WHERE t.forum=?2 ORDER BY t.pinned DESC, t.last_post DESC LIMIT 41 OFFSET ?3`, l.user.id, f.id, Math.max(0, int(page)) * 40);
-  return { forum: { id: f.id, name: f.name, descr: f.descr, write: l.can(f.write_lock) && l.can('POST'), mod: isMod(l, f) }, rows: rows.slice(0, 40), more: rows.length > 40, draft: unfinished(l, f.id, 0) };
+  return { forum: { id: f.id, name: f.name, descr: f.descr, write: l.can(f.write_lock) && l.can('POST'), mod: isMod(l, f), net: shared(l, f) }, rows: rows.slice(0, 40), more: rows.length > 40, draft: unfinished(l, f.id, 0) };
 }
 const uptoOf = (uid, thread, forum) => Math.max(get('SELECT upto FROM read_thread WHERE uid=? AND thread=?', uid, thread)?.upto || 0, get('SELECT upto FROM read_forum WHERE uid=? AND forum=?', uid, forum)?.upto || 0);
 // Marks the posts from `a` to `b` as read. Where nothing unread stands before them, that is how far they have read, along with what they had read ahead right after it.
@@ -46,7 +48,7 @@ export function thread(l, { id, page = null, post = 0 }) {
   page = Math.min(pages - 1, Math.max(0, int(page))); l.at(`Forums: ${f.name}`);
   const ahead = all('SELECT a,b FROM read_ahead WHERE uid=? AND thread=?', l.user.id, t.id), posts = all('SELECT * FROM posts WHERE thread=? ORDER BY id LIMIT ? OFFSET ?', t.id, PER, page * PER).map(p => ({ id: p.id, who: p.deleted ? '' : p.who, body: p.deleted ? '' : p.body, at: p.at, edited: p.edited, deleted: p.deleted, mine: p.uid === l.user.id, fresh: p.id > upto && p.uid !== l.user.id && !ahead.some(h => p.id >= h.a && p.id <= h.b), files: p.deleted ? [] : uploads.listFor('post', p.id) }));
   if (posts.length) readTo(l.user.id, t.id, upto, posts[0].id, posts.at(-1).id);
-  return { id: t.id, subject: t.subject, pinned: t.pinned, locked: t.locked, forum: { id: f.id, name: f.name }, posts, page, pages, mod, write: l.can(f.write_lock) && l.can('POST') && (!t.locked || mod), follow: follows(l.user.id, t.id), draft: unfinished(l, 0, t.id), ...(int(post) ? { aim: aim?.id || 0 } : {}) };
+  return { id: t.id, subject: t.subject, pinned: t.pinned, locked: t.locked, forum: { id: f.id, name: f.name, net: shared(l, f) }, posts, page, pages, mod, write: l.can(f.write_lock) && l.can('POST') && (!t.locked || mod), follow: follows(l.user.id, t.id), draft: unfinished(l, 0, t.id), ...(int(post) ? { aim: aim?.id || 0 } : {}) };
 }
 // A number is never used twice, even after what had it is gone, because what people have read is kept by number.
 const NEXT = w => `(SELECT MAX(COALESCE((SELECT MAX(id) FROM ${w}),0), id)+1 FROM tops WHERE name='${w}')`;
@@ -59,6 +61,7 @@ function addPost(l, t, body, files) {
   const r = run(`INSERT INTO posts(id,thread,forum,uid,who,body,at) VALUES(${NEXT('posts')},?,?,?,?,?,?)`, t.id, t.forum, l.user.id, l.user.name, body, now()), id = Number(r.lastInsertRowid);
   uploads.claim(l, files, 'post', id, cfg('max_mb')); run('INSERT INTO post_fts(rowid,subject,body,who) VALUES(?,?,?,?)', id, t.subject, body, l.user.name);
   run('UPDATE threads SET last_at=?, last_who=?, last_post=?, posts=posts+1 WHERE id=?', now(), l.user.name, id, t.id);
+  wire?.wrote({ id, thread: t.id, forum: t.forum, body });
   readTo(l.user.id, t.id, uptoOf(l.user.id, t.id, t.forum), id, id); return id; // their own post is read, and what came before it only if they saw it
 }
 // Whoever has written in a thread hears about replies, and so does anybody who pressed Follow. Pressing it again stops that.
@@ -72,12 +75,12 @@ export const mentionWaiting = (uid, id, post) => { const t = get('SELECT * FROM 
 const announce = (f, t, id, l) => { count('posts'); broadcast('post', { forum: f.id, thread: t.id, id, who: l.user.name, subject: t.subject, name: f.name }, x => x.can(f.read_lock) && x.user.id !== l.user.id); };
 export function start(l, a, away) {
   const f = forum(l, a.forum); need(l.can('POST') && l.can(f.write_lock), 'You can read this forum but not post in it.', 403);
-  const subject = str(a.subject, 120), body = text(a.body, 60000); need(subject, 'Give the thread a subject.'); need(body, 'Write something first.'); slow(l, away);
+  const subject = str(a.subject, 120), body = text(a.body, 60000); need(subject, 'Give the thread a subject.'); need(body, 'Write something first.'); abroad(l, f); slow(l, away);
   return tx(() => { const r = run(`INSERT INTO threads(id,forum,subject,uid,who,at,last_at,last_who) VALUES(${NEXT('threads')},?,?,?,?,?,?,?)`, f.id, subject, l.user.id, l.user.name, now(), now(), l.user.name); const t = { id: Number(r.lastInsertRowid), forum: f.id, subject }; const id = addPost(l, t, body, spend(l, a)); announce(f, t, id, l); callOut(l, f, t, id, body); audit(l.user.name, `Started thread “${t.subject}” in ${f.name}`); return { thread: t.id, id }; });
 }
 export function reply(l, a, away) {
   const t = get('SELECT * FROM threads WHERE id=?', int(a.thread)); need(t, 'That thread is gone.', 404); const f = forum(l, t.forum); need(l.can('POST') && l.can(f.write_lock), 'You can read this forum but not post in it.', 403);
-  need(!t.locked || isMod(l, f), 'This thread is locked.', 403); const body = text(a.body, 60000); need(body, 'Write something first.'); slow(l, away);
+  need(!t.locked || isMod(l, f), 'This thread is locked.', 403); const body = text(a.body, 60000); need(body, 'Write something first.'); abroad(l, f); slow(l, away);
   return tx(() => {
     const id = addPost(l, t, body, spend(l, a)); announce(f, t, id, l); audit(l.user.name, `Replied in “${t.subject}” in ${f.name}`);
     const told = new Set(); for (const uid of followers(t)) if (uid !== l.user.id && hasKey(userById(uid), f.read_lock)) { told.add(uid); tell(uid, 'reply', { thread: t.id, who: l.user.name, subject: t.subject }); bus.emit('wrote', uid, { kind: 'thread', ref: t.id, post: id, who: l.user.name, subject: t.subject }); }
@@ -85,6 +88,15 @@ export function reply(l, a, away) {
     return { thread: t.id, id };
   });
 }
+// A post that came from another board. Nobody here wrote it, so it belongs to no account, and its name says which board it is from. Those who follow the thread hear of it unless it is `quiet`.
+export function bring({ forum: fid, thread: tid, subject, who, body, at, quiet }) {
+  let t = tid ? get('SELECT * FROM threads WHERE id=? AND forum=?', tid, fid) : null; if (!t) { const r = run(`INSERT INTO threads(id,forum,subject,uid,who,at,last_at,last_who) VALUES(${NEXT('threads')},?,?,0,?,?,?,?)`, fid, subject, who, at, at, who); t = { id: Number(r.lastInsertRowid), forum: fid, subject, last_at: 0 }; }
+  const id = Number(run(`INSERT INTO posts(id,thread,forum,uid,who,body,at) VALUES(${NEXT('posts')},?,?,0,?,?,?)`, t.id, fid, who, body, at).lastInsertRowid); run('INSERT INTO post_fts(rowid,subject,body,who) VALUES(?,?,?,?)', id, t.subject, body, who); run('UPDATE threads SET last_at=MAX(last_at,?), last_who=?, last_post=?, posts=posts+1 WHERE id=?', at, who, id, t.id);
+  if (!quiet) { const f = get('SELECT * FROM forums WHERE id=?', fid); for (const uid of followers(t)) if (hasKey(userById(uid), f.read_lock)) { tell(uid, 'reply', { thread: t.id, who, subject: t.subject }); bus.emit('wrote', uid, { kind: 'thread', ref: t.id, post: id, who, subject: t.subject }); } }
+  return { id, thread: t.id };
+}
+// Everything in this forum so far counts as read, for everybody. For what a forum begins with, which is not news.
+export const settled = id => run('INSERT INTO read_forum(uid,forum,upto) SELECT u.id, ?1, (SELECT COALESCE(MAX(id),0) FROM posts) FROM users u WHERE 1 ON CONFLICT(uid,forum) DO UPDATE SET upto=MAX(upto,excluded.upto)', id);
 /* ---------- unfinished posts ---------- */
 // What somebody is still writing, with its files: a new thread in a forum, or a reply in a thread. Only they can see it. It is theirs to keep when the thread has
 // been locked or is gone, or when the forum has been closed to them, so nothing here asks for that.
@@ -165,6 +177,7 @@ export const countBy = uid => get('SELECT COUNT(*) n FROM posts WHERE uid=? AND 
 export const total = () => get('SELECT COUNT(*) n FROM posts WHERE deleted=0').n;
 export const reports = () => all('SELECT r.id,r.who,r.reason,p.who author,p.thread,substr(p.body,1,200) body FROM reports r JOIN posts p ON p.id=r.post WHERE r.done=0 ORDER BY r.id LIMIT 50');
 export function dismiss(l, { id }) { need(l.can('OPERATOR'), 'Only operators can do that.', 403); run('UPDATE reports SET done=1 WHERE id=?', int(id)); }
+export function checkForum(v, old) { if (!v.conf) return; need(v.conf <= 65535, 'A number on the network goes up to 65535.'); const f = get('SELECT name FROM forums WHERE conf=? AND id<>?', v.conf, old?.id || 0); need(!f, `${f?.name} has that number already.`); }
 export function emptyForum(id) { for (const p of all('SELECT id FROM posts WHERE forum=?', id)) { uploads.drop('post', p.id); run('DELETE FROM post_fts WHERE rowid=?', p.id); } }
 rpc.dismiss = dismiss;
 // An account is closing. Its posts stay without the name, or go if the sysop says so.

@@ -296,7 +296,40 @@ Members can take the new posts and letters with them in one file, read and answe
 
 In the Console, under Modules, **Offline mail**, you can set the short name of the board. Choose it once, because readers keep their packets under it. Left blank, it is made from the board's name.
 
-Sharing forums with other boards by QWK, as DOVE-Net does, is not in Longline yet.
+To share forums with other boards, see the next section.
+
+## Message network
+
+A message network shares forums between boards. A few times a day this board sends its new posts to a hub, and gets what everybody else wrote. DOVE-Net works this way, and other networks that use QWK packets do too. A board can be on one of them. It can be a member of a network, not a hub for others.
+
+It is off until you turn it on.
+
+**Joining DOVE-Net**
+
+1. With a terminal program, go to `vert.synchro.net` and log in as `New`. The username is the short name of your board, such as `LONGLINE`, and not your own name, even if you have an account there already. Answer Yes when it asks whether the account is for QWK networking. Choose a password that you use nowhere else.
+2. In that account's packet settings, *Include HEADERS.DAT* and *Include UTF-8 Characters* should be Yes. Longline chooses the forums itself.
+3. In the Console, under Modules, open **Message network** and turn it on. Fill in the short name and the password, and save.
+4. Press **Add DOVE-Net forums** and type `2001`, which is General. One forum is enough to begin with.
+5. Press **Exchange now**. If the hub's sysop still has to approve the account, it says so, and you can try later.
+
+From then on it goes by itself. The top of that page says how the last exchange went.
+
+**What members see**
+
+- The forums are in a group of their own. A notice says that what is written there goes to every board on the network, with the writer's username.
+- Until the next exchange, a post can be changed or removed like any other. After that, only this board's copy changes. That is also true when you remove one, or when an account is closed.
+- A name such as `Gamgee@PALANTIR` belongs to somebody on another board. They have no page in the registry here, and cannot be sent mail.
+- Files stay on this board. The message says that there is one.
+- Guests cannot write in these forums, which DOVE-Net asks for. Neither can the co-sysop.
+
+**Good to know**
+
+- Any forum can be shared: under Forums in the Console, give it its *Number on the message network*. Only posts written after that go out. Set it to 0 to stop.
+- The sysops' forums of DOVE-Net, 2008, 2010 and 2013, must not be public. The button leaves them out. If you add one by hand, give it a key to read and a key to post.
+- **Leave out posts by** keeps somebody's posts, or those of a whole board, from coming in.
+- You answer for what your members write. The network has rules, and can shut out a board: https://wiki.synchro.net/network:dove-net
+- After a wrong password, nothing is tried again until you change it. Other trouble is tried again after half an hour, and then less often. After three failures it shows on the Console's Online tab.
+- Letters to your board's account on the hub, usually from its sysop, come to you as mail.
 
 ## Calendar
 
