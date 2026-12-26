@@ -2,7 +2,7 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -10,6 +10,12 @@ import { board, sleep } from './helpers.js';
 let b, boss, ann, bob; before(async () => { b = await board({ signup_limit: 100 }); boss = await b.login('Boss', 'sysop-pass'); ann = await b.join('Ann'); bob = await b.join('Bob'); });
 after(() => b.stop());
 test('it is in the main menu of a new board', async () => { const s = await ann.call('shell'); assert.ok(s.menu.some(m => m.target === 'module:desktop')); assert.ok(s.menu.find(m => m.label === 'Games').items.some(m => m.target === 'module:bounties'), 'and the rest are where they were'); assert.deepEqual(s.mods.find(m => m.id === 'desktop').views, ['desktop']); });
+test('the desktop has an address and an app of its own, for as long as it is on', async () => {
+  const get = p => fetch(b.url.replace(/\/$/, '') + p, { redirect: 'manual' }), m = async p => (await get(p)).json(), page = async p => (await get(p)).text(); let r = await get('/desktop'); assert.equal(r.status, 302); assert.equal(r.headers.get('location'), '/desktop/'); assert.match(await page('/desktop/'), /href="\/desktop\.webmanifest"/); assert.match(await page('/'), /href="\/app\.webmanifest"/);
+  const a = await m('/app.webmanifest'), d = await m('/desktop.webmanifest'); assert.deepEqual([d.id, d.start_url, d.scope, d.name, d.display], ['/desktop/', '/desktop/', '/desktop/', `${a.name} Desktop`, 'standalone']); assert.equal(a.id, '/'); assert.equal(a.shortcuts[0].url, '/#/desktop');
+  for (const i of [...d.icons, ...a.shortcuts[0].icons]) { r = await get(i.src); assert.equal(r.headers.get('content-type'), 'image/png'); const x = Buffer.from(await r.arrayBuffer()); assert.equal(`${x.readUInt32BE(16)}x${x.readUInt32BE(20)}`, i.sizes); }
+  await boss.call('admin.module.save', { id: 'desktop', enabled: false }); try { assert.equal((await m('/app.webmanifest')).shortcuts, undefined); assert.match(await page('/desktop/'), /href="\/app\.webmanifest"/); assert.equal((await get('/desktop.webmanifest')).status, 404); } finally { await boss.call('admin.module.save', { id: 'desktop', enabled: true }); }
+});
 test('friends', async () => {
   assert.deepEqual((await ann.call('desktop.open')).friends, []); assert.deepEqual(await ann.call('desktop.add', { name: 'bob' }), ['Bob']); assert.deepEqual(await ann.call('desktop.add', { name: 'BOB' }), ['Bob']);
   await assert.rejects(ann.call('desktop.add', { name: 'Ann' }), /That is you/); await assert.rejects(ann.call('desktop.add', { name: 'Zed' }), /no member/); await assert.rejects(ann.call('desktop.add', {}), /no member/); assert.deepEqual((await bob.call('desktop.open')).friends, []);

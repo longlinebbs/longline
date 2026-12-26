@@ -6,6 +6,9 @@ const artFor = (r, own) => r[0] === 'menu' ? state.menu.flatMap(m => [m, ...(m.i
 import { views } from './views.js';
 import { isLetter, letter } from './letters.js';
 
+// The browser says once, early, that this page can be installed as an app. Its own button works as before, and pages here can ask too.
+export const install = { ask: null, app: () => matchMedia('(display-mode: standalone), (display-mode: window-controls-overlay), (display-mode: minimal-ui)').matches || navigator.standalone === true };
+addEventListener('beforeinstallprompt', e => { install.ask = async () => { install.ask = null; await e.prompt(); const r = await e.userChoice; return r.outcome === 'accepted'; }; dispatchEvent(new Event('can-install')); });
 export const state = { me: null, line: 0, who: [], menu: [], mods: [], badges: {}, terminal: null, on: new Map() };
 const app = $('#app'); let ws, seq = 0, tries = 0, stopView = null, refused = ''; const waits = new Map(), modSubs = new Set();
 

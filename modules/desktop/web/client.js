@@ -1,7 +1,7 @@
 // The desktop. It draws Welcome, Chat, Mail, Friends and instant messages itself. Everything else on the board
 // opens in a window with the page that part of the board already has, so nothing here has to know about it.
 import { $, h, act, clock, composer, confirmBox, attachments, dialog, inline, person, plural, promptBox, prose, stamp, toast } from '/ui.js';
-import { call, client, emit, fileOf, guest, has, linkFor, on, onModule, quiet, reportCaller, setBadge, signOut, state, style } from '/app.js';
+import { call, client, emit, fileOf, guest, has, install, linkFor, on, onModule, quiet, reportCaller, setBadge, signOut, state, style } from '/app.js';
 import { views as boardViews } from '/views.js';
 import { sound } from '/sound.js';
 import { icon } from './icons.js';
@@ -192,7 +192,7 @@ function openShortcut(x, remove) {
 }
 async function pinPage(w) { const name = await promptBox('Add to the desktop', 'Name', (w.at.length > 1 && w.pageEl.querySelector('h1')?.textContent.trim() || w.title).slice(0, 40), 'Add'); if (name?.trim() && await desk.icons.add(name.trim(), '#/' + w.at.map(enc).join('/'))) toast(`${name.trim()} is on the desktop.`); }
 async function addShortcut() { const v = await keyboard().choose({ title: 'Add a shortcut', name: 'Name', yes: 'Add', fill: true, people: !guest() }); if (v && await desk.icons.add(v.name, v.to)) toast(`${v.name} is on the desktop.`); }
-const control = part => controlPanel({ look, keepLook: async l => { await store_('look', l); dress(); }, guest, dial: () => desk.dial, speed, setSpeed: v => { pref.set('dial', '1'); pref.set('speed', v); }, boardSpeed: () => desk.design.speed || 'classic', usualLook, hasLook: () => { const l = boardLook({ ...desk.design, seasons: [] }); return !plainLook(l) || !!desk.design.seasons.length; }, pref, wm: desk.wm, shortcuts: desk.icons, addShortcut, resetIcons: async () => { if (await keep('icons', null)) desk.icons.draw(); }, words: () => desk.mine.words || [], keepWords: async l => { if (await keep('words', l)) desk.wm.get('control')?.lists(); }, word: wordBox, nameOf, allWords: keywordList, muted: () => desk.mine.muted || [], unmute: n => folk().mute(n, false), nodoing: () => !!state.me.settings.nodoing, quiet, setDoing: async v => { state.me = await call('account.settings', { nodoing: v }); }, layouts: () => desk.layouts.names(), compact: () => desk.compact.on, setCompact: v => desk.compact.set(v) }, ['look', 'icons', 'words', 'talk', 'sounds', 'start'].includes(part) ? part : 'look');
+const control = part => controlPanel({ install, app: install.app, alone, auto, setAuto: v => pref.set(autoKey(), v ? '1' : '0'), look, keepLook: async l => { await store_('look', l); dress(); }, guest, dial: () => desk.dial, speed, setSpeed: v => { pref.set('dial', '1'); pref.set('speed', v); }, boardSpeed: () => desk.design.speed || 'classic', usualLook, hasLook: () => { const l = boardLook({ ...desk.design, seasons: [] }); return !plainLook(l) || !!desk.design.seasons.length; }, pref, wm: desk.wm, shortcuts: desk.icons, addShortcut, resetIcons: async () => { if (await keep('icons', null)) desk.icons.draw(); }, words: () => desk.mine.words || [], keepWords: async l => { if (await keep('words', l)) desk.wm.get('control')?.lists(); }, word: wordBox, nameOf, allWords: keywordList, muted: () => desk.mine.muted || [], unmute: n => folk().mute(n, false), nodoing: () => !!state.me.settings.nodoing, quiet, setDoing: async v => { state.me = await call('account.settings', { nodoing: v }); }, layouts: () => desk.layouts.names(), compact: () => desk.compact.on, setCompact: v => desk.compact.set(v) }, ['look', 'icons', 'words', 'talk', 'sounds', 'start'].includes(part) ? part : 'look');
 
 /* ---------- Help, and what each member can choose ---------- */
 function help() {
@@ -270,5 +270,7 @@ async function desktop(c) {
 const wanted = c => { if (c.args[0] === 'design' && desk) go('design'); };
 export const views = { desktop };
 // Runs once after sign-in. People who like the desktop best start there.
-export function start() { visit(); if (pref.get('auto') === '1' && (!narrow() || pref.get('compact')) && ['', 'home'].includes(split(location.hash)[0])) location.hash = '#/desktop'; }
+// In an app, that is a choice of its own: the board in the app can open here while a page in the browser does not. At /desktop/ it always does.
+const alone = () => location.pathname.startsWith('/desktop'), autoKey = () => install.app() ? 'app' : 'auto', auto = () => (pref.get(autoKey()) ?? pref.get('auto')) === '1';
+export function start() { visit(); if (alone() && ['', 'home'].includes(split(location.hash)[0])) { location.hash = '#/desktop'; return; } if (auto() && (!narrow() || pref.get('compact')) && ['', 'home'].includes(split(location.hash)[0])) location.hash = '#/desktop'; }
 export const panel = () => h('section', { class: 'ld-offer' }, h('h2', {}, 'Desktop'), h('p', {}, 'See this board in windows, the way online services looked in the 1990s, with friends and instant messages. ', h('a', { href: '#/desktop' }, 'Open the desktop')));

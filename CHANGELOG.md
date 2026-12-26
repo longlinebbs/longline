@@ -1,5 +1,18 @@
 # Changes
 
+## 2.38.0
+
+**The desktop as an app**
+
+- The desktop can be installed as an app of its own, with its own icon and window. It opens on the desktop every time, and pages in the browser stay as they are. Open `/desktop/` on your board, or press **Set it up** in the Control Panel, under *Signing on*.
+- If the whole board is installed as an app already, that app can open on the desktop when it starts. This is a choice of its own now, apart from the one for the browser.
+- Right-clicking the board's app, or holding its icon on a phone, offers **Desktop**.
+
+**Forums**
+
+- **Quote** takes what somebody wrote. In posts from other boards it took what they had quoted themselves, and the first lines that their program adds. The lines at the end are left out too.
+- **Link** gives the ordinary address of a post, also from inside the desktop's app.
+
 ## 2.37.1
 
 Six faults from a bug report.
