@@ -25,19 +25,24 @@ export function pack({ board, user, confs, messages, hello, at = new Date() }) {
   return zip([['CONTROL.DAT', bytes([board.name, board.city, '', `${board.sysop}, Sysop`, `00000,${board.id}`, `${p2(at.getMonth() + 1)}-${p2(at.getDate())}-${at.getFullYear()},${clock(at)}:${p2(at.getSeconds())}`, user, '', '0', messages.length, confs.length - 1, ...confs.flatMap(c => [c.id, c.name]), 'HELLO', 'NEWS', 'GOODBYE'])], ['DOOR.ID', bytes(['DOOR = Longline', `VERSION = ${board.version}`, `SYSTEM = Longline BBS ${board.version}`, 'CONTROLNAME = LONGLINE', 'MIXEDCASE = YES'])], ['HELLO', bytes(hello)], ['MESSAGES.DAT', Buffer.concat(dat)], ...[...ndx].map(([c, l]) => [`${String(c).padStart(3, '0')}.NDX`, Buffer.concat(l)]), ...(mine.length ? [['PERSONAL.NDX', Buffer.concat(mine)]] : [])], at);
 }
 // Words from a reader, in the letters of DOS or in UTF-8. Ordinary text in the one is hardly ever right in the other.
-const said = b => { const s = b.toString('utf8'); return s.includes('\ufffd') ? fromCp437(b) : s; };
-const field = (b, at, n) => said(b.subarray(at, at + n)).replace(/[\x00-\x1f\x7f]/g, ' ').trim();
+export const said = b => { const s = b.toString('utf8'); return s.includes('\ufffd') ? fromCp437(b) : s; };
+// HEADERS.DAT, which newer programs add: more about each message, under the place where it begins.
+export function sections(b) {
+  const all = new Map(); let s = null; for (let l of b.toString('latin1').split(/\r?\n/)) { l = said(Buffer.from(l, 'latin1')); const h = l.match(/^\s*\[([0-9a-f]+)\]\s*$/i); if (h) { all.set(parseInt(h[1], 16), s = {}); continue; } const m = s && l.match(/^([A-Za-z0-9-]+)\s*[:=]\s*(.*?)\s*$/); if (m && !(m[1].toLowerCase() in s)) s[m[1].toLowerCase()] = m[2]; } return all;
+}
+const field = (b, at, n, read = said) => read(b.subarray(at, at + n)).replace(/[\x00-\x1f\x7f]/g, ' ').trim();
 // The line that a program signs with. What somebody wrote, and the tagline they chose, stay.
 const unsigned = s => s.replace(/\s+$/, '').replace(/\n(?:---|___)(?: [^\n]*)?(?:\n *[*■þ√¯-][^\n]*)?$/, '').replace(/\s+$/, '');
+// `letters` is how the words are read: 'dos', 'utf8', or 'auto' to go by what they look like. A packet that says so itself comes first.
 // Gives { id, messages: [{ conf, ref, to, from, subject, body, priv, date }] }.
-export function unpack(file, { most = 16 * 1048576, many = 200 } = {}) {
+export function unpack(file, { most = 16 * 1048576, many = 200, letters = 'auto' } = {}) {
   const files = unzip(file, { most }), f = files.find(([n]) => /\.msg$/i.test(n)); need(f, files.some(([n]) => /^messages\.dat$/i.test(n)) ? 'That is the packet that you got from a board. Send the one with your replies, which ends in .REP.' : 'There are no replies in that file. It should be the one that ends in .REP.');
-  const b = f[1], out = []; need(b.length >= BLOCK, 'That file is damaged or cut short.'); const id = field(b, 0, BLOCK).split(/\s/)[0];
+  const b = f[1], out = [], hd = files.find(([n]) => /^headers\.dat$/i.test(n))?.[1], heads = hd ? sections(hd) : new Map(), utf8 = x => x.toString('utf8'); need(b.length >= BLOCK, 'That file is damaged or cut short.'); const id = field(b, 0, BLOCK).split(/\s/)[0];
   for (let i = BLOCK; i + BLOCK <= b.length;) {
     const h = b.subarray(i, i + BLOCK), n = Number(field(h, 116, 6)); if (h.every(x => x === 0x20 || x === 0 || x === 0x1a)) break; need(Number.isInteger(n) && n >= 1 && i + n * BLOCK <= b.length + BLOCK - 1, 'That file is damaged or cut short.'); need(out.length < many, `There are more than ${many} replies in it. Send fewer at once.`);
-    const raw = Buffer.from(b.subarray(i + BLOCK, i + n * BLOCK)); i += n * BLOCK; for (let k = 0; k < raw.length; k++) if (raw[k] === END) raw[k] = 10;
-    const m = { conf: Number(field(h, 1, 7)), ref: Number(field(h, 108, 8)) || 0, to: field(h, 21, 25), from: field(h, 46, 25), subject: field(h, 71, 25), priv: h[0] === 0x2a || h[0] === 0x2b, date: field(h, 8, 8) + ' ' + field(h, 16, 5) }; if (!Number.isInteger(m.conf) || m.conf < 0) m.conf = h.readUInt16LE(123);
-    let s = said(raw).replace(/\r/g, '').replace(/[\0\x1a]/g, ' ');
+    const told = heads.get(i)?.utf8, how = /^true$/i.test(told) ? utf8 : /^false$/i.test(told) ? fromCp437 : letters === 'dos' ? fromCp437 : letters === 'utf8' ? utf8 : said, raw = Buffer.from(b.subarray(i + BLOCK, i + n * BLOCK)); i += n * BLOCK; for (let k = 0; k < raw.length; k++) if (raw[k] === END && !(how === utf8 && (raw[k + 1] & 0xc0) === 0x80 && (raw[k + 2] & 0xc0) === 0x80)) raw[k] = 10; // in UTF-8 the same byte also begins a letter of three
+    const m = { conf: Number(field(h, 1, 7)), ref: Number(field(h, 108, 8)) || 0, to: field(h, 21, 25, how), from: field(h, 46, 25, how), subject: field(h, 71, 25, how), priv: h[0] === 0x2a || h[0] === 0x2b, date: field(h, 8, 8) + ' ' + field(h, 16, 5) }; if (!Number.isInteger(m.conf) || m.conf < 0) m.conf = h.readUInt16LE(123);
+    let s = how(raw).replace(/\r/g, '').replace(/[\0\x1a]/g, ' ');
     // What did not fit in the header stands before the words. It counts only if it goes on from what the header has.
     for (let x; (x = s.match(/^\s*(subject|to|from): *([^\n]*)\n/i)) && m[x[1].toLowerCase()].length >= 20 && x[2].toLowerCase().startsWith(m[x[1].toLowerCase()].toLowerCase());) { m[x[1].toLowerCase()] = x[2].trim(); s = s.slice(x[0].length).replace(/^\n/, ''); }
     m.body = unsigned(s); out.push(m);

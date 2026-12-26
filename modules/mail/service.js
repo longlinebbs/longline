@@ -132,7 +132,14 @@ function dropDraft(l, { ids, at }) { let kept = 0; for (const id of [].concat(id
 function bring(l, { id, box }) { const m = get('SELECT * FROM mail WHERE id=?', int(id)), me = l.user.id; need(mine(m, me, box) || mine(m, me, box, 2), 'That message is gone.', 404); limit('bring:' + me, 30, 600000); return uploads.copy(l.user, all(`SELECT * FROM uploads WHERE kind='mail' AND ref=?`, m.batch).filter(f => f.size <= cfg('max_mb') * 1048576)); }
 
 // For offline readers: letters that somebody has not read, or all since a moment, oldest first.
-export const bundle = (l, { since = 0, most = 500 }) => all(`SELECT id,batch,from_name,to_name,subject,body,at,reply_to,read_at FROM mail WHERE to_id=?1 AND del_to=0 AND ${since ? 'at>?2' : '?2=0 AND read_at=0'} ORDER BY id LIMIT ?3`, l.user.id, since, most).map(m => ({ ...m, files: uploads.listFor('mail', m.batch) }));
+export function bundle(l, { since = 0, after = 0, until = 0, most = 500 }) {
+  const rows = all(`SELECT id,batch,from_name,to_name,subject,body,at,reply_to,read_at FROM mail WHERE to_id=?1 AND del_to=0 AND ${since ? 'at>?2' : '?2=0 AND read_at=0'} AND id>?4 AND (?5=0 OR id<=?5) ORDER BY id LIMIT ?3`, l.user.id, since, most + 1, after, until);
+  return { more: rows.length > most, rows: rows.slice(0, most).map(m => ({ ...m, files: uploads.listFor('mail', m.batch) })) };
+}
+export const newest = l => get('SELECT COALESCE(MAX(id),0) n FROM mail WHERE to_id=?', l.user.id).n;
+// Whether they have sent this letter before, or this one came in before.
+export const wrote = (l, { subject, body }) => !!get('SELECT 1 FROM mail WHERE from_id=? AND subject=? AND body=?', l.user.id, str(subject, 120), text(body, 60000));
+export const came = ({ from_name, to, subject, body }) => !!get('SELECT 1 FROM mail WHERE to_id=? AND from_name=? AND subject=? AND body=?', to, from_name, subject, body);
 export const got = (l, id) => get('SELECT id,from_name FROM mail WHERE id=? AND to_id=? AND del_to<>1', int(id), l.user.id);
 export const mayFetch = (u, batch) => !!get('SELECT 1 FROM mail WHERE batch=? AND ((to_id=? AND del_to<>1) OR (from_id=? AND del_from<>1))', batch, u.id, u.id);
 export const rpc = { 'list': (l, a) => { l.at('Mail'); return list(l, a); }, 'read': read, 'send': (l, a) => send(l, a), 'remove': remove, 'folder': folder, 'back': putBack, 'star': star, 'seen': seen, 'empty': empty, 'draft': draft, 'draft.save': saveDraft, 'draft.drop': dropDraft, 'bring': bring, 'unread': l => unread(l.user.id) };

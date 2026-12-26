@@ -1,4 +1,5 @@
 // A message network: some forums are shared with other boards. A few times a day this board sends its new posts to a hub, and gets what everybody else wrote.
+import crypto from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { audit, broadcast, cfg as board, Fail, FORMER, isGuest, need, now, str, text, userByName, VERSION } from '../../lib/core.js';
@@ -45,9 +46,11 @@ function changes() {
 const plain = s => s.replace(/^(re(\[\d+\])?: *)+/i, '').trim(), skips = () => cfg('skip').split('\n').map(x => x.trim().toLowerCase()).filter(Boolean);
 // The board that a message is from. The way it came ends there. An address on the Internet is left out, because it is somebody's own.
 const origin = m => { const n = m.net; if (!n || n.includes('@')) return hub(); return /^\d+:\d+\/\d+/.test(n) ? n : n.split('/').pop().toUpperCase().slice(0, 40); };
+// A message without a number of its own is known by everything in it.
+const print = m => 'sha256:' + crypto.createHash('sha256').update(JSON.stringify([m.conf, origin(m), m.from, m.to, m.subject, m.at, m.ref, m.body])).digest('base64url');
 function take(m, byConf, quiet, no) {
   if (!m.conf) return letter(m); const f = byConf.get(m.conf); if (!f) return 'other'; if (m.priv) return 'other'; const me = myId(), way = m.net.toUpperCase().split('/'); if (way.includes(me) || m.mid && get('SELECT 1 FROM netmsgs WHERE mid=?', m.mid)) return 'had';
-  const mid = m.mid || `(${m.conf}) ${m.from}|${m.to}|${m.subject}|${m.at}|${m.body.length}|${m.body.slice(0, 80)}`; if (!m.mid && get('SELECT 1 FROM netmsgs WHERE mid=?', mid)) return 'had';
+  const mid = m.mid || print(m); if (!m.mid) { if (get('SELECT 1 FROM netmsgs WHERE mid=?', mid)) return 'had'; const old = get('SELECT post FROM netmsgs WHERE mid=?', `(${m.conf}) ${m.from}|${m.to}|${m.subject}|${m.at}|${m.body.length}|${m.body.slice(0, 80)}`), p = old && get('SELECT body FROM posts WHERE id=?', old.post); if (old && (!p || p.body === text(m.body, 60000))) return 'had'; } // the second is how 2.36.0 knew them
   const from = origin(m), name = (m.from || 'Somebody').replace(/@/g, ' ').slice(0, 40), who = `${name}@${from}`, low = [name, who, '@' + from].map(x => x.toLowerCase()); if (no.some(x => low.includes(x))) return 'skipped'; const body = text(m.body, 60000); if (!body) return 'other';
   const at = m.at > 315532800000 ? Math.min(m.at, now()) : now(), subject = str(m.subject, 120) || '(no subject)', bare = str(plain(subject), 120) || subject;
   let thread = m.ref ? get('SELECT p.thread FROM netmsgs n JOIN posts p ON p.id=n.post WHERE n.mid=? AND p.forum=?', m.ref, f.id)?.thread : 0; if (!thread && (bare !== subject || !m.mid)) thread = get('SELECT id FROM threads WHERE forum=? AND subject=? COLLATE NOCASE AND last_at>? ORDER BY last_post DESC LIMIT 1', f.id, bare, at - 120 * 24 * HOUR)?.id;
@@ -55,15 +58,15 @@ function take(m, byConf, quiet, no) {
 }
 // A letter to this board's own account on the hub, usually from the sysop there. It goes to the member it names, or else to the sysop here.
 function letter(m) {
-  const body = text(m.body, 60000), key = `m:${m.mid || `${m.at}|${m.from}|${m.body.length}`}`.slice(0, 200); if (!body || store.get(key)) return 'had'; const u = userByName(m.to), to = u && u.status === 'active' ? [[u.id, u.name]] : all(`SELECT id,name FROM users WHERE status='active' AND class='SYSOP'`).map(x => [x.id, x.name]); if (!to.length) return 'other';
-  mail.deliver({ from_name: `${(m.from || 'Somebody').replace(/@/g, ' ').slice(0, 40)}@${origin(m)}`, to, subject: str(m.subject, 120) || '(no subject)', body: `${body}\n\n(This came by ${cfg('name')}. It cannot be answered from here.)` }); store.set(key, 1); return 'letter';
+  const body = text(m.body, 60000), key = `m:${m.mid || print(m)}`.slice(0, 200), old = !m.mid && store.get(`m:${m.at}|${m.from}|${m.body.length}`.slice(0, 200)); if (!body || store.get(key)) return 'had'; const u = userByName(m.to), to = u && u.status === 'active' ? [[u.id, u.name]] : all(`SELECT id,name FROM users WHERE status='active' AND class='SYSOP'`).map(x => [x.id, x.name]); if (!to.length) return 'other';
+  const x = { from_name: `${(m.from || 'Somebody').replace(/@/g, ' ').slice(0, 40)}@${origin(m)}`, to, subject: str(m.subject, 120) || '(no subject)', body: `${body}\n\n(This came by ${cfg('name')}. It cannot be answered from here.)` }; if (old && mail.came({ ...x, to: to[0][0] })) return 'had'; mail.deliver(x); store.set(key, 1); return 'letter';
 }
 async function receive(file) {
   const byConf = new Map(areas().map(f => [f.conf, f])), quiet = new Set(store.list('a:').filter(([, a]) => a.first).map(([k]) => +k.slice(2))), no = skips(), n = { new: 0, had: 0, other: 0, skipped: 0, letter: 0 }, seen = new Set(); let lot = [];
   // In small lots, so that the board goes on answering everybody meanwhile.
   const put = async () => { tx(() => { for (const m of lot) { const r = take(m, byConf, quiet, no); n[r]++; if (r === 'new') seen.add(m.conf); } }); lot = []; await new Promise(ok => setImmediate(ok)); };
   for (const m of read(readFileSync(file), { most: MOST * 4 })) { lot.push(m); if (lot.length === 100) await put(); } await put();
-  for (const c of quiet) { const f = byConf.get(c); if (f) { forums.settled(f.id); store.set('a:' + c, {}); } } if (n.new) broadcast('posts', {}); return n;
+  for (const c of quiet) { const f = byConf.get(c); if (f) { await forums.settled(f.id, store.get('a:' + c, {}).from || 0); store.set('a:' + c, {}); } } if (n.new) broadcast('posts', {}); return n;
 }
 
 /* ---------- the exchange ---------- */
@@ -76,7 +79,7 @@ async function go() {
   try {
     safe = c.safe; for (;;) {
       const { add: more, drop, says } = changes(), rows = outgoing(); if (rows.length || says.length) await c.put(`${hub()}.REP`, build({ hub: hub(), org: board('board_name'), full: cfg('synchronet'), messages: [...says, ...rows] }));
-      tx(() => { for (const r of rows) run(`UPDATE netmsgs SET state='sent' WHERE id=?`, r.id); for (const k of more) store.set('a:' + k, { first: true }); for (const k of drop) store.del('a:' + k); }); sent += rows.length; if (rows.length < ROOM) break;
+      tx(() => { for (const r of rows) run(`UPDATE netmsgs SET state='sent' WHERE id=?`, r.id); for (const k of more) store.set('a:' + k, { first: true, from: forums.newest() }); for (const k of drop) store.del('a:' + k); }); sent += rows.length; if (rows.length < ROOM) break;
     }
     for (let i = 0; i < 5; i++) {
       let p; try { p = await c.get(`${hub()}.QWK`, MOST); } catch (e) { if (e.ftp === 550 && /no new messages|no qwk packet|not found|no such file/i.test(e.message)) { for (const [k, a] of store.list('a:')) if (a.first) store.set(k, {}); break; } throw e; }

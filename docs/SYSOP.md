@@ -291,7 +291,8 @@ Members can take the new posts and letters with them in one file, read and answe
 - **The packet** is called after the board, such as `LONGLINE.QWK`. It has the posts that somebody has not read, in the forums that they chose, and their unread letters. They can also take everything from a number of days. Only what they may read on the board goes in.
 - **What is in it counts as read** once it has gone out. The packet is kept for a day, in case it did not arrive, and is then deleted. It is not in backups.
 - **The replies** come back as `LONGLINE.REP`. Each goes into the thread that it answers, or starts a new one, and letters go to the person they are for. The rules are those of the board: keys, locked threads and the limits for a day. A reply always carries the name of whoever sends it, whatever the file says. The same reply is never posted twice.
-- **The letters are those of DOS,** as in all such readers. What those do not have, such as emoji, becomes a question mark. Files stay on the board, and the message says so.
+- **Older messages** may take more than one packet. *Get the rest of the older messages* goes on where the last one stopped, for up to a week.
+- **The letters are those of DOS,** as in all such readers. What those do not have, such as emoji, becomes a question mark. In replies the board goes by what the letters look like. Somebody whose reader gets é or drawings wrong can choose DOS or UTF-8 on the same page. Files stay on the board, and the message says so.
 - **A reader.** MultiMail is free, for Linux, Windows and macOS: https://github.com/wmcbrine/MultiMail. On Debian and Ubuntu it is the package `multimail`.
 
 In the Console, under Modules, **Offline mail**, you can set the short name of the board. Choose it once, because readers keep their packets under it. Left blank, it is made from the board's name.

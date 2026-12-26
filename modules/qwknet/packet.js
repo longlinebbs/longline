@@ -3,7 +3,7 @@
 import { need } from '../../lib/core.js';
 import { fromCp437, toCp437 } from '../../lib/term/term.js';
 import { unzip, zip } from '../../lib/zip.js';
-import { lines } from '../qwk/packet.js';
+import { lines, said, sections } from '../qwk/packet.js';
 
 const BLOCK = 128, END = 0xe3, p2 = n => String(n).padStart(2, '0'), one = s => String(s ?? '').replace(/[\x00-\x1f\x7f]+/g, ' ').trim(), plain = s => /^[\n\x20-\x7e]*$/.test(s);
 const dos = s => toCp437(String(s).replace(/π/g, 'pi').replace(/\t/g, '    ').replace(/[\x00-\x09\x0b-\x1f\x7f]/g, ''));
@@ -21,13 +21,9 @@ export function build({ hub, org, messages, full = true, at = new Date() }) {
   }
   return zip([[`${hub}.MSG`, Buffer.concat(parts)], ...(full ? [['HEADERS.DAT', Buffer.from(heads.join('\r\n') + '\r\n')]] : [])], at);
 }
-function sections(b) {
-  const all = new Map(); let s = null; for (let l of b.toString('latin1').split(/\r?\n/)) { l = said(Buffer.from(l, 'latin1')); const h = l.match(/^\s*\[([0-9a-f]+)\]\s*$/i); if (h) { all.set(parseInt(h[1], 16), s = {}); continue; } const m = s && l.match(/^([A-Za-z0-9-]+)\s*[:=]\s*(.*?)\s*$/); if (m && !(m[1].toLowerCase() in s)) s[m[1].toLowerCase()] = m[2]; } return all;
-}
-const said = b => { const s = b.toString('utf8'); return s.includes('\ufffd') ? fromCp437(b) : s; };
 // Colors: Synchronet's are a byte of 1 and a letter, and Ctrl-A Z ends the text. Others send those of a terminal.
 const bare = b => { let s = b.toString('latin1'); const z = s.search(/\x01Z/i); if (z >= 0) s = s.slice(0, z); return Buffer.from(s.replace(/\x01./gs, '').replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').replace(/[\x00-\x08\x0b-\x1f\x7f]/g, ''), 'latin1'); };
-const when = s => { const m = String(s || '').match(/^(\d{4})(\d\d)(\d\d)T?(\d\d)(\d\d)(\d\d)(?:Z|([+-])(\d\d):?(\d\d))?/); if (!m) return 0; return m[7] ? Date.UTC(m[1], m[2] - 1, m[3], m[4], m[5], m[6]) - (m[7] === '-' ? -1 : 1) * (m[8] * 60 + +m[9]) * 60000 : new Date(m[1], m[2] - 1, m[3], m[4], m[5], m[6]).getTime(); };
+const when = s => { const m = String(s || '').match(/^(\d{4})(\d\d)(\d\d)T?(\d\d)(\d\d)(\d\d)(?:(Z)|([+-])(\d\d):?(\d\d))?/i); if (!m) return 0; return m[7] || m[8] ? Date.UTC(m[1], m[2] - 1, m[3], m[4], m[5], m[6]) - (m[8] === '-' ? -1 : 1) * ((m[9] || 0) * 60 + +(m[10] || 0)) * 60000 : new Date(m[1], m[2] - 1, m[3], m[4], m[5], m[6]).getTime(); };
 const old = s => { const m = s.match(/^(\d\d).(\d\d).(\d\d)(\d\d).(\d\d)/); return m ? new Date(+m[3] + (m[3] < 80 ? 2000 : 1900), m[1] - 1, m[2], m[4], m[5]).getTime() : 0; };
 // Gives one message after another: { conf, priv, from, net, to, subject, body, at, mid, ref }. `net` is the way it came, the board where it was written last.
 export function* read(file, { most }) {

@@ -95,8 +95,19 @@ export function bring({ forum: fid, thread: tid, subject, who, body, at, quiet }
   if (!quiet) { const f = get('SELECT * FROM forums WHERE id=?', fid); for (const uid of followers(t)) if (hasKey(userById(uid), f.read_lock)) { tell(uid, 'reply', { thread: t.id, who, subject: t.subject }); bus.emit('wrote', uid, { kind: 'thread', ref: t.id, post: id, who, subject: t.subject }); } }
   return { id, thread: t.id };
 }
-// Everything in this forum so far counts as read, for everybody. For what a forum begins with, which is not news.
-export const settled = id => run('INSERT INTO read_forum(uid,forum,upto) SELECT u.id, ?1, (SELECT COALESCE(MAX(id),0) FROM posts) FROM users u WHERE 1 ON CONFLICT(uid,forum) DO UPDATE SET upto=MAX(upto,excluded.upto)', id);
+// What a shared forum begins with is not news to anybody: the posts that came in after number `from`. What members wrote here meanwhile stays as new as it was.
+// Somebody with nothing else to read there has read the forum up to now. For the others, only those posts are marked, run by run in each thread.
+export async function settled(id, from) {
+  const CAME = `EXISTS (SELECT 1 FROM netmsgs n WHERE n.post=p.id AND n.state='in') AND p.id>${int(from)}`, behind = [];
+  tx(() => {
+    const top = get('SELECT COALESCE(MAX(id),0) n FROM posts').n; for (const { id: uid } of all('SELECT id FROM users')) {
+      if (get(`SELECT 1 FROM posts p LEFT JOIN read_thread r ON r.uid=?1 AND r.thread=p.thread WHERE p.forum=?2 AND p.deleted=0 AND p.uid<>?1 AND p.id>COALESCE((SELECT upto FROM read_forum WHERE uid=?1 AND forum=?2),0) AND p.id>COALESCE(r.upto,0) AND NOT ${AHEAD('p', '?1')} AND NOT (${CAME}) LIMIT 1`, uid, id)) behind.push(uid);
+      else run('INSERT INTO read_forum(uid,forum,upto) VALUES(?,?,?) ON CONFLICT(uid,forum) DO UPDATE SET upto=MAX(upto,excluded.upto)', uid, id, top);
+    }
+  }); if (!behind.length) return;
+  const runs = [], open = new Map(); for (const p of all(`SELECT p.id,p.thread,(${CAME}) came FROM posts p WHERE p.forum=? AND p.deleted=0 AND p.id>? ORDER BY p.id`, id, int(from))) { let r = open.get(p.thread); if (!p.came) { open.delete(p.thread); continue; } if (!r) { r = [p.thread, p.id, p.id]; runs.push(r); open.set(p.thread, r); } r[2] = p.id; }
+  const who = JSON.stringify(behind); for (let i = 0; i < runs.length; i += 20) { tx(() => { for (const [t, a, b] of runs.slice(i, i + 20)) run('INSERT INTO read_ahead(uid,thread,a,b) SELECT value,?,?,? FROM json_each(?) WHERE value IN (SELECT id FROM users) ON CONFLICT(uid,thread,a) DO UPDATE SET b=MAX(b,excluded.b)', t, a, b, who); }); await new Promise(ok => setImmediate(ok)); }
+}
 /* ---------- unfinished posts ---------- */
 // What somebody is still writing, with its files: a new thread in a forum, or a reply in a thread. Only they can see it. It is theirs to keep when the thread has
 // been locked or is gone, or when the forum has been closed to them, so nothing here asks for that.
@@ -153,13 +164,14 @@ export function scan(l, quiet) {
     WHERE t.last_post>MAX(COALESCE(r.upto,0),COALESCE(a.upto,0)) AND t.forum IN (SELECT value FROM json_each(?2)) AND EXISTS (SELECT 1 FROM posts p WHERE ${unread}) ORDER BY t.last_post DESC LIMIT 100`, l.user.id, JSON.stringify([...ok.keys()])).map(t => ({ ...t, name: ok.get(t.forum) }));
 }
 // For offline readers: the posts in these forums that somebody has not read, or all since a moment, oldest first. Each knows the post before it in its thread.
-export function bundle(l, { forums: ids, since = 0, most = 1000 }) {
+export function bundle(l, { forums: ids, since = 0, after = 0, until = 0, most = 1000 }) {
   const ok = list(l).map(f => f.id).filter(id => ids.includes(id)), rows = all(`SELECT p.id,p.thread,p.forum,p.who,p.body,p.at,t.subject,(SELECT MAX(q.id) FROM posts q WHERE q.thread=p.thread AND q.id<p.id AND q.deleted=0) ref FROM posts p JOIN threads t ON t.id=p.thread LEFT JOIN read_thread r ON r.uid=?1 AND r.thread=p.thread LEFT JOIN read_forum a ON a.uid=?1 AND a.forum=p.forum
-    WHERE p.deleted=0 AND p.forum IN (SELECT value FROM json_each(?2)) AND ${since ? 'p.at>?3' : `?3=0 AND p.uid<>?1 AND p.id>MAX(COALESCE(r.upto,0),COALESCE(a.upto,0)) AND NOT ${AHEAD('p', '?1')}`} ORDER BY p.id LIMIT ?4`, l.user.id, JSON.stringify(ok), since, most + 1);
+    WHERE p.deleted=0 AND p.forum IN (SELECT value FROM json_each(?2)) AND ${since ? 'p.at>?3' : `?3=0 AND p.uid<>?1 AND p.id>MAX(COALESCE(r.upto,0),COALESCE(a.upto,0)) AND NOT ${AHEAD('p', '?1')}`} AND p.id>?5 AND (?6=0 OR p.id<=?6) ORDER BY p.id LIMIT ?4`, l.user.id, JSON.stringify(ok), since, most + 1, after, until);
   return { more: rows.length > most, rows: rows.slice(0, most).map(p => ({ ...p, to: p.ref ? get('SELECT who FROM posts WHERE id=?', p.ref)?.who || 'All' : 'All', files: uploads.listFor('post', p.id) })) };
 }
-// They have taken these with them: { thread: [first, last] }.
-export function took(l, threads_) { tx(() => { for (const [id, [a, b]] of Object.entries(threads_)) { const t = get('SELECT id,forum FROM threads WHERE id=?', int(id)); if (t) readTo(l.user.id, t.id, uptoOf(l.user.id, t.id, t.forum), int(a), int(b)); } }); }
+export const newest = () => get('SELECT COALESCE(MAX(id),0) n FROM posts').n;
+// They have taken these with them: { thread: [[first, last], …] }, with every post between the two.
+export function took(l, threads_) { tx(() => { for (const [id, runs] of Object.entries(threads_)) { const t = get('SELECT id,forum FROM threads WHERE id=?', int(id)); if (t) for (const [a, b] of Array.isArray(runs[0]) ? runs : [runs]) readTo(l.user.id, t.id, uptoOf(l.user.id, t.id, t.forum), int(a), int(b)); } }); }
 // Where a reply from an offline reader belongs: the thread of the post it answers, if that is in the forum that it was written for, or the newest one there with that subject.
 export function threadFor(l, { forum: id, post, subject }) {
   const f = forum(l, id), p = int(post) ? get('SELECT thread FROM posts WHERE id=? AND forum=?', int(post), f.id) : null; if (p && get('SELECT 1 FROM threads WHERE id=?', p.thread)) return p.thread;

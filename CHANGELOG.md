@@ -1,5 +1,23 @@
 # Changes
 
+## 2.36.1
+
+Eight faults in offline mail and the message network, all from a bug report.
+
+**Message network**
+
+- Two letters or posts without a number of their own could be taken for the same one, and the second was lost. They are now told apart by everything in them.
+- The first exchange of a new forum marked everything in it as read, also what members here had just written. Now only the older messages that came in are marked.
+- A time given in UTC was read as the time of the server.
+
+**Offline mail**
+
+- A private reply with the same words as a public one, in the same packet, was taken for a copy and not sent.
+- Older messages that did not fit in one packet could not be reached. *Get the rest of the older messages* goes on where the last packet stopped.
+- With more than 500 unread letters, nothing said that there were more.
+- In a packet of older messages, a post that was left out between two others is no longer marked as read.
+- Members can choose how their reader writes special letters, for when the board guesses wrong.
+
 ## 2.36.0
 
 **Message network**
