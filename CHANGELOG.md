@@ -1,5 +1,9 @@
 # Changes
 
+## 2.39.4
+
+- New mail stands out. In the list, a letter that you have not read is bold with a red **New** in front of its subject, and one that you have read is plain. The mail window of the desktop has a red dot beside new letters.
+
 ## 2.39.3
 
 Three faults from a bug report, all in the hub's list of forums, and clearer words.
