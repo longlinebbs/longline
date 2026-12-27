@@ -91,7 +91,8 @@ Tried with Godot 4.4, with the Compatibility renderer.
 
 1. In **Project, Export**, add **Web**. Turn **Thread Support** off. In **Head Include**, put `<script src="longline.js"></script>`.
 2. Export to `assets/index.html` in the folder of your game, and write a `game.json` beside `assets`.
-3. Save the script below as `longline.gd`, and add it under **Project Settings, Globals, Autoload**, with the name `Board`.
+3. Under **Project Settings, Display, Window, Stretch**, set **Mode** to `canvas_items` and **Aspect** to `keep`. Without that the game is drawn in one size, in the top left corner, and does not grow with the frame or the full screen.
+4. Save the script below as `longline.gd`, and add it under **Project Settings, Globals, Autoload**, with the name `Board`.
 
 ```gdscript
 # Talks to the Longline board that the game runs on. Add it to your project under Project Settings, Globals, Autoload, with the name Board.

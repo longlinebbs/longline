@@ -1,5 +1,9 @@
 # Changes
 
+## 2.40.2
+
+- The guide to games says how a Godot game fills its frame and the full screen, and the game that `longline module new NAME --game` makes keeps its shape there.
+
 ## 2.40.1
 
 Faults from a bug report about the new games, and clearer words on their pages.
