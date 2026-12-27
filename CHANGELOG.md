@@ -1,5 +1,13 @@
 # Changes
 
+## 2.39.2
+
+Clearer words, after a review of what Longline says.
+
+- The pages of FidoNet and of message networks name what is missing by the label of its setting, and say *Address of this board*, *Waiting to be sent* and *Next exchange*.
+- The sign-in page offers **Longline for Windows** by that name. Setting up a board ends with **Create the sysop account**.
+- The desktop's Windows menu has **Restore all windows**.
+
 ## 2.39.1
 
 Three faults from a bug report, all in FidoNet.

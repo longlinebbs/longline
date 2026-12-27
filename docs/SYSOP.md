@@ -680,7 +680,7 @@ Every game has a **Sound effects** box, and so does the browser's terminal. One 
 
 Under the form the sign-in page says **Runs on Longline BBS**, with a link to www.longlinebbs.tech, where people can get the software for a board of their own. To leave it out, change **Say on the sign-in page that the board runs on Longline BBS** in the Console, under Settings.
 
-The form also offers **the Windows client**, a small program that opens boards in windows of their own. The link leads to its page at www.longlinebbs.tech, which tells people the address of your board to add. To leave it out, change **Offer the Windows client on the sign-in page**. Whoever comes with the client does not see the link.
+The form also offers **Longline for Windows**, a small program that opens boards in windows of their own. The link leads to its page at www.longlinebbs.tech, which tells people the address of your board to add. To leave it out, change **Offer the Windows client on the sign-in page**. Whoever comes with the client does not see the link.
 
 ## Guests
 

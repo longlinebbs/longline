@@ -149,18 +149,18 @@ export function due() { if (busy || !ready()) return; const s = state(); if (!s.
 export const saved = () => { store.set('pass', now()); const s = state(); if (s.hold) note({ hold: '', next: now() + 60000 }); };
 
 /* ---------- the Console ---------- */
-const missing = () => !me() ? 'the address of this board' : !hub() ? 'the address of the hub' : !cfg('host') ? 'where the hub is on the Internet' : '';
+const missing = () => !me() ? '“Address of this board”' : !hub() ? '“Address of the hub”' : !cfg('host') ? '“Where the hub is on the Internet”' : '';
 export function about() {
   const s = state(), m = missing(), ask = n => new Date(n).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }), wait = get(`SELECT COUNT(*) n FROM ftnmsgs WHERE state='wait'`).n, l = store.list('l:').length, k = Object.keys(store.get('offers', {})).length;
-  return [['This board is', me() || 'without an address yet'], ['Forums on the network', areas().map(f => f.name === f.echo ? f.name : `${f.name} (${f.echo})`).join(', ') || 'none yet'], ...(k ? [['Forums the hub has listed', String(k)]] : []), ['Waiting to go out', `${many(wait, 'post')}${l ? `, ${many(l, 'letter')}` : ''}`], ['Last exchange', s.at ? `${ask(s.at)}: ${s.says}` : 'none yet'], ...(s.ok ? [['Connection', `${s.hidden ? 'encrypted, in the old way of these networks' : 'not encrypted'}${s.safe ? '' : ', and the password went openly, so use it nowhere else'}`]] : []), ['Next one', m ? `not before there is ${m}` : s.hold && s.hold === key() ? 'not before the password or an address is changed' : s.next ? ask(s.next) : 'after you press Exchange now for the first time']];
+  return [['Address of this board', me() || 'not filled in yet'], ['Forums on the network', areas().map(f => f.name === f.echo ? f.name : `${f.name} (${f.echo})`).join(', ') || 'none yet'], ...(k ? [['Forums listed by the hub', String(k)]] : []), ['Waiting to be sent', `${many(wait, 'post')}${l ? `, ${many(l, 'letter')}` : ''}`], ['Last exchange', s.at ? `${ask(s.at)}: ${s.says}` : 'none yet'], ...(s.ok ? [['Connection', `${s.hidden ? 'encrypted, in the old way of these networks' : 'not encrypted'}${s.safe ? '' : ', and the password went openly, so use it nowhere else'}`]] : []), ['Next exchange', m ? `none until you fill in ${m}` : s.hold && s.hold === key() ? 'none until you change the password or an address' : s.next ? ask(s.next) : 'none yet. Press Exchange now, and from then on it goes by itself']];
 }
-const set = () => { const m = missing(); need(!m, `First it needs ${m}. Save your settings before you press this.`); };
+const set = () => { const m = missing(); need(!m, `Fill in ${m} first, and press Save settings.`); };
 async function now_(l) { sys(l); set(); return { text: (await exchange(l.user.name)).says }; }
 const inAbout = () => { const m = Math.max(1, Math.round((state().next - now()) / 60000)); return m === 1 ? 'a minute' : `${m === 5 ? 'five' : m} minutes`; };
 // An exchange can go well without this letter: the hub may pass over a packet, or the exchange was under way before it was written.
 async function write(l, v) {
   const k = letterOut(toFix(v)); store.set('ask', 1); const r = await exchange(l.user.name); if (r.ok && store.get(k)) return { text: `The hub has not taken it yet. It waits here and goes out by itself with the next exchange, at about ${hour(state().next)}, so do not send it again.` };
-  return { text: r.ok ? `The hub has it. Its answer comes as a letter to you, after the next exchange in about ${inAbout()}.` : r.says };
+  return { text: r.ok ? `The hub took your commands. Its answer comes as a letter to you, after the next exchange in about ${inAbout()}.` : r.says };
 }
 async function tell(l, { value }) {
   sys(l); set(); const all_ = String(value || '').split('\n').map(x => str(x, 1e5)), far = all_.findIndex(x => x.length > 200), v = all_.filter(Boolean); need(v.length, 'Write a command first.'); need(far < 0, `${v.length > 1 ? `Line ${far + 1}` : 'That command'} is too long, so nothing was sent. A command can have 200 characters.`); need(v.length <= 100, 'That is too many commands at once.');
