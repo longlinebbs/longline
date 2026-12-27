@@ -126,10 +126,18 @@ test('Several commands go in one letter, older posts can be asked for, and a pas
 });
 test('What the sysop hears about a command is what became of it', async () => {
   const tell = v => boss.call('ftnet.tell', { value: v }), Q = n => '%QUERY ' + 'A'.repeat(n - 7); await go(); sent();
-  h.skip = true; assert.match((await tell('%HELP')).text, /^The hub has not taken it yet\. It waits here.*at about \d+:\d\d [AP]M, so do not send it again/); assert.equal(sent().length, 0); h.skip = false; await go(); assert.equal(sent().filter(m => m.body === '%HELP').length, 1, 'once, and by itself');
+  h.skip = true; assert.match((await tell('%HELP')).text, /^The hub has not taken it yet\. Longline tries again by itself at about \d+:\d\d [AP]M, so there is no need/); assert.equal(sent().length, 0); h.skip = false; await go(); assert.equal(sent().filter(m => m.body === '%HELP').length, 1, 'once, and by itself');
   // One that is written while an exchange is under way
   const [x, y] = await Promise.all([go(), tell('%LATE')]); assert.match(x, /posts? /); if (/not taken it yet/.test(y.text)) await go(); assert.equal(sent().filter(m => m.body === '%LATE').length, 1);
   for (const n of [199, 200]) { await tell(Q(n)); assert.ok(sent().some(m => m.body === Q(n)), n); } await assert.rejects(tell(Q(201)), /^Error: That command is too long, so nothing was sent/); await assert.rejects(tell(`%HELP\n${Q(201)}\n%LIST`), /Line 2 is too long/); await go(); assert.equal(sent().length, 0);
   // A list without a word about it in its subject, as a table
   await tell('%LIST'); h.out.push(['t.pkt', packet([{ dest: ME, to: 'Sysop', from: 'AreaFix', subject: 'Areafix - Result', body: 'These are for you:\n | TAB_ONE   | The first |\n | TAB_TWO   | The second |\n | TAB_THREE | The third |' }])]); await go(); await boss.call('ftnet.add', { value: 'TAB_TWO' }); assert.equal((await boss.call('forums.list')).find(f => f.name === 'TAB_TWO').descr, 'The second');
+});
+test('The hub’s list: as a reply, with colons, and with names alone', async () => {
+  const offers = async () => Number((await boss.call('admin.module', { id: 'ftnet' })).state.find(x => x[0] === 'Forums listed by the hub')?.[1] || 0), send = async (subject, body) => { await boss.call('ftnet.tell', { value: '%LIST' }); sent(); const k = packet([{ dest: ME, to: 'Sysop', from: 'AreaFix', subject, body }]); for (let i = 0; i < k.length; i++) if (k[i] === 126) k[i] = 9; h.out.push([`l${serial}.pkt`, k]); /* ~ is a tab here: what writes packets makes spaces of those */ await go(); }, descr = async n => { await boss.call('ftnet.add', { value: n }); return (await boss.call('forums.list')).find(f => f.name === n).descr; };
+  await send('Reply to %LIST', 'NEW_ART    Artwork'); assert.equal(await descr('NEW_ART'), 'Artwork'); await send('Re: %LIST', 'NEW_CARS    Cars'); assert.equal(await descr('NEW_CARS'), 'Cars');
+  await send('List', 'NEW_A: One\nNEW_B : Two\nNEW_C~Three\nNEW_D     Four\nNEW_E:~Five'); for (const [n, d] of [['A', 'One'], ['B', 'Two'], ['C', 'Three'], ['D', 'Four'], ['E', 'Five']]) assert.equal(await descr('NEW_' + n), d, n);
+  await send('Areas', 'COOKERY: Food\nGARDENS: Plants\nTRAINS: Railways'); assert.equal(await descr('GARDENS'), 'Plants');
+  await send('Areas', 'NEW_TECH    Tech talk\nNEW_NEWS    Old words'); await send('Areas', 'NEW_TECH\nNEW_NEWS    New words'); assert.equal(await descr('NEW_TECH'), 'Tech talk'); assert.equal(await descr('NEW_NEWS'), 'New words');
+  const was = await offers(); for (const [s, t] of [['Reply to %HELP', 'NOT_ONE    One\nNOT_TWO    Two\nNOT_THREE    Three'], ['Help for %LIST', 'NOT_ONE    One'], ['Re: %LIST', 'SUBJECT: %LIST\nTZUTC: -0600\nSYSTEM: The hub\nYou have no forums yet']]) { await send(s, t); assert.equal(await offers(), was, s); }
 });

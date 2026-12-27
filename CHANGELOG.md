@@ -1,5 +1,14 @@
 # Changes
 
+## 2.39.3
+
+Three faults from a bug report, all in the hub's list of forums, and clearer words.
+
+- A list that came with *Reply to %LIST* as its subject was passed over.
+- Lines such as `FSX_BOOKS: Book club` were not read, so the forum came without its description.
+- A later list with names alone took away the descriptions that an earlier one had brought.
+- The boxes for adding forums, older posts and commands say more clearly what to type. *Password again* is now *Confirm password*.
+
 ## 2.39.2
 
 Clearer words, after a review of what Longline says.

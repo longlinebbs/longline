@@ -348,7 +348,7 @@ It is off until you turn it on. Longline connects to a hub every few hours, send
 3. In the Console, under Modules, open **FidoNet** and turn it on. Fill those in, give the network its name, and save.
 4. Press **Exchange now**. It should say `0 posts sent, 0 new posts received.`
 5. Press **Ask for the list of forums**. The hub answers with a letter to you, by itself, usually five minutes later. If the hub is slow, the board looks twice more in the next half hour.
-6. Press **Add forums** and type the names of one or two, with a blank between them. The next exchange asks the hub for them.
+6. Press **Add forums** and type the names of one or two, with spaces between them. The next exchange asks the hub for them.
 
 From then on it goes by itself.
 
@@ -367,7 +367,7 @@ Under *Names that members write under*, one a line, `username = the name to use`
 **Good to know**
 
 - Any forum can be shared: under Forums in the Console, give it its *Name on FidoNet*. Blank stops it, and the hub is told.
-- **Write to the area manager** sends it one command. `%HELP` says what it knows. Write several commands one a line, and they go in one letter.
+- **Write to the area manager** sends it one command. `%HELP` says what it knows. Write one on each line, and they go in one letter.
 - **Get older posts** asks for what was written in a forum before you had it. Such posts do not count as new for anybody. Hubs want to hear that in different ways, so if yours says no, look in its answer to `%HELP` and change *Command for older posts*. Hubs that run Clearing Houz also know `%SCAN {forum} 30`, for the last 30 days.
 - When the hub is busy, or says that your board comes too often, nothing is lost. The board goes back by itself, and waits longer from then on.
 - A password of yours that the hub repeats in a letter is shown as stars.

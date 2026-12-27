@@ -77,12 +77,15 @@ function take(m, byArea, no, old) {
 }
 // The hub's list of forums, out of its answer to %LIST. Its other answers may come at any moment too, with help, results and the lines of programs, and they are no list:
 // so either the subject says that it is one, or most of the letter looks like one.
-const LINE = /^[ *+>|:\u2502-]{0,6}([A-Z0-9][A-Z0-9_.&!'$+-]{2,59})(?:[ .]{2,}|\t+|\s+[-:|\u2502]\s+)(\S.*)$/, ALONE = /^[ *+>|:\u2502-]{0,6}([A-Z0-9][A-Z0-9_.&!'$+-]{2,59})[\s|:\u2502]*$/, HEAD = /^(TO|FROM|SUBJ|SUBJECT|DATE|COST|FLAGS|ORIG|ORIGIN|DEST|MSGID|REPLY|CHRS|TZUTC|PID|TID|PATH|INTL|FMPT|TOPT|VIA|SEEN-BY|NOTE|AREA|ECHOAREA|DESCRIPTION|NAME|TOTAL)$/;
+const LINE = /^[ *+>|:\u2502-]{0,6}([A-Z0-9][A-Z0-9_.&!'$+-]{2,59})(?:[ .]{2,}|\t+|\s+[-:|\u2502]\s+)(\S.*)$/, ALONE = /^[ *+>|:\u2502-]{0,6}([A-Z0-9][A-Z0-9_.&!'$+-]{2,59})[\s|:\u2502]*$/, COLON = /^[ *+>|\u2502-]{0,6}([A-Z0-9][A-Z0-9_.&!'$+-]{2,59}):\s+(\S.*)$/, HEAD = /^(TO|FROM|SUBJ|SUBJECT|DATE|COST|FLAGS|ORIG|ORIGIN|DEST|MSGID|REPLY|CHRS|TZUTC|PID|TID|PATH|INTL|FMPT|TOPT|VIA|SEEN-BY|NOTE|AREA|ECHOAREA|DESCRIPTION|NAME|TOTAL)$/;
 function offered(m) {
-  if (/help|ping|test|reply/i.test(m.subject)) return; const sure = /\blist|avail|\bareas\b/i.test(m.subject), l = m.body.split('\n').filter(x => /[\p{L}\p{N}]/u.test(x)), got = {};
-  for (const x of l) { const y = x.match(LINE) || (sure ? x.match(ALONE) : null); if (y && /[A-Z]/.test(y[1]) && !HEAD.test(y[1])) got[y[1]] = str((y[2] || '').replace(/^[ .:|\u2502-]+/, '').replace(/[ |:\u2502]+$/, ''), 120); }
+  const sure = /\blist|avail|\bareas\b/i.test(m.subject); if (/\bhelp|\bping\b|\btest\b/i.test(m.subject) || !sure && /reply/i.test(m.subject)) return; const l = m.body.split('\n').filter(x => /[\p{L}\p{N}]/u.test(x)), got = {};
+  // NAME: with words behind it is also how the head of a letter looks. So the name must look like a forum's, or most of the lines must be like that.
+  const most = sure && l.filter(x => { const c = x.match(COLON); return c && !HEAD.test(c[1]); }).length >= Math.max(3, l.length / 2);
+  for (const x of l) { const c = sure ? x.match(COLON) : null, y = x.match(LINE) || (sure ? x.match(ALONE) : null) || (c && (most || c[1].includes('_')) ? c : null); if (y && /[A-Z]/.test(y[1]) && !HEAD.test(y[1])) got[y[1]] = str((y[2] || '').replace(/^[ .:|\u2502-]+/, '').replace(/[ |:\u2502]+$/, ''), 120); }
   const k = Object.keys(got), said = new Set(Object.values(got)); if (!k.length || !sure && (k.length < 3 || k.length < l.length * .4 || said.size === 1)) return;
-  const list = { ...store.get('offers', {}), ...got }; if (Object.keys(list).length >= 5000) return; store.set('offers', list); for (const f of areas()) if (list[f.echo]) run(`UPDATE forums SET descr=? WHERE id=? AND COALESCE(descr,'')=''`, list[f.echo], f.id);
+  const list = store.get('offers', {}); for (const [e, d] of Object.entries(got)) if (d || !Object.hasOwn(list, e)) list[e] = d; // a list of names alone takes no description away
+  if (Object.keys(list).length >= 5000) return; store.set('offers', list); for (const f of areas()) if (list[f.echo]) run(`UPDATE forums SET descr=? WHERE id=? AND COALESCE(descr,'')=''`, list[f.echo], f.id);
 }
 // Area managers like to repeat what they were sent, with the password in it. That has no business in a letter that somebody may show around.
 const hush = s => ['fixpass', 'pass', 'packet'].map(k => String(cfg(k) || '')).filter(p => p.length >= 4).reduce((t, p) => t.replace(new RegExp(`(?<![\\p{L}\\p{N}])${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'giu'), '********'), s);
@@ -159,8 +162,8 @@ async function now_(l) { sys(l); set(); return { text: (await exchange(l.user.na
 const inAbout = () => { const m = Math.max(1, Math.round((state().next - now()) / 60000)); return m === 1 ? 'a minute' : `${m === 5 ? 'five' : m} minutes`; };
 // An exchange can go well without this letter: the hub may pass over a packet, or the exchange was under way before it was written.
 async function write(l, v) {
-  const k = letterOut(toFix(v)); store.set('ask', 1); const r = await exchange(l.user.name); if (r.ok && store.get(k)) return { text: `The hub has not taken it yet. It waits here and goes out by itself with the next exchange, at about ${hour(state().next)}, so do not send it again.` };
-  return { text: r.ok ? `The hub took your commands. Its answer comes as a letter to you, after the next exchange in about ${inAbout()}.` : r.says };
+  const k = letterOut(toFix(v)); store.set('ask', 1); const r = await exchange(l.user.name); if (r.ok && store.get(k)) return { text: `The hub has not taken it yet. Longline tries again by itself at about ${hour(state().next)}, so there is no need to send it again.` };
+  return { text: r.ok ? `The hub took your commands. Longline looks for its answer in about ${inAbout()}, and it comes as a letter to you.` : r.says };
 }
 async function tell(l, { value }) {
   sys(l); set(); const all_ = String(value || '').split('\n').map(x => str(x, 1e5)), far = all_.findIndex(x => x.length > 200), v = all_.filter(Boolean); need(v.length, 'Write a command first.'); need(far < 0, `${v.length > 1 ? `Line ${far + 1}` : 'That command'} is too long, so nothing was sent. A command can have 200 characters.`); need(v.length <= 100, 'That is too many commands at once.');

@@ -10,5 +10,5 @@ export async function letter([kind, token], done) {
   page('Choose a new password', h('p', {}, 'For ', h('b', {}, who), '.'), h('form', { class: 'form', novalidate: true, oninput: () => { err.textContent = ''; }, onsubmit: async e => {
     e.preventDefault(); if (a.value !== b.value) { err.textContent = MISMATCH; b.focus(); return b.select(); } btn.disabled = true;
     try { await api('reset', { token, pass: a.value }); history.replaceState(null, '', location.pathname); done(who); } catch (x) { err.textContent = x.message; btn.disabled = false; }
-  } }, h('input', { type: 'text', autocomplete: 'username', value: who, readonly: true, hidden: true }), field('New password', a, 'At least 8 characters.'), field('New password again', b), err, btn)); a.focus();
+  } }, h('input', { type: 'text', autocomplete: 'username', value: who, readonly: true, hidden: true }), field('New password', a, 'At least 8 characters.'), field('Confirm new password', b), err, btn)); a.focus();
 }
