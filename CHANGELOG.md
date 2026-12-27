@@ -1,5 +1,27 @@
 # Changes
 
+## 2.39.0
+
+**A client for Windows**
+
+- The sign-in page offers **Longline for Windows**, a small program with a phone book of boards and a window for each. The link leads to its page at www.longlinebbs.tech. To leave it out, change **Offer the Windows client on the sign-in page** in the Console, under Settings.
+- In the client, the page after signing off has an **Exit** button, which goes back to the phone book.
+- The page after signing off had a scroll bar with nothing to scroll to.
+
+**FidoNet**
+
+- When the hub is busy or says that the board comes too often, Longline says that nothing is lost and when it goes back. From then on it waits longer for the answers of that hub.
+- **Get older posts** asks the hub for what was written in a forum before you had it. If your hub wants another command for that, change *Command for older posts*.
+- **Write to the area manager** takes several commands, one a line.
+- The hub's list of forums gives their descriptions to forums that have none yet. Other answers of the hub are no longer taken for that list, which made *Add forums* say that a name was not in it.
+- When the hub repeats a password of yours in a letter, it is shown as stars.
+- A name on another board is always written the same way, without the `.0` that some programs put behind its address.
+
+**Forums and mail**
+
+- Threads, and the last post of a forum, go by when something was written. Older posts that came late from another board pushed newer ones down.
+- Drawings and columns in posts and letters are shown in letters of one width, so that they line up.
+
 ## 2.38.0
 
 **The desktop as an app**

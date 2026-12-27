@@ -165,6 +165,11 @@ test('blocking somebody covers their whole IPv6 connection, and no more of IPv4 
     await no(boss.call('admin.block', { ip: B }), /already blocked/); await no(boss.call('admin.block', { ip: '2001:db8:9:9::77' }), /you are connecting from/); await no(boss.call('admin.block', { ip: 'fish' }), /not an address/); assert.deepEqual(await boss.call('admin.block', { ip: '203.0.113.7' }), { blocked: '203.0.113.7' }); assert.equal(await front('203.0.113.7'), 403); assert.equal(await front('203.0.113.8'), 200);
   } finally { p.kill('SIGTERM'); await new Promise(r => p.exitCode === null ? p.on('exit', r) : r()); rmSync(dir, { recursive: true, force: true }); }
 });
+test('the sign-in page offers the Windows client, unless the sysop would rather not', async () => {
+  const b = await board(); try {
+    const boss = await b.login('Boss', 'sysop-pass'), look = async () => (await (await fetch(b.url + '/api/front')).json()).client; assert.equal(await look(), true); await boss.call('admin.config', { values: { client_link: 0 } }); assert.equal(await look(), false);
+  } finally { await b.stop(); }
+});
 test('the sign-in page says what the board runs on, unless the sysop would rather not', async () => {
   const b = await board(); try {
     const boss = await b.login('Boss', 'sysop-pass'), look = async () => [(await (await fetch(b.url + '/api/front')).json()).software, (await (await fetch(b.url)).text()).includes('href="https://www.longlinebbs.tech/"')];

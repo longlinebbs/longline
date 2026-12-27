@@ -53,7 +53,7 @@ export function dialog(title, body, buttons, firm) {
 // Wherever a password is made it is typed twice, so a slip of the finger cannot lock anyone out.
 export const MISMATCH = 'The two passwords do not match. Type them again.';
 export const confirmBox = (title, text, yes, danger = true) => dialog(title, h('p', {}, text), [[yes, 'yes', danger ? 'danger' : 'primary'], ['Cancel', '']]).then(v => v === 'yes');
-export async function promptBox(title, label, init = '', yes = 'Save') { const i = h('input', { value: init, required: true, autofocus: true }); const v = await dialog(title, h('label', { class: 'field' }, h('span', {}, label), i), [[yes, 'yes'], ['Cancel', '']]); return v === 'yes' ? i.value : null; }
+export async function promptBox(title, label, init = '', yes = 'Save', lines = false) { const i = lines ? h('textarea', { rows: 6, class: 'mono', required: true, autofocus: true, value: init }) : h('input', { value: init, required: true, autofocus: true }); const v = await dialog(title, h('label', { class: 'field' }, h('span', {}, label), i), [[yes, 'yes'], ['Cancel', '']]); return v === 'yes' ? i.value : null; }
 
 const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
 export function ago(t) { if (!t) return 'never'; const s = (t - Date.now()) / 1000, a = Math.abs(s); if (a < 60) return 'just now'; for (const [u, n] of [['minute', 60], ['hour', 3600], ['day', 86400], ['week', 604800]]) if (a < { minute: 3600, hour: 86400, day: 604800, week: 2419200 }[u]) return rtf.format(Math.round(s / n), u); return new Date(t).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }); }
@@ -76,15 +76,24 @@ export function inline(s) {
   for (const m of s.matchAll(markRe())) { if (m.index > at) out.push(s.slice(at, m.index)); const t = m[0]; out.push(m[1] ? h('code', {}, t.slice(1, -1)) : m[2] ? h('strong', {}, t.slice(2, -2)) : m[3] ? h('em', {}, t.slice(1, -1)) : m[5] ? h('span', { class: marked && t.toLowerCase() === '@' + marked.toLowerCase() ? 'mention me' : 'mention' }, t) : h('a', { href: t, target: '_blank', rel: 'noopener noreferrer nofollow' }, t)); at = m.index + t.length; }
   if (at < s.length) out.push(s.slice(at)); return out;
 }
+// Words that only make sense in letters of one width: drawings in the blocks and lines of DOS, and columns. Other boards send many of those, and so do their area managers.
+const LINED = /[\u2500-\u259f\u25a0].*[\u2500-\u259f\u25a0]/, COLUMNS = /\S {3,}\S|^ {4,}\S|([-=_~*#.+|/\\])(?: ?\1){9,}/;
+function drawing(lines, i) {
+  const signs = x => { const a = x.replace(/\s/g, ''); return a.length > 3 && a.replace(/[^\\/|_()<>=~^`'.,:;#*+-]/g, '').length > a.length * .6; }, odd = x => LINED.test(x) || COLUMNS.test(x) || signs(x); if (!odd(lines[i])) return i; let j = i, n = 0, dos = false;
+  for (; j < lines.length; j++) { const x = lines[j]; if (/^(```|>)/.test(x)) break; if (odd(x)) { n++; dos ||= LINED.test(x); } else if (!(j + 1 < lines.length && odd(lines[j + 1]) && !/^(```|>)/.test(lines[j + 1]) && (!x.trim() || dos))) break; }
+  return n >= 3 || dos && n >= 2 ? j : i;
+}
+const linked = s => { const out = []; let at = 0; for (const m of s.matchAll(/https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]]/g)) { out.push(s.slice(at, m.index), h('a', { href: m[0], target: '_blank', rel: 'noopener noreferrer nofollow' }, m[0])); at = m.index + m[0].length; } return [...out, s.slice(at)]; };
 export function prose(text) {
   const el = h('div', { class: 'prose' }), lines = String(text || '').split('\n'); let i = 0;
   while (i < lines.length) {
     const ln = lines[i];
     if (/^```/.test(ln)) { const b = []; i++; while (i < lines.length && !/^```/.test(lines[i])) b.push(lines[i++]); i++; el.append(h('pre', {}, b.join('\n'))); continue; }
     if (/^>/.test(ln)) { const b = []; while (i < lines.length && /^>/.test(lines[i])) b.push(lines[i++].replace(/^>\s?/, '')); const q = h('blockquote'); q.append(...prose(b.join('\n')).childNodes); el.append(q); continue; }
+    { const j = drawing(lines, i); if (j > i) { el.append(h('pre', { class: 'drawn' }, linked(lines.slice(i, j).join('\n').trimEnd()))); i = j; continue; } }
     if (/^[-*]\s+/.test(ln)) { const b = []; while (i < lines.length && /^[-*]\s+/.test(lines[i])) b.push(h('li', {}, inline(lines[i++].replace(/^[-*]\s+/, '')))); el.append(h('ul', {}, b)); continue; }
     if (!ln.trim()) { i++; continue; }
-    const p = h('p'); let first = true; while (i < lines.length && lines[i].trim() && !/^(```|>|[-*]\s)/.test(lines[i])) { if (!first) p.append(h('br')); add(p, inline(lines[i++])); first = false; } el.append(p);
+    const p = h('p'); let first = true; while (i < lines.length && lines[i].trim() && !/^(```|>|[-*]\s)/.test(lines[i]) && (first || drawing(lines, i) === i)) { if (!first) p.append(h('br')); add(p, inline(lines[i++])); first = false; } el.append(p);
   } return el;
 }
 

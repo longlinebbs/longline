@@ -22,14 +22,14 @@ const NEW = `(SELECT COUNT(*) FROM posts p LEFT JOIN read_thread r ON r.uid=?1 A
 
 export function list(l) {
   return all(`SELECT f.*, (SELECT COUNT(*) FROM threads WHERE forum=f.id) threads, (SELECT COUNT(*) FROM posts WHERE forum=f.id AND deleted=0) posts,
-    (SELECT last_at FROM threads WHERE forum=f.id ORDER BY last_post DESC LIMIT 1) last_at, (SELECT last_who FROM threads WHERE forum=f.id ORDER BY last_post DESC LIMIT 1) last_who, ${NEW} fresh FROM forums f ORDER BY f.sort, f.grp, f.name`, l.user.id)
+    (SELECT last_at FROM threads WHERE forum=f.id ORDER BY last_at DESC, last_post DESC LIMIT 1) last_at, (SELECT last_who FROM threads WHERE forum=f.id ORDER BY last_at DESC, last_post DESC LIMIT 1) last_who, ${NEW} fresh FROM forums f ORDER BY f.sort, f.grp, f.name`, l.user.id)
     .filter(f => l.can(f.read_lock)).map(f => ({ id: f.id, grp: f.grp, name: f.name, descr: f.descr, threads: f.threads, posts: f.posts, last_at: f.last_at, last_who: f.last_who, fresh: f.fresh, write: l.can(f.write_lock) && l.can('POST'), net: shared(l, f)?.name }));
 }
 export const fresh = l => list(l).reduce((n, f) => n + f.fresh, 0);
 export function threads(l, { forum: id, page = 0 }) {
   const f = forum(l, id); l.at(`Forums: ${f.name}`);
   const rows = all(`SELECT t.*, (SELECT COUNT(*) FROM posts p WHERE p.thread=t.id AND p.deleted=0 AND p.uid<>?1 AND p.id>MAX(COALESCE((SELECT upto FROM read_thread WHERE uid=?1 AND thread=t.id),0), COALESCE((SELECT upto FROM read_forum WHERE uid=?1 AND forum=t.forum),0)) AND NOT ${AHEAD('p', '?1')}) fresh
-    FROM threads t WHERE t.forum=?2 ORDER BY t.pinned DESC, t.last_post DESC LIMIT 41 OFFSET ?3`, l.user.id, f.id, Math.max(0, int(page)) * 40);
+    FROM threads t WHERE t.forum=?2 ORDER BY t.pinned DESC, t.last_at DESC, t.last_post DESC LIMIT 41 OFFSET ?3`, l.user.id, f.id, Math.max(0, int(page)) * 40);
   return { forum: { id: f.id, name: f.name, descr: f.descr, write: l.can(f.write_lock) && l.can('POST'), mod: isMod(l, f), net: shared(l, f) }, rows: rows.slice(0, 40), more: rows.length > 40, draft: unfinished(l, f.id, 0) };
 }
 const uptoOf = (uid, thread, forum) => Math.max(get('SELECT upto FROM read_thread WHERE uid=? AND thread=?', uid, thread)?.upto || 0, get('SELECT upto FROM read_forum WHERE uid=? AND forum=?', uid, forum)?.upto || 0);
@@ -56,9 +56,9 @@ export function thread(l, { id, page = null, post = 0 }) {
 }
 // A number is never used twice, even after what had it is gone, because what people have read is kept by number.
 const NEXT = w => `(SELECT MAX(COALESCE((SELECT MAX(id) FROM ${w}),0), id)+1 FROM tops WHERE name='${w}')`;
-// What a thread says about itself comes from the newest post still in it. One with none left goes.
+// What a thread says about itself comes from the post in it that was written last, which on a network need not be the one that came last. One with none left goes.
 function settle(id) {
-  const p = get('SELECT id,at,who FROM posts WHERE thread=? AND deleted=0 ORDER BY id DESC LIMIT 1', id); if (!p) { run('DELETE FROM read_ahead WHERE thread=?', id); return run('DELETE FROM threads WHERE id=?', id); }
+  const p = get('SELECT at,who,(SELECT MAX(id) FROM posts WHERE thread=?1 AND deleted=0) id FROM posts WHERE thread=?1 AND deleted=0 ORDER BY at DESC, id DESC LIMIT 1', id); if (!p) { run('DELETE FROM read_ahead WHERE thread=?', id); return run('DELETE FROM threads WHERE id=?', id); }
   run('UPDATE threads SET last_at=?, last_who=?, last_post=?, posts=(SELECT COUNT(*) FROM posts WHERE thread=?4 AND deleted=0) WHERE id=?4', p.at, p.who, p.id, id);
 }
 function addPost(l, t, body, files) {
@@ -95,7 +95,7 @@ export function reply(l, a, away) {
 // A post that came from another board. Nobody here wrote it, so it belongs to no account, and its name says which board it is from. Those who follow the thread hear of it unless it is `quiet`.
 export function bring({ forum: fid, thread: tid, subject, who, body, at, quiet }) {
   let t = tid ? get('SELECT * FROM threads WHERE id=? AND forum=?', tid, fid) : null; if (!t) { const r = run(`INSERT INTO threads(id,forum,subject,uid,who,at,last_at,last_who) VALUES(${NEXT('threads')},?,?,0,?,?,?,?)`, fid, subject, who, at, at, who); t = { id: Number(r.lastInsertRowid), forum: fid, subject, last_at: 0 }; }
-  const id = Number(run(`INSERT INTO posts(id,thread,forum,uid,who,body,at) VALUES(${NEXT('posts')},?,?,0,?,?,?)`, t.id, fid, who, body, at).lastInsertRowid); run('INSERT INTO post_fts(rowid,subject,body,who) VALUES(?,?,?,?)', id, t.subject, body, who); run('UPDATE threads SET last_at=MAX(last_at,?), last_who=?, last_post=?, posts=posts+1 WHERE id=?', at, who, id, t.id);
+  const id = Number(run(`INSERT INTO posts(id,thread,forum,uid,who,body,at) VALUES(${NEXT('posts')},?,?,0,?,?,?)`, t.id, fid, who, body, at).lastInsertRowid); run('INSERT INTO post_fts(rowid,subject,body,who) VALUES(?,?,?,?)', id, t.subject, body, who); run('UPDATE threads SET last_who=CASE WHEN ?1>=last_at THEN ?2 ELSE last_who END, last_at=MAX(last_at,?1), last_post=?3, posts=posts+1 WHERE id=?4', at, who, id, t.id);
   if (!quiet) { const f = get('SELECT * FROM forums WHERE id=?', fid); for (const uid of followers(t)) if (hasKey(userById(uid), f.read_lock)) { tell(uid, 'reply', { thread: t.id, who, subject: t.subject }); bus.emit('wrote', uid, { kind: 'thread', ref: t.id, post: id, who, subject: t.subject }); } }
   return { id, thread: t.id };
 }

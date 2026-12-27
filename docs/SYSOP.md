@@ -367,7 +367,10 @@ Under *Names that members write under*, one a line, `username = the name to use`
 **Good to know**
 
 - Any forum can be shared: under Forums in the Console, give it its *Name on FidoNet*. Blank stops it, and the hub is told.
-- **Write to the area manager** sends it one command. `%HELP` says what it knows. On many hubs, `%RESCAN` and the name of a forum sends its older posts, which do not count as new for anybody.
+- **Write to the area manager** sends it one command. `%HELP` says what it knows. Write several commands one a line, and they go in one letter.
+- **Get older posts** asks for what was written in a forum before you had it. Such posts do not count as new for anybody. Hubs want to hear that in different ways, so if yours says no, look in its answer to `%HELP` and change *Command for older posts*. Hubs that run Clearing Houz also know `%SCAN {forum} 30`, for the last 30 days.
+- When the hub is busy, or says that your board comes too often, nothing is lost. The board goes back by itself, and waits longer from then on.
+- A password of yours that the hub repeats in a letter is shown as stars.
 - The hub must pack your messages as ZIP, or not at all. If it uses something else, the page says so, and the file is kept in `ftn/damaged` in the data folder. When the hub's sysop has changed it, ask for the posts again.
 - Networks send files too, such as the list of their boards. They are kept in `ftn/files` in the data folder, up to 200 MB.
 - Encryption between boards is the old kind that these networks have. It is weak, so use passwords that you use nowhere else.
@@ -676,6 +679,8 @@ Every game has a **Sound effects** box, and so does the browser's terminal. One 
 ## The link to the software
 
 Under the form the sign-in page says **Runs on Longline BBS**, with a link to www.longlinebbs.tech, where people can get the software for a board of their own. To leave it out, change **Say on the sign-in page that the board runs on Longline BBS** in the Console, under Settings.
+
+The form also offers **the Windows client**, a small program that opens boards in windows of their own. The link leads to its page at www.longlinebbs.tech, which tells people the address of your board to add. To leave it out, change **Offer the Windows client on the sign-in page**. Whoever comes with the client does not see the link.
 
 ## Guests
 

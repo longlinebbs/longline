@@ -15,6 +15,8 @@ import { build, NAME, read, room } from './packet.js';
 const cfg = k => setting('ftnet', k), HOUR = 3600000, MB = 1048576, ROOM = 500, KEEP = 200 * MB, PROGRAM = `Longline ${VERSION}`; let store, busy = null, told = 0; const watch = new Set();
 const say = (t, often) => { if (often && Date.now() - told < 400) return; told = Date.now(); for (const w of watch) w(t); };
 export const setStore = s => { store = s; };
+// Before 2.39.0, any answer of the hub could pass for its list of forums. What was kept from those is let go, once.
+export const begin = () => { if (!store.get('sure')) { store.del('offers'); store.set('sure', 1); } };
 const me = () => { const a = addr(cfg('me')); return a ? show(a) : ''; }, hub = () => { const a = addr(cfg('hub')); return a ? show(a) : ''; }, box = (...p) => path.join(dataDir, 'ftn', ...p);
 const site = () => String(board('public_url') || '').replace(/^https?:\/\//, '').replace(/\/+$/, ''), tagline = () => str(cfg('tagline'), 60) || [String(board('board_name')), site()].filter(Boolean).join(' - ');
 const areas = () => all(`SELECT id,name,echo FROM forums WHERE echo<>'' ORDER BY sort,id`), ready = () => !!(me() && hub() && cfg('host')); // also without any forums: letters wait at the hub, and its list of forums is the first of them
@@ -73,12 +75,14 @@ function take(m, byArea, no, old) {
   if (!thread && (bare !== subject || !m.mid || m.ref)) thread = get('SELECT id FROM threads WHERE forum=?2 AND (subject=?1 COLLATE NOCASE OR length(?1)>=60 AND substr(subject,1,length(?1))=?1 COLLATE NOCASE) AND last_at>?3 ORDER BY last_post DESC LIMIT 1', bare, f.id, at - 120 * 24 * HOUR)?.id;
   const p = forums.bring({ forum: f.id, thread, subject: bare, who, body, at, quiet: past }); run('INSERT INTO ftnmsgs(mid,area,post,state,ref,at) VALUES(?,?,?,?,?,?)', mid, m.area, p.id, past ? 'old' : 'in', m.ref, now()); return 'new';
 }
+// Area managers like to repeat what they were sent, with the password in it. That has no business in a letter that somebody may show around.
+const hush = s => ['fixpass', 'pass', 'packet'].map(k => String(cfg(k) || '')).filter(p => p.length >= 4).reduce((t, p) => t.replace(new RegExp(`(?<![\\p{L}\\p{N}])${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'giu'), '********'), s);
 // A letter goes to the member it names, or else to the sysop. The area manager's list is also kept, so that forums get their descriptions.
 function letter(m) {
   if (m.dest !== me()) return 'other'; const body = text(m.body, 60000), key = `m:${print(m)}`; // some area managers give several letters the same number
   if (!body || store.get(key)) return 'had'; const u = memberBy(m.to), to = u ? [[u.id, u.name]] : all(`SELECT id,name FROM users WHERE status='active' AND class='SYSOP'`).map(x => [x.id, x.name]); if (!to.length) return 'other';
-  if (m.orig === hub() && !u) { const list = store.get('offers', {}); let n = 0; const whole = /list|area/i.test(m.subject); for (const x of m.body.split('\n')) { const y = whole && x.match(/^[ *+>-]{0,6}([A-Z0-9][A-Z0-9_.&!'$+-]{2,59})\s*()$/) || x.match(/^[ *+>-]{0,6}([A-Z0-9][A-Z0-9_.&!'$+-]{2,59})(?:[ .]{2,}|\t+|\s+-\s+|\s*:\s+)(\S.*)$/); if (y && /[A-Z]/.test(y[1])) { list[y[1]] = str(y[2].replace(/^[ .:-]+/, ''), 120); n++; } } if (n && Object.keys(list).length < 5000) store.set('offers', list); }
-  mail.deliver({ from_name: `${nameOf(m)}@${m.orig}`, to, subject: str(m.subject, 120) || '(no subject)', body: u || !m.to || /^sysop$/i.test(m.to) ? body : `${body}\n\n(This came for ${str(m.to, 40)}, who is not a member here.)` }); store.set(key, now()); return 'letter';
+  if (m.orig === hub() && !u && store.get('listed', 0) > now() - 72 * HOUR && /list|area|fix|query/i.test(`${m.subject} ${m.from}`)) { const list = store.get('offers', {}); let n = 0; const whole = /list|area/i.test(m.subject); for (const x of m.body.split('\n')) { const y = whole && x.match(/^[ *+>-]{0,6}([A-Z0-9][A-Z0-9_.&!'$+-]{2,59})\s*()$/) || x.match(/^[ *+>-]{0,6}([A-Z0-9][A-Z0-9_.&!'$+-]{2,59})(?:[ .]{2,}|\t+|\s+-\s+|\s*:\s+)(\S.*)$/); if (y && /[A-Z]/.test(y[1])) { list[y[1]] = str(y[2].replace(/^[ .:-]+/, ''), 120); n++; } } if (n && Object.keys(list).length < 5000) { store.set('offers', list); for (const f of areas()) if (list[f.echo]) run(`UPDATE forums SET descr=? WHERE id=? AND COALESCE(descr,'')=''`, list[f.echo], f.id); } }
+  const bare = m.orig === hub() ? hush : x => x; mail.deliver({ from_name: `${nameOf(m)}@${m.orig}`, to, subject: bare(str(m.subject, 120)) || '(no subject)', body: u || !m.to || /^sysop$/i.test(m.to) ? bare(body) : `${bare(body)}\n\n(This came for ${str(m.to, 40)}, who is not a member here.)` }); store.set(key, now()); return 'letter';
 }
 const PACKED = [[/^\x1a[\x01-\x0b]/, 'ARC'], [/^Rar!/, 'RAR'], [/^..-l[hz]/s, 'LZH'], [/^\x60\xea/, 'ARJ'], [/^ZOO /, 'ZOO']], BUNDLE = /\.(su|mo|tu|we|th|fr|sa)[0-9a-z]$/i;
 // What is in a file that came: packets, or nothing that Longline reads.
@@ -87,7 +91,7 @@ function packets(name, b) {
   if (!BUNDLE.test(name)) return null; if (!b.length) return []; const p = PACKED.find(([r]) => r.test(b.subarray(0, 8).toString('latin1'))); throw new Fail(`The hub packs its messages with ${p?.[1] || 'a program that Longline does not know'}. Ask its sysop to send yours as ZIP, or not packed at all.`);
 }
 async function receive(n) {
-  const waiting = existsSync(box('in')) ? readdirSync(box('in')).filter(f => !f.endsWith('.part')).sort() : [], byArea = new Map(areas().map(f => [f.echo, f])), no = skips(), marks = store.list('a:'), old = new Set(marks.filter(([, a]) => a.first && a.first > now() - 72 * HOUR).map(([k]) => k.slice(2))), from = forums.newest(); let done = 0, wrong = '';
+  const waiting = existsSync(box('in')) ? readdirSync(box('in')).filter(f => !f.endsWith('.part')).sort() : [], byArea = new Map(areas().map(f => [f.echo, f])), no = skips(), marks = store.list('a:'), old = new Set([...marks.filter(([, a]) => a.first && a.first > now() - 72 * HOUR).map(([k]) => k.slice(2)), ...Object.entries(store.get('older', {})).filter(([, t]) => t > now() - 72 * HOUR).map(([k]) => k)]), from = forums.newest(); let done = 0, wrong = '';
   if (waiting.length) say('Reading what came.'); for (const f of waiting) {
     const at = box('in', f), name = f.slice(f.indexOf('-') + 1); try {
       const ps = packets(name, readFileSync(at)); if (!ps) { keepFile(at, name); n.files++; continue; }
@@ -117,17 +121,20 @@ async function go() {
   took(r.sent); await receive(n); if (wrong) throw wrong; return { sent, letters: mailed, asked: says.length, got: n, safe: r.safe, hidden: r.hidden, left: files.length - r.sent.length };
 }
 // The area manager needs a moment, and then its answer waits at the hub. Some hubs take longer, so this looks after 5, 10 and 15 minutes more, until a letter has come.
-function soonAgain(r) { const n = r.asked ? 1 : store.get('ask', 0); if (!n || n > 3 || n > 1 && r.got.letter) { store.del('ask'); return 0; } store.set('ask', n + 1); return n * 5 * 60000; }
+// A hub that has said lately that this board comes too often gets four times as long.
+function soonAgain(r) { const n = r.asked ? 1 : store.get('ask', 0); if (!n || n > 3 || n > 1 && r.got.letter) { store.del('ask'); return 0; } store.set('ask', n + 1); return n * 5 * 60000 * (state().shy > now() ? 4 : 1); }
 export function exchange(who = '') {
   watch.add(stepper()); if (busy) return busy; return busy = (async () => {
     try {
       const r = await go(), says = `${many(r.sent, 'post')}${r.letters ? ` and ${many(r.letters, 'letter')}` : ''} sent, ${many(r.got.new, 'new post')} received${r.got.letter ? `, ${many(r.got.letter, 'letter')} received` : ''}${r.got.skipped ? `, ${many(r.got.skipped, 'post')} left out` : ''}${r.got.files ? `, ${many(r.got.files, 'file')} kept` : ''}.${r.asked ? ' The hub was told which forums you want.' : ''}${r.left ? ' The hub did not take everything, so the rest waits.' : ''}`;
       note({ at: now(), ok: now(), says, fails: 0, hold: '', safe: r.safe, hidden: r.hidden, next: now() + (soonAgain(r) || cfg('every') * HOUR + Math.floor(Math.random() * 600000)) }); if (who || r.sent || r.letters || r.got.new || r.got.letter) audit(who, `${cfg('name')}: ${says}`); return { ok: true, says, ...r };
     } catch (e) {
-      if (!(e instanceof Fail)) console.error('fidonet:', e); const m = e instanceof Fail ? e.message : 'Something went wrong. The log has more.', fails = state().fails + 1; note({ at: now(), says: m, fails, hold: e.login ? key() : '', next: now() + Math.min(cfg('every'), [.5, 1, 2, 4][Math.min(3, fails - 1)]) * HOUR }); audit(who, `${cfg('name')}: ${m}`); return { ok: false, says: m };
+      if (!(e instanceof Fail)) console.error('fidonet:', e); const m = e instanceof Fail ? e.message : 'Something went wrong. The log has more.', fails = state().fails + 1; note({ ...(e.busy ? { shy: now() + 7 * 24 * HOUR } : {}), at: now(), says: m, fails, hold: e.login ? key() : '', next: now() + Math.min(cfg('every'), [.5, 1, 2, 4][Math.min(3, fails - 1)]) * HOUR }); audit(who, `${cfg('name')}: ${m}`); return { ok: false, says: e.busy ? `${m}${/[.!?]$/.test(m) ? '' : '.'} ${kept()}` : m };
     } finally { busy = null; watch.clear(); }
   })();
 }
+// What to say when the hub sends the board away: that nothing is lost, and when it goes back.
+const hour = n => new Date(n).toLocaleString('en-US', { hour: 'numeric', minute: '2-digit' }), kept = () => { const l = store.list('l:').length + changes().says.length, p = get(`SELECT COUNT(*) n FROM ftnmsgs WHERE state='wait'`).n; return `Nothing is lost${l || p ? `: what waits here${l ? ', your commands too,' : ''} goes out next time` : ''}. The board tries again by itself at about ${hour(state().next)}, so there is no need to press anything.`; };
 const key = () => [cfg('host'), cfg('port'), cfg('me'), cfg('hub'), store.get('pass', 0)].join('|');
 export function due() { if (busy || !ready()) return; const s = state(); if (!s.next || s.next > now() || s.hold && s.hold === key()) return; exchange(); }
 export const saved = () => { store.set('pass', now()); const s = state(); if (s.hold) note({ hold: '', next: now() + 60000 }); };
@@ -140,7 +147,17 @@ export function about() {
 }
 const set = () => { const m = missing(); need(!m, `First it needs ${m}. Save your settings before you press this.`); };
 async function now_(l) { sys(l); set(); return { text: (await exchange(l.user.name)).says }; }
-async function tell(l, { value }) { sys(l); set(); const v = str(value, 200); need(v, 'Write a command first.'); letterOut(toFix([v])); store.set('ask', 1); const r = await exchange(l.user.name); return { text: r.ok ? 'The hub has it. Its answer comes as a letter to you, after the next exchange in about five minutes.' : r.says }; }
+const inAbout = () => { const m = Math.max(1, Math.round((state().next - now()) / 60000)); return m === 1 ? 'a minute' : `${m === 5 ? 'five' : m} minutes`; };
+async function write(l, v) { letterOut(toFix(v)); store.set('ask', 1); const r = await exchange(l.user.name); return { text: r.ok ? `The hub has it. Its answer comes as a letter to you, after the next exchange in about ${inAbout()}.` : r.says }; }
+async function tell(l, { value }) {
+  sys(l); set(); const v = String(value || '').split('\n').map(x => str(x, 200)).filter(Boolean); need(v.length, 'Write a command first.'); need(v.length <= 100, 'That is too many commands at once.');
+  if (v.some(x => /^%?(list|avail|all\b|query)/i.test(x))) store.set('listed', now()); return write(l, v);
+}
+// Asks for what was written in a forum before this board had it. The hub sends posts that are here already as well, and those are not taken twice.
+async function older(l, { value }) {
+  sys(l); set(); const have = areas().map(f => f.echo), v = [...new Set(String(value || '').toUpperCase().split(/[\s,]+/).filter(Boolean))]; need(v.length, 'Type the names of the forums, such as FSX_GEN, or ALL.'); const l_ = v.length === 1 && v[0] === 'ALL' ? have : v, bad = l_.find(x => !have.includes(x)); need(have.length, 'There are no forums of the network yet.'); need(!bad, `${bad} is not one of your forums on the network. Add it first.`);
+  const wait = l_.find(x => !store.get('a:' + x)); need(!wait, `The hub has not been asked for ${wait} yet. Wait for the next exchange.`); store.set('older', { ...store.get('older', {}), ...Object.fromEntries(l_.map(x => [x, now()])) }); return write(l, l_.map(x => cfg('older').replace(/\{forum\}/g, x)));
+}
 const list = l => tell(l, { value: '%LIST' });
 function add(l, { value }) {
   sys(l); set(); const v = [...new Set(String(value || '').toUpperCase().split(/[\s,]+/).filter(Boolean))]; need(v.length, 'Type the names of the forums you want, such as FSX_GEN.'); const bad = v.find(x => !/^[A-Z0-9][\x21-\x7e]{0,59}$/.test(x)); need(!bad, `${bad} is not the name of a forum.`); need(v.length <= 200, 'That is too many at once.');
@@ -149,4 +166,4 @@ function add(l, { value }) {
   return { text: `${many(fresh.length, 'forum')} added. The next exchange asks the hub for ${fresh.length === 1 ? 'it' : 'them'}.${odd.length ? ` Not in the hub’s list: ${odd.join(', ')}. Check the spelling.` : ''}` };
 }
 export const todo = l => { const s = state(); return l.can('SYSOP') && s.fails >= 3 && ready() ? { title: cfg('name'), rows: [{ text: `The last ${s.fails} exchanges with the hub failed.`, sub: s.says, href: '#/admin/modules/ftnet', acts: [] }] } : null; };
-export const rpc = { now: now_, list, add, tell };
+export const rpc = { now: now_, list, add, tell, older };

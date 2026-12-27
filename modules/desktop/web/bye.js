@@ -1,6 +1,6 @@
 // What a member did on this visit, counted here in this tab and nowhere else, and shown when they sign off. It counts; it does not remember what was said.
 import { h, plural } from '/ui.js';
-import { on, state } from '/app.js';
+import { exit, on, state } from '/app.js';
 
 const COUNT = { 'mail.send': 'letters', 'forums.start': 'posts', 'forums.reply': 'posts', 'chat.say': 'lines', 'chat.whisper': 'messages' }, key = () => 'longline-visit:' + state.me?.id;
 const read = () => { try { return JSON.parse(sessionStorage.getItem(key())) || null; } catch { return null; } }, write = v => { try { sessionStorage.setItem(key(), JSON.stringify(v)); } catch { /* a private window */ } };
@@ -14,5 +14,5 @@ const and = l => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and $
 export function goodbye({ name, bye, logo, again }) {
   const v = read() || mine || fresh(), who = state.me.name, n = v.n, did = [n.letters && plural(n.letters, 'letter') + ' sent', n.posts && plural(n.posts, 'post') + ' in the forums', n.lines && plural(n.lines, 'line') + ' said in Chat', n.messages && plural(n.messages, 'private message') + ' sent'].filter(Boolean), gone = new Date(); try { sessionStorage.removeItem(key()); } catch { /* as above */ } mine = null;
   const tick = h('input', { type: 'checkbox', checked: true, onchange: () => again(tick.checked) });
-  return () => h('main', { class: 'gate ld-bye' }, logo ? h('img', { src: logo, alt: '' }) : null, h('h1', {}, `Goodbye, ${who}`), h('p', {}, bye || `You have signed off from ${name}.`), h('dl', {}, h('dt', {}, 'On for'), h('dd', {}, lasted(gone - v.at)), did.length ? [h('dt', {}, 'You'), h('dd', {}, did.map(x => h('div', {}, x)))] : null, v.games.length ? [h('dt', {}, 'Games'), h('dd', {}, and(v.games.slice(0, 8)))] : null), h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', autofocus: true, onclick: () => location.reload() }, 'Sign in again')), h('label', { class: 'check' }, tick, h('span', {}, 'Show this when I sign off')));
+  return () => h('main', { class: 'gate ld-bye' }, logo ? h('img', { src: logo, alt: '' }) : null, h('h1', {}, `Goodbye, ${who}`), h('p', {}, bye || `You have signed off from ${name}.`), h('dl', {}, h('dt', {}, 'On for'), h('dd', {}, lasted(gone - v.at)), did.length ? [h('dt', {}, 'You'), h('dd', {}, did.map(x => h('div', {}, x)))] : null, v.games.length ? [h('dt', {}, 'Games'), h('dd', {}, and(v.games.slice(0, 8)))] : null), h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', autofocus: true, onclick: () => location.reload() }, 'Sign in again'), exit ? h('button', { class: 'btn', type: 'button', onclick: exit }, 'Exit') : null), h('label', { class: 'check' }, tick, h('span', {}, 'Show this when I sign off')));
 }
