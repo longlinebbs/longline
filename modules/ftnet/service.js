@@ -50,7 +50,7 @@ export const post = {
   check(u, to, subject, body) { for (const n of to) { const m = { from: as(u.name), to: n.match(FAR)[1], subject, body }; need(room(m, 'to'), `${m.to} is too long for these networks, so nothing was sent. A name can have ${NAME} letters, and one with an accent takes the room of two or more.`); need(room(m, 'from'), `Your name, ${m.from}, is too long for these networks. Ask the sysop to add a shorter one for you there.`); } },
   send(u, to, subject, body) { for (const n of to) { const [, name, dest] = n.match(FAR); letterOut({ from: as(u.name), uid: u.id, to: name.trim(), dest, subject, body }); } soon(300000); },
 };
-let turn = 0; const letterOut = x => store.set(`l:${now()}.${String(turn++).padStart(6, '0')}`, { ...x, mid: number(), at: now() });
+let turn = 0; const letterOut = x => { const k = `l:${now()}.${String(turn++).padStart(6, '0')}`; store.set(k, { ...x, mid: number(), at: now() }); return k; }; // it stays under that name until the hub has taken it
 
 /* ---------- out ---------- */
 function outgoing() {
@@ -75,13 +75,22 @@ function take(m, byArea, no, old) {
   if (!thread && (bare !== subject || !m.mid || m.ref)) thread = get('SELECT id FROM threads WHERE forum=?2 AND (subject=?1 COLLATE NOCASE OR length(?1)>=60 AND substr(subject,1,length(?1))=?1 COLLATE NOCASE) AND last_at>?3 ORDER BY last_post DESC LIMIT 1', bare, f.id, at - 120 * 24 * HOUR)?.id;
   const p = forums.bring({ forum: f.id, thread, subject: bare, who, body, at, quiet: past }); run('INSERT INTO ftnmsgs(mid,area,post,state,ref,at) VALUES(?,?,?,?,?,?)', mid, m.area, p.id, past ? 'old' : 'in', m.ref, now()); return 'new';
 }
+// The hub's list of forums, out of its answer to %LIST. Its other answers may come at any moment too, with help, results and the lines of programs, and they are no list:
+// so either the subject says that it is one, or most of the letter looks like one.
+const LINE = /^[ *+>|:\u2502-]{0,6}([A-Z0-9][A-Z0-9_.&!'$+-]{2,59})(?:[ .]{2,}|\t+|\s+[-:|\u2502]\s+)(\S.*)$/, ALONE = /^[ *+>|:\u2502-]{0,6}([A-Z0-9][A-Z0-9_.&!'$+-]{2,59})[\s|:\u2502]*$/, HEAD = /^(TO|FROM|SUBJ|SUBJECT|DATE|COST|FLAGS|ORIG|ORIGIN|DEST|MSGID|REPLY|CHRS|TZUTC|PID|TID|PATH|INTL|FMPT|TOPT|VIA|SEEN-BY|NOTE|AREA|ECHOAREA|DESCRIPTION|NAME|TOTAL)$/;
+function offered(m) {
+  if (/help|ping|test|reply/i.test(m.subject)) return; const sure = /\blist|avail|\bareas\b/i.test(m.subject), l = m.body.split('\n').filter(x => /[\p{L}\p{N}]/u.test(x)), got = {};
+  for (const x of l) { const y = x.match(LINE) || (sure ? x.match(ALONE) : null); if (y && /[A-Z]/.test(y[1]) && !HEAD.test(y[1])) got[y[1]] = str((y[2] || '').replace(/^[ .:|\u2502-]+/, '').replace(/[ |:\u2502]+$/, ''), 120); }
+  const k = Object.keys(got), said = new Set(Object.values(got)); if (!k.length || !sure && (k.length < 3 || k.length < l.length * .4 || said.size === 1)) return;
+  const list = { ...store.get('offers', {}), ...got }; if (Object.keys(list).length >= 5000) return; store.set('offers', list); for (const f of areas()) if (list[f.echo]) run(`UPDATE forums SET descr=? WHERE id=? AND COALESCE(descr,'')=''`, list[f.echo], f.id);
+}
 // Area managers like to repeat what they were sent, with the password in it. That has no business in a letter that somebody may show around.
 const hush = s => ['fixpass', 'pass', 'packet'].map(k => String(cfg(k) || '')).filter(p => p.length >= 4).reduce((t, p) => t.replace(new RegExp(`(?<![\\p{L}\\p{N}])${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'giu'), '********'), s);
 // A letter goes to the member it names, or else to the sysop. The area manager's list is also kept, so that forums get their descriptions.
 function letter(m) {
   if (m.dest !== me()) return 'other'; const body = text(m.body, 60000), key = `m:${print(m)}`; // some area managers give several letters the same number
   if (!body || store.get(key)) return 'had'; const u = memberBy(m.to), to = u ? [[u.id, u.name]] : all(`SELECT id,name FROM users WHERE status='active' AND class='SYSOP'`).map(x => [x.id, x.name]); if (!to.length) return 'other';
-  if (m.orig === hub() && !u && store.get('listed', 0) > now() - 72 * HOUR && /list|area|fix|query/i.test(`${m.subject} ${m.from}`)) { const list = store.get('offers', {}); let n = 0; const whole = /list|area/i.test(m.subject); for (const x of m.body.split('\n')) { const y = whole && x.match(/^[ *+>-]{0,6}([A-Z0-9][A-Z0-9_.&!'$+-]{2,59})\s*()$/) || x.match(/^[ *+>-]{0,6}([A-Z0-9][A-Z0-9_.&!'$+-]{2,59})(?:[ .]{2,}|\t+|\s+-\s+|\s*:\s+)(\S.*)$/); if (y && /[A-Z]/.test(y[1])) { list[y[1]] = str(y[2].replace(/^[ .:-]+/, ''), 120); n++; } } if (n && Object.keys(list).length < 5000) { store.set('offers', list); for (const f of areas()) if (list[f.echo]) run(`UPDATE forums SET descr=? WHERE id=? AND COALESCE(descr,'')=''`, list[f.echo], f.id); } }
+  if (m.orig === hub() && !u && store.get('listed', 0) > now() - 72 * HOUR) offered(m);
   const bare = m.orig === hub() ? hush : x => x; mail.deliver({ from_name: `${nameOf(m)}@${m.orig}`, to, subject: bare(str(m.subject, 120)) || '(no subject)', body: u || !m.to || /^sysop$/i.test(m.to) ? bare(body) : `${bare(body)}\n\n(This came for ${str(m.to, 40)}, who is not a member here.)` }); store.set(key, now()); return 'letter';
 }
 const PACKED = [[/^\x1a[\x01-\x0b]/, 'ARC'], [/^Rar!/, 'RAR'], [/^..-l[hz]/s, 'LZH'], [/^\x60\xea/, 'ARJ'], [/^ZOO /, 'ZOO']], BUNDLE = /\.(su|mo|tu|we|th|fr|sa)[0-9a-z]$/i;
@@ -148,9 +157,13 @@ export function about() {
 const set = () => { const m = missing(); need(!m, `First it needs ${m}. Save your settings before you press this.`); };
 async function now_(l) { sys(l); set(); return { text: (await exchange(l.user.name)).says }; }
 const inAbout = () => { const m = Math.max(1, Math.round((state().next - now()) / 60000)); return m === 1 ? 'a minute' : `${m === 5 ? 'five' : m} minutes`; };
-async function write(l, v) { letterOut(toFix(v)); store.set('ask', 1); const r = await exchange(l.user.name); return { text: r.ok ? `The hub has it. Its answer comes as a letter to you, after the next exchange in about ${inAbout()}.` : r.says }; }
+// An exchange can go well without this letter: the hub may pass over a packet, or the exchange was under way before it was written.
+async function write(l, v) {
+  const k = letterOut(toFix(v)); store.set('ask', 1); const r = await exchange(l.user.name); if (r.ok && store.get(k)) return { text: `The hub has not taken it yet. It waits here and goes out by itself with the next exchange, at about ${hour(state().next)}, so do not send it again.` };
+  return { text: r.ok ? `The hub has it. Its answer comes as a letter to you, after the next exchange in about ${inAbout()}.` : r.says };
+}
 async function tell(l, { value }) {
-  sys(l); set(); const v = String(value || '').split('\n').map(x => str(x, 200)).filter(Boolean); need(v.length, 'Write a command first.'); need(v.length <= 100, 'That is too many commands at once.');
+  sys(l); set(); const all_ = String(value || '').split('\n').map(x => str(x, 1e5)), far = all_.findIndex(x => x.length > 200), v = all_.filter(Boolean); need(v.length, 'Write a command first.'); need(far < 0, `${v.length > 1 ? `Line ${far + 1}` : 'That command'} is too long, so nothing was sent. A command can have 200 characters.`); need(v.length <= 100, 'That is too many commands at once.');
   if (v.some(x => /^%?(list|avail|all\b|query)/i.test(x))) store.set('listed', now()); return write(l, v);
 }
 // Asks for what was written in a forum before this board had it. The hub sends posts that are here already as well, and those are not taken twice.

@@ -1,5 +1,13 @@
 # Changes
 
+## 2.39.1
+
+Three faults from a bug report, all in FidoNet.
+
+- When the hub did not take a command for its area manager, Longline said that the hub had it. It now says that the command waits, and when it goes out.
+- A command longer than 200 characters was cut without a word. It is now refused before anything is sent, and Longline says which line it was.
+- Right after you asked for the list of forums, another answer of the hub could still add names to that list.
+
 ## 2.39.0
 
 **A client for Windows**

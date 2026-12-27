@@ -119,6 +119,17 @@ test('Several commands go in one letter, older posts can be asked for, and a pas
   // Only an answer to that question is a list. It also describes the forums that have no words yet, and leaves alone what the sysop wrote.
   const offers = async () => (await boss.call('admin.module', { id: 'ftnet' })).state.find(x => x[0] === 'Forums the hub has listed')?.[1], was = await offers(); { const d = new DatabaseSync(path.join(b.dir, 'board.db')); d.exec('PRAGMA busy_timeout=4000'); d.prepare("DELETE FROM moddata WHERE module='ftnet' AND k='listed'").run(); d.close(); }
   h.out.push(['q.pkt', packet([{ dest: ME, to: 'Boss', from: 'AreaFix', subject: 'Test reply', body: 'SUBJECT: Test\nTZUTC: -0600\nLATER_1   Later' }])]); await go(); assert.equal(await offers(), was); await boss.call('ftnet.add', { value: 'LATER_1' }); await boss.call('ftnet.tell', { value: '%LIST' });
+  // Right after such a question, the other answers are still no list.
+  for (const [subject, body] of [['Areafix - Help', 'FSX_X    One\nFSX_Y    Two\nFSX_Z    Three'], ['Result', 'SUBJECT: Test\nTZUTC: -0600\nORIGIN : 3/280\nTO     : All\nDATE   : today'], ['Result', 'FSX_X    Added\nFSX_Y    Added\nFSX_Z    Added'], ['Result', 'FSX_X    One\nFSX_Y    Two']]) { h.out.push([`s${serial}.pkt`, packet([{ dest: ME, to: 'Sysop', from: 'AreaFix', subject, body }])]); await go(); assert.equal(await offers(), was, subject); }
   h.out.push(['r.pkt', packet([{ dest: ME, to: 'Sysop', from: 'AreaFix', subject: 'Areas', body: 'FSX_GEN    Something else\nLATER_1    Late, but there' }])]); await go(); { const l = await boss.call('forums.list'); assert.equal(l.find(f => f.name === 'LATER_1').descr, 'Late, but there'); assert.equal(l.find(f => f.id === gen).descr, 'General chat'); }
   const [z] = read(packet([{ foot: 'x' }]).toString('latin1').replace(/\(1:229\/426\)/, '(1:229/426.0)') && Buffer.from(packet([{ foot: 'x' }]).toString('latin1').replace(/\(1:229\/426\)/, '(1:229/426.0)'), 'latin1')); assert.equal(z.orig, HUB);
+});
+test('What the sysop hears about a command is what became of it', async () => {
+  const tell = v => boss.call('ftnet.tell', { value: v }), Q = n => '%QUERY ' + 'A'.repeat(n - 7); await go(); sent();
+  h.skip = true; assert.match((await tell('%HELP')).text, /^The hub has not taken it yet\. It waits here.*at about \d+:\d\d [AP]M, so do not send it again/); assert.equal(sent().length, 0); h.skip = false; await go(); assert.equal(sent().filter(m => m.body === '%HELP').length, 1, 'once, and by itself');
+  // One that is written while an exchange is under way
+  const [x, y] = await Promise.all([go(), tell('%LATE')]); assert.match(x, /posts? /); if (/not taken it yet/.test(y.text)) await go(); assert.equal(sent().filter(m => m.body === '%LATE').length, 1);
+  for (const n of [199, 200]) { await tell(Q(n)); assert.ok(sent().some(m => m.body === Q(n)), n); } await assert.rejects(tell(Q(201)), /^Error: That command is too long, so nothing was sent/); await assert.rejects(tell(`%HELP\n${Q(201)}\n%LIST`), /Line 2 is too long/); await go(); assert.equal(sent().length, 0);
+  // A list without a word about it in its subject, as a table
+  await tell('%LIST'); h.out.push(['t.pkt', packet([{ dest: ME, to: 'Sysop', from: 'AreaFix', subject: 'Areafix - Result', body: 'These are for you:\n | TAB_ONE   | The first |\n | TAB_TWO   | The second |\n | TAB_THREE | The third |' }])]); await go(); await boss.call('ftnet.add', { value: 'TAB_TWO' }); assert.equal((await boss.call('forums.list')).find(f => f.name === 'TAB_TWO').descr, 'The second');
 });
