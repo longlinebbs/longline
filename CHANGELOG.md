@@ -1,5 +1,13 @@
 # Changes
 
+## 2.40.3
+
+Faults from a bug report about the new games, and clearer words.
+
+- When several scores came in close together, a game heard only of the first.
+- The game that `longline module new NAME --game` makes: it opens and goes on when the board does not answer, a hit after the end of a round does not count, a press beside the picture does nothing, and holding S turns the sound off once.
+- Guests who leave are told that games in the browser cannot carry over what they did.
+
 ## 2.40.2
 
 - The guide to games says how a Godot game fills its frame and the full screen, and the game that `longline module new NAME --game` makes keeps its shape there.

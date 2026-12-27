@@ -65,13 +65,14 @@ await board.score('ninelives');                // an achievement needs no number
 const t = await board.top('rats', 5);          // { rows: [{ place, name, value, at, me }], count, mine }
 board.settings.set('loud', false);             // kept on this computer
 board.settings.get('loud', true);              // here at once, with what to use if there is none
-board.on('scores', key => {});                 // somebody has reached something
+board.on('scores', key => {});                 // somebody has reached something. An empty key means that the tables were cleared
 ```
 
 `keys()` lists what is saved, and `remove(key)` takes one away. A call that goes wrong throws, and says why.
 
 - Something you save can be anything that JSON can hold. One thing can take 64 KB. A game can keep 200 things for one player on the board, 256 KB together, and 64 KB of settings on their computer. All of these are counted as JSON in UTF-8.
 - An answer takes a moment, and the player may have begun a new round by then. Put what belongs to a round aside before the first `await`, and do not read it from the running game afterwards. Look at `main.gd` in the Godot example, or at what `longline module new NAME --game` makes.
+- The board may not answer, when it restarts or the player's connection drops. Let the game go on without it.
 - A setting that the board does not take goes back to what it was, and the call says why.
 - A game can ask the board for something 60 times in ten seconds.
 - Only the best score of each player is kept. The board shows the tables on the game's page, also when nobody plays, and people in a terminal can read them.
