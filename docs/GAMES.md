@@ -41,7 +41,7 @@ Only `name` has to be there.
 | --- | --- |
 | `page` | The page that opens, in the `assets` folder. `index.html` if you leave it out |
 | `size` | The width and height the game is drawn for. The board keeps that shape, and makes it as large as fits |
-| `stats` | What the game keeps score of, 60 at most. `type` is `points`, `time` (in thousandths of a second) or `done`, for an achievement. The highest number is the best, and the shortest time. `"best": "low"` or `"high"` turns that round |
+| `stats` | What the game keeps score of, 60 at most. `type` is `points`, `time` (in thousandths of a second, zero or more) or `done`, for an achievement. The highest number is the best, and the shortest time. `"best": "low"` or `"high"` turns that round |
 | `net` | Addresses the game may fetch from besides its own files, such as `"https://files.example.org/mygame/"`. The sysop sees them before the game is put on. That website has to allow it, with `Access-Control-Allow-Origin: *` |
 | `key` | The key you would like on the menu |
 
@@ -70,10 +70,12 @@ board.on('scores', key => {});                 // somebody has reached something
 
 `keys()` lists what is saved, and `remove(key)` takes one away. A call that goes wrong throws, and says why.
 
-- Something you save can be anything that JSON can hold. A game can keep 200 things for one player, 256 KB together, and 64 KB of settings.
+- Something you save can be anything that JSON can hold. One thing can take 64 KB. A game can keep 200 things for one player on the board, 256 KB together, and 64 KB of settings on their computer. All of these are counted as JSON in UTF-8.
+- An answer takes a moment, and the player may have begun a new round by then. Put what belongs to a round aside before the first `await`, and do not read it from the running game afterwards. Look at `main.gd` in the Godot example, or at what `longline module new NAME --game` makes.
+- A setting that the board does not take goes back to what it was, and the call says why.
 - A game can ask the board for something 60 times in ten seconds.
 - Only the best score of each player is kept. The board shows the tables on the game's page, also when nobody plays, and people in a terminal can read them.
-- **Whoever plays can cheat**, because the game runs on their own computer. So these scores count for the game's own tables and for nothing else. The sysop can take somebody off them, or empty them, on the game's page in the Console.
+- **Whoever plays can cheat**, because the game runs on their own computer. So these scores count for the game's own tables and for nothing else. The sysop can remove a player from them, or clear them, on the game's page in the Console.
 - For a guest, `save` gives `false`, `load` gives `null`, and `score` says `saved: false`. Everything else goes on as usual.
 - Opened by itself, without a board, `Longline.alone` is `true`, and everything is kept until the page closes.
 

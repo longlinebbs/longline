@@ -1,5 +1,15 @@
 # Changes
 
+## 2.40.1
+
+Faults from a bug report about the new games, and clearer words on their pages.
+
+- A game could send a time below zero, and it became the record. It is refused now, and one that was kept is left out.
+- A key in `stats` that is a number, and not text, is refused when the game is looked over.
+- When the board did not take a setting, the game still saw it. The one before it comes back now.
+- The game that `longline module new NAME --game` makes could send the score of a new round in place of the one that had just ended.
+- The limits on what a game saves are counted in bytes, as the guide says.
+
 ## 2.40.0
 
 **Games from anybody**
