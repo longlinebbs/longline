@@ -1,0 +1,141 @@
+# Games that run in the browser
+
+A game made with Godot, Phaser, plain JavaScript or anything else that ends up as a web page can be a module of the board. It needs no code for the server at all. The board shows it in a frame that is shut off from everything else, so a sysop can put on a game by somebody they do not know.
+
+```
+longline module new mygame --game    make a small game that works, in a folder called mygame
+longline module try mygame           play it on a practice board, and change it as you go
+longline module check mygame         look it over for mistakes
+longline module add mygame           put it on your board
+```
+
+Longline 2.40.0 or newer is needed. To share a game, pack its folder: `tar czf mygame-1.0.tar.gz mygame`.
+
+A game that people play against each other, or whose score has to be beyond doubt, needs a side on the server. That is an ordinary module: see MODULES.md.
+
+## What is in the folder
+
+- `game.json` describes the game.
+- `assets` holds everything else: the page, the scripts, the pictures, the sounds.
+
+```json
+{
+  "name": "Grumpy the Cat",
+  "version": "1.0",
+  "descr": "A cat, a basement, and far too many rats.",
+  "author": "Somebody",
+  "page": "index.html",
+  "size": [1280, 720],
+  "stats": [
+    { "key": "rats", "label": "Most rats", "type": "points" },
+    { "key": "escape", "label": "Fastest escape", "type": "time" },
+    { "key": "ninelives", "label": "Nine lives", "type": "done" }
+  ],
+  "net": []
+}
+```
+
+Only `name` has to be there.
+
+| | |
+| --- | --- |
+| `page` | The page that opens, in the `assets` folder. `index.html` if you leave it out |
+| `size` | The width and height the game is drawn for. The board keeps that shape, and makes it as large as fits |
+| `stats` | What the game keeps score of, 60 at most. `type` is `points`, `time` (in thousandths of a second, zero or more) or `done`, for an achievement. The highest number is the best, and the shortest time. `"best": "low"` or `"high"` turns that round |
+| `net` | Addresses the game may fetch from besides its own files, such as `"https://files.example.org/mygame/"`. The sysop sees them before the game is put on. That website has to allow it, with `Access-Control-Allow-Origin: *` |
+| `key` | The key you would like on the menu |
+
+A board takes 250 MB from one game, unless its sysop changes that. The files go straight from the disk to the player and can be fetched in parts, with a `Range` header. Programs, scripts and text are sent compressed.
+
+## Talking to the board
+
+Put this in the page. The board gives the file, so you do not have to have it:
+
+```html
+<script src="longline.js"></script>
+```
+
+```js
+const board = await Longline.ready;
+board.player;                                  // { id: 12, name: 'Walt', guest: false }
+await board.save('level', { n: 3, lives: 2 }); // kept on the board, for this player
+await board.load('level');                     // null if there is none
+const r = await board.score('rats', 41);       // { best, record, place, count, saved }
+await board.score('ninelives');                // an achievement needs no number
+const t = await board.top('rats', 5);          // { rows: [{ place, name, value, at, me }], count, mine }
+board.settings.set('loud', false);             // kept on this computer
+board.settings.get('loud', true);              // here at once, with what to use if there is none
+board.on('scores', key => {});                 // somebody has reached something. An empty key means that the tables were cleared
+```
+
+`keys()` lists what is saved, and `remove(key)` takes one away. A call that goes wrong throws, and says why.
+
+- Something you save can be anything that JSON can hold. One thing can take 64 KB. A game can keep 200 things for one player on the board, 256 KB together, and 64 KB of settings on their computer. All of these are counted as JSON in UTF-8.
+- An answer takes a moment, and the player may have begun a new round by then. Put what belongs to a round aside before the first `await`, and do not read it from the running game afterwards. Look at `main.gd` in the Godot example, or at what `longline module new NAME --game` makes.
+- The board may not answer, when it restarts or the player's connection drops. Let the game go on without it.
+- A setting that the board does not take goes back to what it was, and the call says why.
+- A game can ask the board for something 60 times in ten seconds.
+- Only the best score of each player is kept. The board shows the tables on the game's page, also when nobody plays, and people in a terminal can read them.
+- **Whoever plays can cheat**, because the game runs on their own computer. So these scores count for the game's own tables and for nothing else. The sysop can remove a player from them, or clear them, on the game's page in the Console.
+- For a guest, `save` gives `false`, `load` gives `null`, and `score` says `saved: false`. Everything else goes on as usual.
+- Opened by itself, without a board, `Longline.alone` is `true`, and everything is kept until the page closes.
+
+## What a game cannot do
+
+It has an origin of its own. So it has no cookies, no `localStorage` and no IndexedDB, and it cannot see the page around it, open windows, or send forms. It can fetch its own files and the addresses in `net`, and nothing else. WebAssembly, WebGL, sound, workers made from a blob, gamepads, holding on to the mouse and full screen all work. Shared memory between threads does not.
+
+Write the names of files without a slash in front: `img/cat.png`, not `/img/cat.png`.
+
+## Godot
+
+Tried with Godot 4.4, with the Compatibility renderer.
+
+1. In **Project, Export**, add **Web**. Turn **Thread Support** off. In **Head Include**, put `<script src="longline.js"></script>`.
+2. Export to `assets/index.html` in the folder of your game, and write a `game.json` beside `assets`.
+3. Under **Project Settings, Display, Window, Stretch**, set **Mode** to `canvas_items` and **Aspect** to `keep`. Without that the game is drawn in one size, in the top left corner, and does not grow with the frame or the full screen.
+4. Save the script below as `longline.gd`, and add it under **Project Settings, Globals, Autoload**, with the name `Board`.
+
+```gdscript
+# Talks to the Longline board that the game runs on. Add it to your project under Project Settings, Globals, Autoload, with the name Board.
+#   var who = await Board.ready_to_play()        # { player = { id, name, guest }, board, settings }
+#   await Board.ask("save", ["level", 3])
+#   var level = await Board.ask("load", ["level"])
+#   await Board.ask("score", ["points", 1200])
+extends Node
+
+signal answered(id: int, ok: bool, value: Variant)
+var _js: JavaScriptObject
+var _held := {} # the browser lets go of a function that nobody keeps
+var _last := 0
+
+func is_there() -> bool:
+	return OS.has_feature("web") and JavaScriptBridge.get_interface("Longline") != null
+
+# null when something went wrong, or when the game runs somewhere else.
+func ask(what: String, args: Array = []) -> Variant:
+	if not is_there(): return null
+	_js = JavaScriptBridge.get_interface("Longline")
+	_last += 1
+	var id := _last
+	_held[id] = JavaScriptBridge.create_callback(func(a): _done.call_deferred(id, bool(a[0]), str(a[1])))
+	_js.ask(what, JSON.stringify(args), _held[id])
+	while true:
+		var r: Array = await answered
+		if r[0] == id: return r[2] if r[1] else null
+	return null
+
+func _done(id: int, ok: bool, json: String) -> void:
+	_held.erase(id)
+	var value: Variant = JSON.parse_string(json)
+	if not ok: push_warning("Longline: %s" % value)
+	answered.emit(id, ok, value)
+
+func ready_to_play() -> Variant:
+	return await ask("who")
+```
+
+- Besides the calls above, Godot has `who`, `set` and `get` for the settings, such as `await Board.ask("set", ["vsync", false])`.
+- Numbers come back as floats, as always from JSON in Godot.
+- `user://` works, and is empty again the next time. Use `save` for what should last.
+- To load a resource pack as the game goes, fetch it with `HTTPRequest` from beside the page: `JavaScriptBridge.eval("new URL('level2.pck', location.href).href")`. Save it to `user://`, and open it with `ProjectSettings.load_resource_pack`.
+- Godot writes in the browser's console that IndexedDB and service workers are not there. That does no harm.

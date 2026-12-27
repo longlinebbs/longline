@@ -69,6 +69,15 @@ test('the whole way: write a game, share it, put it on, play, update, and go bac
   } finally { await b?.stop(); await w?.stop(); rmSync(d, { recursive: true, force: true }); }
 });
 
+test('big files come with a package, change with an update, and come back with an earlier version', { skip: noSocket }, async () => {
+  const d = tmp(), out = path.join(d, 'out'), g = path.join(d, 'dicey'); let b, w; try {
+    good(kit(d, 'new', 'dicey')); execFileSync('mkdir', [path.join(g, 'assets')]); const share = body => { writeFileSync(path.join(g, 'assets/table.bin'), body); good(kit(d, 'pack', 'dicey', '--out', 'out', '--no-test')); good(kit(d, 'catalog', 'out')); }; share('green '.repeat(99999)); w = await web(out); b = await boardWith(['catalog'], { 'catalog.sources': w.url }); const boss = await b.login('Boss', 'sysop-pass'), C = (f, a) => b.mod(boss, 'catalog')(f, a), job = async (f, a) => { const { n } = await C(f, a); return H.until(async () => { const s = await C('state').catch(() => ({})); if (!(s.last?.n >= n)) { await H.sleep(200); return null; } return s.last; }, f, 60000); };
+    writeFileSync(path.join(b.dir, 'catalog/install-from.txt'), w.url + '\n'); const on = async v => { await C('refresh'); const A = { k: (await C('list')).l[0].k, id: 'dicey', version: v }; assert.equal((await job('get', A)).ok, true); const p = await C('look', A), r = await job('install', { ...A, sha256: p.sha256, yes: true }); assert.equal(r.ok, true, J(r)); return p; }, table = async () => (await (await fetch(`${b.url}/assets/dicey@${(await boss.call('module.info', { id: 'dicey' })).a}/table.bin`)).text()).slice(0, 5);
+    await on('1.0'); assert.equal(await table(), 'green'); edit(path.join(g, 'index.js'), ["version: '1.0'", "version: '1.1'"]); share('brown '.repeat(99999)); const p = await on('1.1'); assert.deepEqual(p.files.filter(f => f.is === 'changed').map(f => f.p).sort(), ['assets/table.bin', 'index.js', 'module.json']); assert.equal(await table(), 'brown');
+    const one = (await C('here')).kept.find(n => n.version === '1.0'), r = await job('back', { id: 'dicey', stamp: one.stamp, yes: true }); assert.equal(r.ok, true, J(r)); assert.equal(await table(), 'green'); assert.ok(!/TypeError/.test(b.log), b.log.slice(-900));
+  } finally { await b?.stop(); await w?.stop(); rmSync(d, { recursive: true, force: true }); }
+});
+
 test('in a terminal, a server that misbehaves, and a part of the board that no catalog replaces', { skip: noSocket }, async () => {
   const d = tmp(), out = path.join(d, 'out'); let b, w; try {
     good(kit(d, 'new', 'dicey')); good(kit(d, 'pack', 'dicey', '--out', 'out', '--no-test')); good(kit(d, 'catalog', 'out')); w = await web(out); b = await boardWith(['catalog'], { 'catalog.sources': w.url }); let boss = await b.login('Boss', 'sysop-pass'); const C = (f, a) => b.mod(boss, 'catalog')(f, a), job = async (f, a) => { const { n } = await C(f, a); return H.until(async () => { const s = await C('state').catch(() => ({})); if (!(s.last?.n >= n)) { await H.sleep(200); return null; } return s.last; }, f, 60000); }; await C('refresh'); const k = (await C('list')).l[0].k, A = { k, id: 'dicey', version: '1.0' };

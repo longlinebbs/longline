@@ -33,7 +33,7 @@ function noLive() { if ($('.nolive')) return; app.replaceChildren(h('main', { cl
 function offline(text) { refused = ''; ws = null; app.replaceChildren(h('main', { class: 'gate' }, h('h1', {}, 'Disconnected'), h('p', {}, text), h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => location.reload() }, 'Connect again'), h('button', { class: 'btn', onclick: signOut }, 'Sign out')))); }
 export const nudge = async () => { try { if (has('notices')) await (await client('notices')).nudge(); } catch { /* not important */ } }; // offers to tell them about the answer
 // `after` makes a page to show in place of the sign-in page, once the board says that the member has gone.
-export async function signOut(after) { if (state.me?.guest && !await confirmBox('Leave the board?', 'Your guest visit ends, and anything you won or built in the games goes with it. Create an account first to keep it.', 'Leave')) return; try { if (has('notices') && ws) await (await client('notices')).leaving(); } catch { /* signing out anyway */ } let gone = true; try { await api('logout', {}); } catch { gone = false; /* signing out anyway */ }
+export async function signOut(after) { if (state.me?.guest && !await confirmBox('Leave the board?', 'Leaving ends your guest session. Create an account first to keep what you have won or built. Games that run in your browser can’t transfer guest progress.', 'Leave')) return; try { if (has('notices') && ws) await (await client('notices')).leaving(); } catch { /* signing out anyway */ } let gone = true; try { await api('logout', {}); } catch { gone = false; /* signing out anyway */ }
   if (typeof after === 'function' && gone) { stopView?.(); stopView = null; if (ws) { ws.onclose = ws.onmessage = null; ws.close(); ws = null; } for (const w of waits.values()) clearTimeout(w.t); waits.clear(); state.me = null; dispatchEvent(new Event('ll-signed-out')); history.replaceState(null, '', location.pathname); document.body.dataset.view = 'bye'; document.title = state.name; app.replaceChildren(after()); app.querySelector('[autofocus]')?.focus(); return; } location.hash = ''; location.reload(); }
 
 // Every tab of a browser shares one sign-in. When another tab signs in as somebody else, this one stops, so nothing is sent or fetched under the wrong name.
@@ -53,6 +53,7 @@ function incoming(ev, d) {
 const clients = new Map(), started = new Set();
 export const has = id => state.mods.some(m => m.id === id);
 // Where a module's file is. One that was replaced while the board ran has a new address, so that the browser does not go on using the old file.
+export const assetOf = (m, f) => `/assets/${m.id}${m.a ? '@' + m.a : ''}/${String(f).split('/').map(encodeURIComponent).join('/')}`; // one of the big files of a module
 export const fileOf = (m, f) => `/modules/${m.id}${m.v ? '@' + m.v : ''}/${f}`;
 // A module's stylesheet. It is on before the page that needs it is shown, and stays until another page has taken its place, so nothing is ever seen without it.
 const sheets = new Map();

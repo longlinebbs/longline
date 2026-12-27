@@ -38,7 +38,7 @@ export const wire = {
   id: 'ftnet', has: f => !!f.echo, net: (f, l) => ({ name: cfg('name'), hours: cfg('every'), ...(known(l.user.name) ? { as: known(l.user.name) } : {}) }), may: l => mayWrite(l.user),
   wrote({ id, thread, forum, body }) {
     const area = get('SELECT echo FROM forums WHERE id=?', forum)?.echo; if (!area || !me()) return; const p = forums.answers(id, thread, body);
-    run(`INSERT INTO ftnmsgs(mid,area,post,state,ref,who_to,at) VALUES(?,?,?,'wait',?,?,?)`, number(), area, id, p ? get('SELECT mid FROM ftnmsgs WHERE post=?', p.id)?.mid || '' : '', p ? p.uid ? as(p.who) : p.who.split('@')[0] : 'All', now());
+    run(`INSERT INTO ftnmsgs(mid,area,post,state,ref,who_to,at) VALUES(?,?,?,'wait',?,?,?)`, number(), area, id, p ? get('SELECT mid FROM ftnmsgs WHERE post=?', p.id)?.mid || '' : '', p && !p.own ? p.uid ? as(p.who) : p.who.split('@')[0] : 'All', now());
   },
   check(v, old) { if (v.echo === undefined) return; v.echo = String(v.echo || '').trim().toUpperCase(); if (!v.echo) return; need(/^[\x21-\x7e]{1,60}$/.test(v.echo), 'A name on FidoNet has no blanks, such as FSX_GEN.'); need(!v.conf, 'A forum can be on one network only. Set its number to 0, or leave this blank.'); const f = get('SELECT name FROM forums WHERE echo=? AND id<>?', v.echo, old?.id || 0); need(!f, `${f?.name} has that name already.`); },
 };

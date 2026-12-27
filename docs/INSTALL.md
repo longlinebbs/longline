@@ -141,7 +141,7 @@ The listener accepts mail only for members on the board who hold NETMAIL, so it 
 
 ## Backups
 
-A copy of the database is made every night and fourteen are kept. It holds accounts, mail, posts and settings, added modules, and door games kept in `/var/lib/longline/dos` (DOS) and `/var/lib/longline/doors` (Linux) with their players and scores, and not uploaded files or videos. A door kept in another folder is not in the backup. To include those every night, take `--database` out of `/etc/systemd/system/longline-backup.service`.
+A copy of the database is made every night and fourteen are kept. It holds accounts, mail, posts and settings, added modules, and door games kept in `/var/lib/longline/dos` (DOS) and `/var/lib/longline/doors` (Linux) with their players and scores, and not uploaded files, videos or the big files of games that you added. If you ever restore from such a copy on a new server, add those games again. A door kept in another folder is not in the backup. To include those every night, take `--database` out of `/etc/systemd/system/longline-backup.service`.
 
 ```
 sudo longline backup /var/backups/longline               everything, now
