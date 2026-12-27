@@ -105,7 +105,7 @@ test('members who are away hear about mail and replies, once', async t => {
   await boss.call('admin.module.save', { id: 'notices', enabled: false }); const f = await (await fetch(bd.url + '/api/front')).json(); assert.equal(f.forgot, false); await kit.call('mail.send', { to: 'Dov', subject: 'x', body: 'still works' });
 });
 
-test('opening an account in a terminal asks for an address too, and then for the code', async t => {
+test('creating an account in a terminal asks for an address too, and then for the code', async t => {
   const s = await service(); process.env.NODE_EXTRA_CA_CERTS = path.join(here, 'fake/cert.pem'); const bd = await board({ public_url: 'https://board.test', contact: 'boss@example.com', signup_limit: 100 }); delete process.env.NODE_EXTRA_CA_CERTS; t.after(async () => { await bd.stop(); s.close(); });
   const start = async (name, want) => { const c = await bd.telnet(); await c.type('new', 'Pick a username'); await c.type(name, 'Pick a password'); await c.type('caller-pass', 'Type it again'); await c.type('caller-pass', 'Where are you from'); await c.type('', want); return c; }, mine = async name => (await bd.login(name, 'caller-pass')).call('notices.get');
   let c = await start('Nomail', 'to accept'); assert.doesNotMatch(c.text, /e-mail/i, 'no mail service, no question'); c.s.destroy();

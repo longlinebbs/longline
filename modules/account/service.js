@@ -34,7 +34,7 @@ export function mydata(u) {
 /* ---------- when somebody misbehaves ---------- */
 const ops = text => broadcast('notice', { text }, x => x.can('OPERATOR'));
 export function report(l, a) {
-  need(!isGuest(l.user), 'Open an account to report somebody.', 403);
+  need(!isGuest(l.user), 'Create an account to report somebody.', 403);
   const u = userByName(a.name); need(u, 'There is no member by that name.', 404); need(u.id !== l.user.id, 'That is you.'); const reason = str(a.reason, 500); need(reason, 'Say what is wrong.'); limit('report:' + l.user.id, 5, 3600000, 'You have reported a lot. Try again in an hour.');
   // What was said is copied from the board itself, so a report cannot put words in anyone's mouth.
   let place = 'caller', quote = ''; if (a.mail) { const m = all('SELECT subject,body FROM mail WHERE id=? AND to_id=? AND from_id=?', int(a.mail), l.user.id, u.id)[0]; need(m, 'That message is gone.', 404); place = 'mail'; quote = `${m.subject}: ${m.body}`; } else { const said = all('SELECT text FROM chatlog WHERE uid=? AND at>? ORDER BY id DESC LIMIT 5', u.id, now() - 36e5).reverse(); if (said.length) { place = 'chat'; quote = said.map(x => x.text).join(' / '); } }

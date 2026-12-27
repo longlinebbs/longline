@@ -13,7 +13,7 @@ export default {
   greet: l => { const t = Date.now(), r = (cal.soon(l, 20) || []).filter(e => !e.off && e.at < t + day).slice(0, 3); return r.map(e => `|14${e.at <= t ? 'On now' : when(e.at, { weekday: undefined, month: undefined, day: undefined }) + ' ' + zone(e.at)}:|07 ${e.title.replace(/\|/g, '/')}`).join('\r\n') || null; },
   hear: { event: d => `|14*** ${say(d).replace(/\|/g, '/')}.` },
   async terminal(l, t, ui) {
-    if (l.user.status === 'guest') { t.say('|07Open an account to use the calendar here.'); return t.pause(); }
+    if (l.user.status === 'guest') { t.say('|07Create an account to use the calendar here.'); return t.pause(); }
     for (;;) {
       const { rows } = cal.rpc.list(l, {}), r = rows.slice(0, 15); t.say(); t.rule('Calendar'); if (!r.length) t.say('|07Nothing is planned for the next 60 days.');
       await t.page(r.map((e, i) => `|14${ui.pad(i + 1, 3)}|${e.off ? '08' : '15'}${ui.pad(when(e.at), 24)}|${e.off ? '08' : e.mine ? '11' : '07'}${ui.pad(ui.safe(e.title), 36).slice(0, 36)} |${e.off ? '12called off' : e.before !== null ? '10reminder' : '08'}`)); if (r.length) t.say(`|08Times are ${zone(Date.now())}.`);

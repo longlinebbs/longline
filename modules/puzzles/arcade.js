@@ -71,7 +71,7 @@ export function arcade({ store, now = Date.now, cfg = () => true, solved = () =>
       return { day, total: place(Object.values(total), 'p').slice(0, 20), games: GAMES.filter(g => r[g.id]).map(g => ({ id: g.id, name: g.name, top: place(Object.entries(r[g.id]).filter(([id, x]) => x.p && shown(id, x)).map(([, x]) => ({ n: x.n, p: x.p })), 'p').slice(0, 10) })).filter(g => g.top.length), speed: { web: speed('web').slice(0, 10), terminal: speed('terminal').slice(0, 10) } };
     },
     streaks: () => store.list('u:').map(([, u]) => u).filter(u => u.streaks && u.listed && !u.guest && runs(u) > 1).map(u => ({ n: u.name, p: runs(u) })).sort((a, b) => b.p - a.p || a.n.localeCompare(b.n)).slice(0, 10),
-    // Somebody who came as a guest and has opened an account since is ranked from then on.
+    // Somebody who came as a guest and has created an account since is ranked from then on.
     known(uid, ranked) { const u = me(uid); if (u.guest && ranked) { u.guest = false; save(uid, u); } },
     answersIn: day => Math.max(0, answersAt(day) - now()),
     answers: day => { if (api.answersIn(day)) return null; const all = store.get('p:' + day, {}); return GAMES.filter(g => all[g.id] && g.id !== 'typing').map(g => ({ id: g.id, name: g.name, answer: g.answer(all[g.id].p), ask: all[g.id].p.q && typeof all[g.id].p.q === 'string' ? all[g.id].p.q : all[g.id].p.c && typeof all[g.id].p.c === 'string' ? all[g.id].p.c : all[g.id].p.m && typeof all[g.id].p.m === 'string' ? all[g.id].p.m : '' })); },

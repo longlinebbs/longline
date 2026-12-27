@@ -14,7 +14,7 @@ export function station({ store, people, cfg = () => null, now = Date.now, rng =
   const tracks = L('tracks'), queue = L('queue'), shows = L('shows'), relays = L('relays'), series = L('series'), line_ = L('line'), reports = L('reports');
   const band = TUNES.map((t, i) => ({ id: i + 1, title: t.title, artist: 'The House Band', secs: length(i), tags: ['house band', t.style], rights: 'band', ok: true, band: i })), track = i => Number(i) <= band.length ? band[Number(i) - 1] : tracks.get(i), songs = () => [...(set('band', true) ? band : []), ...tracks.all().filter(t => t.ok && !t.series)];
   const plays = t => t.band === undefined || !!set('band', true); // the house band only while it is switched on, whatever was asked for before
-  const boss = w => need(w.studio, 'That is for the people who run the station.'), member = w => { need(!w.guest, 'Open an account to do that.'); need(!robot(w.id), 'That is for members.'); };
+  const boss = w => need(w.studio, 'That is for the people who run the station.'), member = w => { need(!w.guest, 'Create an account to do that.'); need(!robot(w.id), 'That is for members.'); };
   const card = t => t && { id: t.id, title: t.title, artist: t.artist || '', secs: t.secs, tags: t.tags || [], rights: t.rights, say: t.say || '', source: t.source || '', by: t.by ? shown(t.by) : '', at: t.at || 0, band: t.band !== undefined, ...(t.series ? { series: t.series, about: t.about || '' } : {}) };
 
   /* ---- the program guide ---- */

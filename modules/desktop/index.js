@@ -17,7 +17,7 @@ const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 const parse = v => v.split('\n').map(x => x.trim()).filter(Boolean).map(x => x.match(/^([^=]{1,40}?)\s*=\s*(\S{1,300})$/));
 const keywords = () => parse(api.cfg('keywords')).filter(Boolean).map(([, word, to]) => [word.toLowerCase(), /^https?:\/\//i.test(to) ? to : '#/' + to.replace(/^#?\/?/, '')]);
 
-function members(l) { api.need(!l.user.status || l.user.status !== 'guest', 'Open an account to keep a list of friends.', 403); }
+function members(l) { api.need(!l.user.status || l.user.status !== 'guest', 'Create an account to keep a list of friends.', 403); }
 function add(l, name) {
   members(l); const u = api.userByName(api.str(name, 40)); api.need(u && u.status === 'active', `There is no member called ${api.str(name, 40)}.`);
   api.need(u.id !== l.user.id, 'That is you.'); const all = listOf(l); if (all.some(f => f.id === u.id)) return names(l);
@@ -49,7 +49,7 @@ const PARTS = {
 };
 const mineOf = l => l.user.status === 'guest' ? null : api.store.get('mine:' + l.user.id, null);
 function save(l, { part, value }) {
-  api.need(l.user.status !== 'guest', 'Open an account to keep this.', 403); api.need(Object.hasOwn(PARTS, part), 'There is nothing of that name to keep.');
+  api.need(l.user.status !== 'guest', 'Create an account to keep this.', 403); api.need(Object.hasOwn(PARTS, part), 'There is nothing of that name to keep.');
   const v = value === null ? null : PARTS[part](part === 'look' ? Object(value) : value); api.store.set('mine:' + l.user.id, { ...mineOf(l), v: 1, [part]: v }); return v;
 }
 

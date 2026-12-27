@@ -89,7 +89,7 @@ systemctl restart longline
 
 ## Pages and ANSI
 
-A page is either text or ANSI. In an ANSI page, `|00` to `|15` set the text colour and `|16` to `|23` the background. A colour lasts until the next one. Write them under Modules, Information. `welcome` appears before sign-in, even when the Information module is turned off; you can also draw it under Console, Screens. `bulletin` appears after sign-in, once, each time you change it. `rules` and `privacy` can be read before signing in, and people opening an account say they have read them. The same page has settings to use other pages for these.
+A page is either text or ANSI. In an ANSI page, `|00` to `|15` set the text colour and `|16` to `|23` the background. A colour lasts until the next one. Write them under Modules, Information. `welcome` appears before sign-in, even when the Information module is turned off; you can also draw it under Console, Screens. `bulletin` appears after sign-in, once, each time you change it. `rules` and `privacy` can be read before signing in, and people creating an account say they have read them. The same page has settings to use other pages for these.
 
 To draw a page yourself, open it under Modules, Information, and press **Draw it**. Press **Use this drawing**, then save the page.
 
@@ -347,7 +347,7 @@ It is off until you turn it on. Longline connects to a hub every few hours, send
 2. You get an address such as `21:1/199`, the address of a hub and where it is on the Internet, and passwords: one for connecting, one for the area manager (AreaFix), and sometimes one for packets.
 3. In the Console, under Modules, open **FidoNet** and turn it on. Fill those in, give the network its name, and save.
 4. Press **Exchange now**. It should say `0 posts sent, 0 new posts received.`
-5. Press **Ask for the list of forums**. The hub answers with a letter to you, by itself, usually five minutes later. If the hub is slow, the board looks twice more in the next half hour.
+5. Press **Request forum list**. The hub answers with a letter to you, by itself, usually five minutes later. If the hub is slow, the board looks twice more in the next half hour.
 6. Press **Add forums** and type the names of one or two, with spaces between them. The next exchange asks the hub for them.
 
 From then on it goes by itself.
@@ -684,11 +684,11 @@ The form also offers **Longline for Windows**, a small program that opens boards
 
 ## Guests
 
-Where anyone may join straight away, the sign-in page has a **Login as guest** button. It asks for nothing. Over Telnet and SSH, typing `GUEST` at the username prompt does the same. A guest gets a name such as Guest 4186 and can read the forums, look through the libraries, watch videos, see polls and bounties, and play the casino, Trivia, Ashreach, Candlemark, Undertow and Drop Four.
+Where anyone may join straight away, the sign-in page has a **Continue as guest** button. It asks for nothing. Over Telnet and SSH, typing `GUEST` at the username prompt does the same. A guest gets a name such as Guest 4186 and can read the forums, look through the libraries, watch videos, see polls and bounties, and play the casino, Trivia, Ashreach, Candlemark, Undertow and Drop Four.
 
 Guests cannot post, chat, send mail, vote, like, upload, download, open doors or use the Console. In the games they cannot talk. Nobody can sign in to a guest's name from somewhere else.
 
-A guest who opens an account keeps whatever they have won. On a terminal, that is under **Your account**. One who does not is forgotten when they sign out, or a day after they leave. On a terminal, a guest is forgotten as soon as the connection closes.
+A guest who creates an account keeps whatever they have won. On a terminal, that is under **Your account**. One who does not is forgotten when they sign out, or a day after they leave. On a terminal, a guest is forgotten as soon as the connection closes.
 
 - To turn guests off, or change how many may be here at once, see **People may log in as a guest** under Settings. They are also off whenever you approve members, ask them a question, or have closed the board to new ones.
 - To keep something from guests, give it a key that members have. A forum with `CHAT` as its **Key to read** is open to every member and closed to guests. The key `GUEST` is held by guests alone.
@@ -698,7 +698,7 @@ A guest who opens an account keeps whatever they have won. On a terminal, that i
 
 A bounty is a prize for whoever earns the most in a game before time runs out. Under Modules, Bounties, choose **Add a bounty**, then a game, a prize in credits and the last day. Any game that keeps a score can be chosen: Trivia counts points; Ashreach, Candlemark and Undertow count experience; the casino counts chips; Drop Four counts wins; Far Ports counts what a captain is worth; a door with a score file counts what the file says. Games against the computer or the co-sysop count for nothing. Everyone starts from nothing when the bounty opens, so a newcomer has a fair chance.
 
-It shows on the main menu page with who is leading. At the end of the last day the winner is paid, told, and named there for three days. Guests can play, and are in the running once they open an account.
+It shows on the main menu page with who is leading. At the end of the last day the winner is paid, told, and named there for three days. Guests can play, and are in the running once they create an account.
 
 ## First posts
 

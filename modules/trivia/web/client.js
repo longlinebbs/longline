@@ -7,7 +7,7 @@ export function panel(d) {
     h('ol', { class: 'daily-a' }, d.a.map((a, i) => h('li', {}, d.pick === undefined && !d.guest
       ? h('button', { class: 'btn', onclick: async () => { try { draw(await call('trivia.daily.answer', { i })); } catch (e) { box.append(h('p', { class: 'quiet' }, e.message)); } } }, `${L[i]}  ${a}`)
       : h('span', { class: i === d.right ? 'daily-right' : i === d.pick ? 'daily-wrong' : '' }, `${L[i]}  ${a}`, i === d.right ? ' \u2713' : i === d.pick ? ' \u2717' : '')))),
-    d.pick !== undefined ? [h('p', {}, d.ok ? `Right!${d.streak > 1 ? ` That is ${d.streak} days in a row.` : ''}` : 'Not this time.', d.note ? ` ${d.note}` : ''), h('p', { class: 'quiet' }, `${d.pct}% of ${d.n} ${d.n === 1 ? 'person' : 'people'} got it right. A new question comes tomorrow.`)] : d.guest ? h('p', { class: 'quiet' }, 'Open an account to answer.') : null].flat().filter(Boolean));
+    d.pick !== undefined ? [h('p', {}, d.ok ? `Right!${d.streak > 1 ? ` That is ${d.streak} days in a row.` : ''}` : 'Not this time.', d.note ? ` ${d.note}` : ''), h('p', { class: 'quiet' }, `${d.pct}% of ${d.n} ${d.n === 1 ? 'person' : 'people'} got it right. A new question comes tomorrow.`)] : d.guest ? h('p', { class: 'quiet' }, 'Create an account to answer.') : null].flat().filter(Boolean));
   draw(d); return box;
 }
 // The quiz stage. The clock is a telephone dial: it winds back as the time runs out.

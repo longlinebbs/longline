@@ -85,7 +85,7 @@ export function whisper(l, to, msg) {
 }
 // Available, away, busy or do not disturb. Everybody sees it, wherever they are.
 function mood(l, state, words) { setMood(l.user.id, state, words); for (const x of linesOf(l.user.id)) if (x.channel) pushRoster(x.channel); }
-function setOwn(l, { state, text }) { need(l.user.status !== 'guest', 'Open an account to do that.', 403); limit('mood:' + l.user.id, 20, 60000); need(!state || Object.hasOwn(MOODS, state), 'Choose away, busy or do not disturb.'); mood(l, state || '', text); return { state: l.mood, text: l.away }; }
+function setOwn(l, { state, text }) { need(l.user.status !== 'guest', 'Create an account to do that.', 403); limit('mood:' + l.user.id, 20, 60000); need(!state || Object.hasOwn(MOODS, state), 'Choose away, busy or do not disturb.'); mood(l, state || '', text); return { state: l.mood, text: l.away }; }
 // The same, from a page that knows who is meant. Nothing has to be guessed from the words.
 function whisperTo(l, { to, text }) { limit('chat:' + l.user.id, 12, 12000, 'Slow down a little.'); l.at(); need(str(to, 40), 'Say who it is for.'); return whisper(l, str(to, 40), text); }
 export function page(l, { to, text }) {

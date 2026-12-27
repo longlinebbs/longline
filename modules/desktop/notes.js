@@ -1,7 +1,7 @@
 // Notes: plain words that a member keeps for themselves, in the Notepad or stuck on the desktop. Nobody else can see them.
 import { all, get, run } from '../../lib/db.js';
 import { bus, int, isGuest, limit, need, now, text } from '../../lib/core.js';
-const MOST = 200, COLORS = ['yellow', 'green', 'blue', 'pink'], own = l => { need(!isGuest(l.user), 'Open an account to keep notes.', 403); return l.user.id; };
+const MOST = 200, COLORS = ['yellow', 'green', 'blue', 'pink'], own = l => { need(!isGuest(l.user), 'Create an account to keep notes.', 403); return l.user.id; };
 const show = n => ({ id: n.id, body: n.body, color: n.color, pin: !!n.pin, shut: !!n.shut, at: n.at }), find = (l, id) => get('SELECT * FROM notes WHERE id=? AND uid=?', int(id), own(l));
 export const list = l => all('SELECT * FROM notes WHERE uid=? ORDER BY at DESC, id DESC', own(l)).map(show);
 // `at` is when the page last had it. If it has been saved since from somewhere else, nothing is written, and the page gets the other one to choose from.

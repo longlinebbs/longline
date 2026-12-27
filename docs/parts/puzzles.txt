@@ -41,7 +41,7 @@ FOR THE SYSOP   (Console, Modules, Daily Puzzle Arcade)
 today and the next 14 days. Replace puts another in the place of one you do not
 like. If it is today's, everybody starts that one again, and nobody is paid twice.
 
-Guests can play. They are not ranked and get no credits. One who opens an account
+Guests can play. They are not ranked and get no credits. One who creates an account
 keeps the points and the days in a row, and is ranked from the next puzzle on.
 
 If you use Bounties, this can be the game for one. It counts points.

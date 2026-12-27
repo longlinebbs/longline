@@ -32,6 +32,10 @@ test('Files arrive whole, over a clean line and over a bad one', async () => {
     assert.deepEqual(done.map(f => f.name), ['nasty.bin', 'empty.txt', 'last.txt']); assert.equal(began, 3, 'what they do not want is not begun'); assert.ok(got['nasty.bin'].equals(NASTY)); assert.equal(got['empty.txt'].length, 0); assert.equal(String(got['last.txt']), 'the end');
   }
 });
+test('An offer that was spoiled on the way is made again', async () => {
+  const files = [write('one.txt', 'one'), write('two.txt', 'two')]; let hit = 0; const got = {}, [s, r] = pair(d => { if (d.includes('two.txt') && !hit++) d[1] ^= 0x21; return d; }), t = Date.now(), [done] = await Promise.all([s.send(files), r.receive(keep(got))]);
+  assert.deepEqual([done.length, String(got['one.txt']), String(got['two.txt'])], [2, 'one', 'two']); assert.ok(hit > 1 && Date.now() - t < 40000);
+});
 test('Stopping, silence and orders to run something all end it', async () => {
   const f = [write('a.bin', NASTY)]; let z = new Zmodem({ write() {} }); let p = z.send(f); await sleep(20); z.feed(Buffer.from('\x18\x18\x18\x18\x18')); await assert.rejects(p, e => e instanceof Stopped && e.why === 'stopped');
   z = new Zmodem({ write() {}, typed: true }); p = z.send(f); await sleep(20); z.feed(Buffer.from('\x1b')); await assert.rejects(p, { why: 'stopped' }, 'ESC will do before it has begun');

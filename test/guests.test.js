@@ -5,7 +5,7 @@ import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { board, sleep, until } from './helpers.js';
-let b, boss, ann; const no = (p, re) => assert.rejects(p, e => re.test(e.message) || assert.fail(`wrong refusal: ${e.message}`)), JOIN = /Open an account to do that/;
+let b, boss, ann; const no = (p, re) => assert.rejects(p, e => re.test(e.message) || assert.fail(`wrong refusal: ${e.message}`)), JOIN = /Create an account to do that/;
 const visit = async () => { const r = await b.post('/api/guest', {}); if (r.status !== 200) throw new Error(r.body.error); return b.dial(r.cookie); };
 const set = values => boss.call('admin.config', { values });
 before(async () => { b = await board({ signup_limit: 100 }); boss = await b.login('Boss', 'sysop-pass'); ann = await b.join('Ann'); }); after(() => b.stop());
@@ -17,8 +17,8 @@ test('a guest reads, watches and plays', async () => {
   await g.call('home.get'); await g.call('videos.list'); await g.call('libs.list'); await g.call('polls.list'); await g.call('search.find', { q: 'Come' }); await g.call('trivia.enter'); await g.call('trivia.start'); await g.call('casino.enter', { room: 'slots' }); await g.call('ashreach.create', { race: 0, cls: 0 }); g.ws.close();
 });
 test('the terminal opens games to guests and nothing else', async () => {
-  const g = await visit(), term = go => new Promise(ok => { let s = ''; const ws = new WebSocket(`${b.url.replace('http', 'ws')}/term?cols=80&rows=25${go ? '&go=' + go : ''}`, { headers: { cookie: g.cookie, origin: b.url } }); ws.binaryType = 'arraybuffer'; setTimeout(() => ws.close(), 8000).unref(); ws.onmessage = e => { s += typeof e.data === 'string' ? e.data : new TextDecoder().decode(e.data); if (/Saltmere|Open an account/.test(s)) { setTimeout(() => { ws.close(); ok(s); }, 100); } }; ws.onclose = () => ok(s); });
-  assert.match(await term('module:undertow'), /Saltmere/); for (const go of ['', 'module:forums', 'module:chat', 'module:wall', 'module:mail', 'module:account', 'door:x', 'module:nothing']) assert.match(await term(go), /Open an account/, go); g.ws.close();
+  const g = await visit(), term = go => new Promise(ok => { let s = ''; const ws = new WebSocket(`${b.url.replace('http', 'ws')}/term?cols=80&rows=25${go ? '&go=' + go : ''}`, { headers: { cookie: g.cookie, origin: b.url } }); ws.binaryType = 'arraybuffer'; setTimeout(() => ws.close(), 8000).unref(); ws.onmessage = e => { s += typeof e.data === 'string' ? e.data : new TextDecoder().decode(e.data); if (/Saltmere|Create an account/.test(s)) { setTimeout(() => { ws.close(); ok(s); }, 100); } }; ws.onclose = () => ok(s); });
+  assert.match(await term('module:undertow'), /Saltmere/); for (const go of ['', 'module:forums', 'module:chat', 'module:wall', 'module:mail', 'module:account', 'door:x', 'module:nothing']) assert.match(await term(go), /Create an account/, go); g.ws.close();
 });
 // What the larger parts show to guests. Each has tests of its own for what is in the answers.
 const PARTS = { achievements: ['hall', 'open'], charter: ['herald', 'table'], city: ['see'], daily: ['read', 'archive', 'find', 'pic'], exchange: ['floor', 'paper', 'share', 'table', 'streets', 'firms'], homepages: ['street', 'visit', 'entry', 'photo'], longnet: ['home', 'games'], market: ['list', 'far', 'thumbs', 'view', 'pic', 'seller'], mystery: ['now', 'old', 'pic', 'library', 'ranks'], pets: ['houses', 'visit', 'contest'], puzzles: true, radio: ['see', 'tune', 'leave'], realms: ['look', 'chronicle', 'table', 'hall'], theater: ['see', 'sit', 'leave'], tourneys: ['list', 'past'] };
@@ -33,7 +33,7 @@ test('guests cannot be signed in to, written to, named or listed', async () => {
   const g = await visit(), name = (await g.call('shell')).me.name; for (const pass of ['', 'x', 'undefined', 'password']) assert.equal((await b.post('/api/login', { name, pass })).status, 401); await no(ann.call('mail.send', { to: name, subject: 'x', body: 'x' }), /no mailbox/);
   for (const n of ['Guest', 'Guest 1234', 'guest99', 'G.u.e.s.t 7']) assert.equal((await b.post('/api/signup', { name: n, pass: 'caller-pass' })).status >= 400, true, n); assert.ok(!(await ann.call('registry.list')).rows.some(r => /^Guest/.test(r.name))); assert.ok(!(await boss.call('admin.list', { e: 'users' })).rows.some(r => /^Guest/.test(r.name))); g.ws.close();
 });
-test('a guest who opens an account keeps their games; one who leaves is forgotten', async () => {
+test('a guest who creates an account keeps their games; one who leaves is forgotten', async () => {
   const g = await visit(); await g.call('mud.create', { kin: 'human', cls: 'warden', hue: 1, hair: 1 }).catch(() => {}); await g.call('ashreach.create', { race: 1, cls: 1 }); const id = (await g.call('shell')).me.id; await g.call('ashreach.leave');
   assert.equal((await b.post('/api/keep', { name: 'Ann', pass: 'caller-pass' }, g.cookie)).status, 400); assert.equal((await b.post('/api/keep', { name: 'Gwen', pass: 'short' }, g.cookie)).status, 400); const r = await b.post('/api/keep', { name: 'Gwen', pass: 'caller-pass' }, g.cookie); assert.equal(r.status, 200); g.ws.close();
   assert.equal((await b.post('/api/keep', { name: 'Again', pass: 'caller-pass' }, g.cookie)).status, 401, 'the guest pass is used up'); const w = await b.login('Gwen', 'caller-pass'), s = await w.call('shell'); assert.equal(s.me.id, id); assert.equal(s.me.guest, false); assert.equal(s.me.class, 'MEMBER'); assert.ok(s.me.keys.includes('POST')); assert.deepEqual(await w.call('ashreach.enter'), { ok: true }); w.ws.close();

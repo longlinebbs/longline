@@ -48,7 +48,7 @@ const told = e => e.uid ? api.tell(e.uid, { changed: true }) : api.broadcast({ c
 // Everybody who asked to be reminded hears when it moves or is called off, if they can still see it and it had not passed.
 function hear(e, d) { for (const { uid } of all('SELECT uid FROM event_reminders WHERE event=?', e.id)) { const u = userById(uid); if (u?.status === 'active' && sees(u, e) && !e.uid) tell(uid, 'event', { id: e.id, title: e.title, to: e.dest, ...d }); } }
 function save(l, a) {
-  need(!isGuest(l.user), 'Open an account to use the calendar.', 403); const old = a.id ? find(l, a.id) : null, mine = old ? !!old.uid : !!a.mine; need(old ? changes(l, old) : mine || mayAdd(l), 'Only the sysop puts up events for everybody.', 403); limit('event:' + l.user.id, 60, 600000);
+  need(!isGuest(l.user), 'Create an account to use the calendar.', 403); const old = a.id ? find(l, a.id) : null, mine = old ? !!old.uid : !!a.mine; need(old ? changes(l, old) : mine || mayAdd(l), 'Only the sysop puts up events for everybody.', 403); limit('event:' + l.user.id, 60, 600000);
   need(old || !mine || get('SELECT COUNT(*) n FROM events WHERE uid=?', l.user.id).n < 500, 'You can keep 500 appointments. Delete some first.');
   const v = { title: str(a.title, 80), note: text(a.note, 1000), at: Math.floor(int(a.at) / MIN) * MIN, ends: Math.floor(int(a.ends) / MIN) * MIN, dest: place(a.to), repeat: Object.hasOwn(STEP, a.repeat || '') ? a.repeat : '', lock: mine ? '' : str(a.lock, 100).toUpperCase(), tz: old && a.rezone !== true ? old.tz : zone(a.tz) }; need(v.title, 'Give it a title.'); need(v.at > 0 && v.at < now() + 1100 * DAY, 'Say when it starts, within three years.'); v.ends ||= v.at + 60 * MIN; need(v.ends > v.at, 'It has to end after it starts.'); need(v.ends - v.at <= 14 * DAY && (!v.repeat || v.ends - v.at <= STEP[v.repeat] * DAY), v.repeat ? 'It has to end before the next one starts.' : 'It can last two weeks at most.');
   // The event and its reminder are kept together, or neither is. An event keeps the clock of the place where it was made, wherever it is changed from, unless `rezone` asks for another.
@@ -69,7 +69,7 @@ const toldOf = v => { if (typeof v === 'number') return v ? [v] : []; try { cons
 // The times to remind somebody of now: those that begin soon enough and are not over.
 const due = (e, before, t) => { if (e.cancelled) return []; const off = new Set(skipped(e)); return times(e, t, t + before * MIN + 1).filter(at => !off.has(at)); };
 export function remind(l, { id, before }) {
-  need(!isGuest(l.user), 'Open an account to be reminded.', 403); const e = find(l, id); if (before === null || before === undefined) { run('DELETE FROM event_reminders WHERE uid=? AND event=?', l.user.id, e.id); return { before: null }; }
+  need(!isGuest(l.user), 'Create an account to be reminded.', 403); const e = find(l, id); if (before === null || before === undefined) { run('DELETE FROM event_reminders WHERE uid=? AND event=?', l.user.id, e.id); return { before: null }; }
   need(BEFORE.includes(before), 'Choose when to be reminded.'); need(next(e), 'That is over, or has been called off.'); limit('remind:' + l.user.id, 60, 600000);
   // Asking when the moment has passed already, five minutes before it starts for example, counts as told. They know.
   run('INSERT INTO event_reminders(uid,event,before,told,pushed) VALUES(?,?,?,?,?) ON CONFLICT(uid,event) DO UPDATE SET before=excluded.before, told=excluded.told, pushed=excluded.pushed', l.user.id, e.id, before, ...Array(2).fill(keep(due(e, before, now())))); return { before };

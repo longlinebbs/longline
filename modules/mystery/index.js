@@ -19,7 +19,7 @@ const args = (name, a) => name === 'ask' ? { ...a, who: person(a?.name) } : name
 // Tells every open page that something has changed, but not what.
 const nudge = () => api.broadcast({ news: true });
 export async function discuss(l, { forum, text, no }) {
-  const w = who(l); api.need(!w.guest, 'Open an account to do that.'); api.need(M, 'This Longline has no way to open one from here. Open a thread in the forums yourself.'); const c = cr.now(w).now; api.need(c, 'There is no case at the moment.'); api.need(Number(no) === c.no, 'That case is over, and another one has begun. Nothing was posted.'); api.need(!opening, 'Somebody is opening it at this moment.'); opening = true; try { api.need(!c.thread, 'There is a discussion already.');
+  const w = who(l); api.need(!w.guest, 'Create an account to do that.'); api.need(M, 'This Longline has no way to open one from here. Open a thread in the forums yourself.'); const c = cr.now(w).now; api.need(c, 'There is no case at the moment.'); api.need(Number(no) === c.no, 'That case is over, and another one has begun. Nothing was posted.'); api.need(!opening, 'Somebody is opening it at this moment.'); opening = true; try { api.need(!c.thread, 'There is a discussion already.');
   const r = await M.callModule(l, 'forums', 'start', { forum: Number(forum), subject: `Case ${c.no}: ${c.title}`.slice(0, 120), body: String(text || '').trim().slice(0, 4000) || 'What do you make of it?' }); return cr.act(w, 'thread', { no: c.no, id: r.thread }); } finally { opening = false; }
 }
 export const forums = async l => { if (!M || guest(l)) return []; try { return (await M.callModule(l, 'forums', 'list', {})).filter(f => f.write).map(f => ({ id: f.id, name: f.name })); } catch { return []; } };

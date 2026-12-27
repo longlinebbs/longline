@@ -43,7 +43,7 @@ export async function test(l, { value }) {
 
 /* ---------- a member's address ---------- */
 const row = uid => get('SELECT * FROM emails WHERE uid=?', uid), confirmed = uid => { const r = row(uid); return r?.at ? r.addr : ''; };
-const person = l => { need(!isGuest(l.user), 'Open an account first.', 403); return l.user.id; };
+const person = l => { need(!isGuest(l.user), 'Create an account first.', 403); return l.user.id; };
 const devices = uid => all('SELECT id,label,at,session FROM pushes WHERE uid=? ORDER BY at DESC', uid);
 export function mine(l) { const uid = person(l), r = row(uid), here = l.session ? sha(l.session) : '-'; return { mail: mailReady(), reset: resetReady(), addr: r?.at ? r.addr : '', want: r?.want || '', coded: !!r?.code && r.code_at > now() - HOUR, letter: r?.want && letters.get(uid) || null, digest: r ? !!r.digest : true, weekly: !!r?.weekly, offerWeekly: !!cfg('weekly'), push: cfg('push') && publicKey(), devices: devices(uid).map(({ session, ...d }) => ({ ...d, here: session === here })) }; }
 async function sure(l, pass) { try { await authenticate(l.user.name, pass, null, l.ip); } catch (e) { if (e.code !== 428) throw e.code === 401 ? new Fail('That is not your current password.', 401) : e; } }

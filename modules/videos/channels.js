@@ -5,7 +5,7 @@ import { allowed } from '../../lib/modules.js';
 import * as uploads from '../../lib/uploads.js';
 import { card, COLS, isMod, mayEnter, openVideo, takePicture } from './service.js';
 
-const LIVE = `v.status='ready' AND v.approved=1`, member = l => { mayEnter(l); need(!isGuest(l.user), 'Open an account first.', 403); return l.user.id; };
+const LIVE = `v.status='ready' AND v.approved=1`, member = l => { mayEnter(l); need(!isGuest(l.user), 'Create an account first.', 403); return l.user.id; };
 const followers = uid => get(`SELECT COUNT(*) n FROM video_follows f JOIN users u ON u.id=f.uid WHERE f.channel=? AND u.status='active'`, uid).n, following = (l, uid) => !!get('SELECT 1 FROM video_follows WHERE uid=? AND channel=?', l.user.id, uid);
 const face = u => { const c = get('SELECT * FROM video_channels WHERE uid=?', u.id); return { uid: u.id, who: u.name, name: c?.name || u.name, descr: c?.descr || '', pic: c?.pic || 0 }; };
 const person = who => { const u = userByName(who); need(u && !isGuest(u) && u.status !== 'pending', 'There is no member by that name.', 404); return u; };

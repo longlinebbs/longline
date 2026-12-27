@@ -23,7 +23,7 @@ export function check(v, old) {
   need(plain(v.questions) === plain(old.questions), 'People have voted in this poll, so its questions and choices have to stay as they are, or their votes would come to mean something else. To ask something else, close this one and add another.', 409);
 }
 export function vote(l, { id, answers, asked }) {
-  need(!isGuest(l.user), 'Open an account to vote.', 403);
+  need(!isGuest(l.user), 'Create an account to vote.', 403);
   const p = poll(l, id); need(p.open, 'This poll has closed.'); need(!get('SELECT 1 FROM ballots WHERE poll=? AND uid=?', p.id, l.user.id), 'You have already voted in this poll.'); need(asked === undefined || JSON.stringify(p.questions) === JSON.stringify(asked), 'The questions were changed while you were reading them. Open the poll again.', 409);
   const out = p.questions.map((q, i) => {
     const a = answers?.[i]; if (q.kind === 'text') return text(a, 2000);

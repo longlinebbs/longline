@@ -27,7 +27,7 @@ export default {
   rpc: Object.fromEntries(Object.entries({
     list, open: (l, { id, day }) => ark.open(l.user.id, id, day), act: (l, d) => act(l, d, 'web'),
     scores(l, { yesterday }) { const d = yesterday ? shift(ark.today(), -1) : ark.today(); return { ...ark.scores(d), streaks: ark.streaks(), shared: ark.shared(d), answers: yesterday ? ark.answers(d) : null, answersIn: yesterday ? ark.answersIn(d) : 0 }; },
-    share(l, { id, day }) { api.need(who(l).ranked, 'Open an account to show your results to others.'); const t = ark.share(l.user, String(id), day ? String(day) : undefined); api.broadcast({ scores: true }); return t; },
+    share(l, { id, day }) { api.need(who(l).ranked, 'Create an account to show your results to others.'); const t = ark.share(l.user, String(id), day ? String(day) : undefined); api.broadcast({ scores: true }); return t; },
     text: (l, { id, day }) => ark.shareText(l.user.id, String(id), day ? String(day) : undefined),
     prefs(l, { streaks, listed }) { ark.prefs(l.user.id, { streaks, listed }); api.broadcast({ scores: true }); return list(l); },
     queue(l, { day }) { boss(l); return ark.queue(day || ark.today()); }, replace(l, { day, id }) { replace(l, day, id); return ark.queue(day); },

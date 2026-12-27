@@ -12,9 +12,9 @@ export async function email(l, t, n) {
 }
 export async function account(l, t, ui) {
   for (;;) {
-    if (isGuest(l.user)) { // nothing to change yet, so this is where a guest opens an account
-      t.say(); t.rule('Your account'); t.say(`|07You are ${safe(l.user.name)}. Open an account to post, chat and vote. It keeps what you have won in the games.`); t.say();
-      const k = await t.pick('|14O|03pen an account, |14C|03olour on or off, |14X|03 to leave: |15', ['O', 'C', 'X', '\r']); if (k === 'X' || k === '\r') return;
+    if (isGuest(l.user)) { // nothing to change yet, so this is where a guest creates an account
+      t.say(); t.rule('Your account'); t.say(`|07You are ${safe(l.user.name)}. Create an account to post, chat and vote. It keeps what you have won in the games.`); t.say();
+      const k = await t.pick('|03Create an |14A|03ccount, |14C|03olour on or off, |14X|03 to leave: |15', ['A', 'O', 'C', 'X', '\r']); if (k === 'X' || k === '\r') return;
       try { if (k === 'C') t.colour = !t.colour; else await ui.keep(); } catch (e) { oops(t, e); } continue;
     }
     const u = me(l.user), reg = allowed(l, 'registry'); t.say(); t.rule('Your account'); t.say(`|03Class   |15${safe(u.class)}`); t.say(`|03Credits |15${u.credits}${u.rate ? ` |08(${u.rate} a minute)` : ''}`); t.say(`|03Today   |15${u.day_min} minutes${u.daily_min ? ` of ${u.daily_min}` : ''}`); t.say(`|03Keys    |07${u.keys.join(' ')}`); const x = allowed(l, 'notices') && modules.get('notices').x, n = x && x.mailReady() ? x : null, d = n?.mine(l); if (n) t.say(`|03E-mail  ${d.addr ? `|15${safe(d.addr)}` : d.want ? `|07${safe(d.want)}, not confirmed yet` : '|08none, so only the sysop can help if you forget your password'}`); t.say(); const k = await t.pick(`|14P|03assword, ${reg ? '|14E|03dit registry entry, ' : ''}${n ? '|14M|03y e-mail address, ' : ''}|14C|03olour on or off, |14X|03 to leave: |15`, ['P', ...(reg ? ['E'] : []), ...(n ? ['M'] : []), 'C', 'X', '\r']);

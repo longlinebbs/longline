@@ -13,7 +13,7 @@ import { pack, unpack } from './packet.js';
 const cfg = k => setting('qwk', k), DAY = 864e5, KEEP = DAY, MOST = 16 * 1048576; let store; export const setStore = s => { store = s; };
 // The short name of the board. A reader keeps the packets of each board apart by it, so it should stay as it is.
 export const boardId = () => (cfg('id') || String(board('board_name')).normalize('NFD').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) || 'LONGLINE').toUpperCase();
-const mine = l => { need(!isGuest(l.user), 'Open an account to take messages with you.', 403); return l.user; };
+const mine = l => { need(!isGuest(l.user), 'Create an account to take messages with you.', 403); return l.user; };
 const LETTERS = ['auto', 'dos', 'utf8'], prefs = u => ({ off: [], mail: true, letters: 'auto', ...store.get('u:' + u.id, {}) }), file = u => path.join(dataDir, 'tmp', `qwk-${u.id}.zip`), has = (l, id) => allowed(l, id);
 const last = u => { const p = store.get('p:' + u.id, null); if (!p || p.at < now() - KEEP) return null; try { statSync(file(u)); return p; } catch { return null; } };
 const open = l => has(l, 'forums') ? forums.list(l) : [];

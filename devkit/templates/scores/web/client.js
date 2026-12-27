@@ -17,7 +17,7 @@ export function mount(root, host) {
     die.setAttribute('aria-label', me?.last ? `The die shows ${me.last}` : 'A die');
     roll.disabled = !me?.left;
     bank.disabled = !me?.now;
-    status.textContent = !me ? 'Open an account to play.'
+    status.textContent = !me ? 'Create an account to play.'
       : won ? `${won} points are safe. ${left(me)}`
       : me.last === 1 ? `A one. The round is lost. ${left(me)}`
       : me.now ? `${me.now} points in this round. Roll again, or bank it?`

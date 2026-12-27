@@ -32,7 +32,7 @@ function daily(l) {
   return { day: d.day, cat: q.cat, q: q.q, a: d.order.map(i => q.a[i]), guest: l.user.status === 'guest', ...(done ? { pick: mine.pick, right: d.order.indexOf(0), note: q.note, ok: mine.ok, streak: mine.streak || 0 } : {}), n: t.n, pct: t.n ? Math.round(100 * t.right / t.n) : 0 };
 }
 function answerDaily(l, { i }) {
-  api.need(l.user.status !== 'guest', 'Open an account to answer.'); const d = todays(); api.need(d, 'There is no question today.'); i = Number(i); api.need(Number.isInteger(i) && i >= 0 && i < 4, 'Pick A, B, C or D.');
+  api.need(l.user.status !== 'guest', 'Create an account to answer.'); const d = todays(); api.need(d, 'There is no question today.'); i = Number(i); api.need(Number.isInteger(i) && i >= 0 && i < 4, 'Pick A, B, C or D.');
   const was = api.store.get('da:' + l.user.id) || {}; api.need(was.day !== d.day, 'You have answered today\'s question. Come back tomorrow.');
   const ok = d.order[i] === 0, streak = ok ? (was.ok && was.day === yesterday() ? (was.streak || 0) + 1 : 1) : 0, t = api.store.get('dt:' + d.day, { n: 0, right: 0 });
   api.store.set('da:' + l.user.id, { day: d.day, pick: i, ok, streak, best: Math.max(was.best || 0, streak), name: l.user.name }); api.store.set('dt:' + d.day, { n: t.n + 1, right: t.right + (ok ? 1 : 0) }); return daily(l);
@@ -59,7 +59,7 @@ const rpc = {
 async function askDaily(l, t, ui) {
   const L = 'ABCD', show = d => { if (d.pick === undefined) return; t.say(d.ok ? `|10Right!${d.streak > 1 ? ` That is ${d.streak} days in a row.` : ''}` : `|12No. |07It was |15${ui.safe(d.a[d.right])}|07.`); if (d.note) t.say('|07' + ui.safe(d.note)); t.say(`|08${d.pct}% of ${d.n} ${d.n === 1 ? 'person' : 'people'} got it right. A new one comes tomorrow.`); };
   let d = daily(l); if (!d) return t.say('|07There is no question today.'); t.say(); t.say(`|03Question of the day  |08${ui.safe(d.cat)}`); for (const x of ui.wrap(ui.safe(d.q), Math.min(74, t.cols - 1))) t.say('|15' + x); d.a.forEach((a, i) => t.say(`  |14${L[i]} |07${ui.safe(a)}`));
-  if (d.pick !== undefined) return show(d); if (d.guest) return t.say('|07Open an account to answer.');
+  if (d.pick !== undefined) return show(d); if (d.guest) return t.say('|07Create an account to answer.');
   const k = (await t.line('|03Your answer (A to D, or Enter to skip): ')).trim().toUpperCase(); if (!L.includes(k) || !k) return; d = answerDaily(l, { i: L.indexOf(k) }); t.sound(d.ok ? 'win' : 'no'); show(d);
 }
 async function terminal(l, t, ui) {

@@ -17,7 +17,7 @@ async function one(l, t, f) {
     const k = await t.pick(`${guest ? '' : '|14D|03ownload it, '}|14O|03lder versions, or |14Enter|03 to go back: |15`, [...(guest ? [] : ['D']), 'O', '\r', 'X']);
     if (k === 'O') return olds(l, t, v);
     if (k !== 'D') return; await get(l, t, f);
-  } else if (guest) { t.say('|07Open an account to download it.'); await t.pause(); } else if (await t.yes(library.owed(l, f) ? `Make a download link? It costs ${library.owed(l, f)} credits when used.` : 'Make a download link?')) await get(l, t, f);
+  } else if (guest) { t.say('|07Create an account to download it.'); await t.pause(); } else if (await t.yes(library.owed(l, f) ? `Make a download link? It costs ${library.owed(l, f)} credits when used.` : 'Make a download link?')) await get(l, t, f);
 }
 async function get(l, t, f) { t.say(`|07Good for ${library.linkMinutes()} minutes${library.owed(l, f) ? `, and ${library.owed(l, f)} credits when used` : ''}:`); t.say(`|15${library.link(l, f.id)}`); }
 async function olds(l, t, v) { t.say(); await t.page(v.rows.map((x, i) => `|14${pad(i + 1, 3, true)} |15${safe(x.name)}  |08${size(x.size)}, ${when(x.at)}`)); const n = v.rows[num(await t.line('|03Number to read about it, or Enter to go back: ')) - 1]; if (n) await one(l, t, n); }

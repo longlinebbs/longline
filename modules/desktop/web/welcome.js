@@ -22,7 +22,7 @@ export function welcomeWindow(ctx) {
         return [hi_ ? h('p', { class: 'ld-greet' }, inline(hi_)) : null, ...l, h('div', { class: 'ld-foot' }, btn(l.every(x => x.classList.contains('done')) ? 'All done. Put this away' : 'Put this away', ctx.noSteps))];
       },
       since() {
-        const l = [], mail = count('mail'), posts = count('forums'), files = (data('libs') || []).filter(f => d.prev_call && f.at > d.prev_call).length, polls = !guest() && data('polls')?.length || 0; if (guest()) l.push(row('account', 'Open an account', '', ctx.openAccount));
+        const l = [], mail = count('mail'), posts = count('forums'), files = (data('libs') || []).filter(f => d.prev_call && f.at > d.prev_call).length, polls = !guest() && data('polls')?.length || 0; if (guest()) l.push(row('account', 'Create an account', '', ctx.openAccount));
         if (mail) l.push(row('mail', mail > 1 ? 'New letters' : 'New letter', mail, () => ctx.go('mail/unread'), true)); if (ctx.desk().drafts) l.push(row('write', plural(ctx.desk().drafts, 'letter') + ' not sent', '', () => ctx.go('mail/drafts'))); if (posts) l.push(row('forums', posts > 1 ? 'New posts' : 'New post', posts, () => ctx.go(guest() ? 'forums' : 'forums/new'))); if (files) l.push(row('files', files > 1 ? 'New files' : 'New file', files, () => ctx.go('libs'))); if (polls) l.push(row('polls', polls > 1 ? 'Polls to vote in' : 'A poll to vote in', polls > 1 ? polls : '', () => ctx.go('polls')));
         // The co-sysop and other parts that count something of their own.
         for (const m of state.mods) if (!['mail', 'forums', 'chat', 'polls', 'libs', 'desktop'].includes(m.id) && count(m.id)) l.push(row(m.id, m.name, count(m.id), () => ctx.go(m.views[0] || 'module/' + m.id)));

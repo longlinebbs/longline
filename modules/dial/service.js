@@ -73,7 +73,7 @@ export function cleaner(utf8) {
 /* ---------- a visit ---------- */
 let running = 0; const DONE = '\x1b[?1049l\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[?2004l\x1b[?7h\x1b[r\x1b(B\x1b[0m\x1b[?25h';
 export async function visit(l, t, id) {
-  need(!isGuest(l.user), 'Guests can look around and play. Open an account to visit other boards.', 403); const b = get('SELECT * FROM boards WHERE id=?', int(id)); need(mayOpen(l, b), 'That board is not on the list.', 404);
+  need(!isGuest(l.user), 'Guests can look around and play. Create an account to visit other boards.', 403); const b = get('SELECT * FROM boards WHERE id=?', int(id)); need(mayOpen(l, b), 'That board is not on the list.', 404);
   t.say(); t.rule(safe(b.name)); if (b.descr) t.say(`|07${safe(b.descr)}`); t.say(`|08${safe(b.host)}, port ${b.port}`); t.say();
   t.say('|07This is a different board, with its own members and its own rules. Telnet has no'); t.say('|07encryption, so use a password there that you use nowhere else.'); t.say('|07To come back at any time, type |14+++|07 and wait a second, or press |14Ctrl+]|07.');
   if (await t.pick('|14Enter|03 goes there, |14X|03 goes back: |15', ['\r', 'X']) === 'X') return;

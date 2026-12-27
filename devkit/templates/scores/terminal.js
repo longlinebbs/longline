@@ -2,7 +2,7 @@
 import { No } from './game.js';
 
 export async function terminal(line, term, ui, game) {
-  if (line.can('GUEST') && !line.can('SYSOP')) { term.say('|07Open an account to play.'); return term.pause(); }
+  if (line.can('GUEST') && !line.can('SYSOP')) { term.say('|07Create an account to play.'); return term.pause(); }
 
   const showTable = rows => {
     term.say();

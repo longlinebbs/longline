@@ -31,7 +31,7 @@ Use SSH keys rather than a password if you can. Port 8023 stays closed on purpos
 Copy the download to the server, then:
 
 ```
-tar xzf longline-2.39.4.tar.gz
+tar xzf longline-2.39.5.tar.gz
 cd longline
 sudo ./install.sh --domain bbs.example.org
 ```
@@ -51,11 +51,11 @@ Sign in as the sysop.
 1. **Your account:** turn on two-step sign-in. A sysop can read and change everything, so a password alone is not enough.
 2. **Console, Settings:** set the board's name and your contact e-mail or web address. It is how people who are not signed in reach you.
 3. **Console, Modules, E-mail and notices:** give the board a mail service, so that members who forget a password can choose a new one without you. [SYSOP.md](SYSOP.md#e-mail-and-notices) has the steps for Gmail and Hostinger. Do this before strangers join, because it helps only those who have added their address.
-4. **Console, Modules, Information:** read the House rules and Privacy pages and make them yours. They are shown to everyone who opens an account. The privacy note describes what the software does. What the law asks of you depends on where you and your members live, and this is not legal advice.
+4. **Console, Modules, Information:** read the House rules and Privacy pages and make them yours. They are shown to everyone who creates an account. The privacy note describes what the software does. What the law asks of you depends on where you and your members live, and this is not legal advice.
 5. **Console, Modules:** turn off what you do not want to look after. Videos and File libraries are the ones that take disk space and watching.
 6. **Console, Checkup:** everything should say Fine, or be something you have decided to live with.
 
-Then open an account from another browser and look round as a member would.
+Then create an account from another browser and look round as a member would.
 
 ## Who may join
 

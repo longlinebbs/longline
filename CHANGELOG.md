@@ -1,5 +1,16 @@
 # Changes
 
+## 2.39.5
+
+Four faults from a bug report, all in the hub's list of forums, one in file transfers, and clearer words.
+
+- Dots that lead from a name to its description, as in `FSX_GAMES...... Games`, were taken for a part of the name.
+- A forum that was in one list twice, the second time by name alone, lost its description.
+- Short lists with names such as `LOCAL.CHAT:` were not read.
+- Names of two letters, such as `AI`, were not read.
+- Over a noisy line, a ZMODEM transfer gave up when the announcement of a file was spoiled on the way. It is now sent again.
+- *Login as guest* is now *Continue as guest*, and *Open an account* is *Create an account*, on every page and in the terminal, where its key is now A. *Ask for the list of forums* is now *Request forum list*.
+
 ## 2.39.4
 
 - New mail stands out. In the list, a letter that you have not read is bold with a red **New** in front of its subject, and one that you have read is plain. The mail window of the desktop has a red dot beside new letters.
