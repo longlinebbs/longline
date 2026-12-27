@@ -1,5 +1,27 @@
 # Changes
 
+## 2.40.0
+
+**Games from anybody**
+
+- A game that runs in the browser, such as one made with Godot, can be put on the board without a line of code on the server. It has a `game.json` and a folder of files, and the board shows it in a frame that is shut off from the board: it cannot see who is signed in where, read anything, or act for the player.
+- It can ask the board who is playing, save and load for that player, keep settings on that computer, and send scores, times and achievements. The tables are on the game's page, also when nobody plays, and in a terminal. They count for that game only, because a game in a browser can always be cheated.
+- Guests can play. Nothing of theirs is kept, and they are told.
+- `longline module new NAME --game` makes a small one that works. The guide is docs/GAMES.md.
+
+**Room for big games**
+
+- A module can bring big files, such as the pictures, sounds and levels of a game, in a folder called `assets`. They go into a database of their own, `assets.db`, and from there straight to the browser, so a game of hundreds of megabytes takes none of the board's memory. A game can fetch a part of a file, and so load a level as it goes.
+- An update of a module replaces all of its big files in one go, and removing the module removes them.
+- **Megabytes of big files that one module may bring**, in the Console under Settings, says how much you allow. It begins at 250. A module's page in the Console says what it brings.
+- They are in every full backup, and not in the nightly copy of the database.
+- Large files in a module's `web` folder are no longer kept in memory either.
+- For authors: `host.asset(name)`, with module api 6. See *Big files* in docs/MODULES.md.
+
+**Other boards**
+
+- Under Modules, Forums, the sysop can list the names they have on other boards. A post without a quote is then addressed to the last other person in the thread, and not to the sysop's own name there. In a thread of nobody else, it goes to All.
+
 ## 2.39.5
 
 Four faults from a bug report, all in the hub's list of forums, one in file transfers, and clearer words.

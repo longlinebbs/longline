@@ -23,6 +23,8 @@ To share a module, pack its folder: `tar czf mygame-1.0.tar.gz mygame`.
 
 Modules run inside the server with full access. Read one before you add it.
 
+A game that runs in the browser only, such as one made with Godot, needs none of what follows and has no such access. See GAMES.md.
+
 ## The smallest useful one
 
 `modules/wall/index.js` is complete in under 25 lines. The shape is:
@@ -94,6 +96,25 @@ For sound, call `host.sound.play(name)` and put `host.sound.toggle(host.h)` some
 
 For a microphone, call `navigator.mediaDevices.getUserMedia({ audio: true })` when somebody clicks a button that says so, and stop its tracks when they are done. The browser asks them first. This works from Longline 2.24.11 on, and only over HTTPS or on the same computer. The camera and the location stay closed.
 
+### Big files
+
+Put the pictures, the sounds, the levels and the program of a large game in a folder called `assets`, beside `web`. When the module is added they go into a database of their own, `assets.db`, and never into memory, so a game of hundreds of megabytes does not weigh on the board.
+
+```js
+const music = new Audio(host.asset('sound/theme.ogg'));
+const level = await (await fetch(host.asset('levels/1.pck'))).arrayBuffer();
+```
+
+`host.asset(name)` gives the address of one, with the name as it is in the folder. A module with `views` uses `assetOf(module, name)` from `/app.js`.
+
+- A program can ask for a part of a file, with a `Range` header, and so load a level as it goes.
+- Everything in `assets` is public, like `web`.
+- A browser keeps what it has fetched until there is a new version of the module, and then fetches all of it again.
+- A new version replaces all of them in one go. Whoever has the old one open keeps its files for an hour. Removing the module removes them.
+- A board takes 250 MB from one module, unless its sysop changes that under Settings. The Module Catalog takes packages of up to 64 MB. A bigger one is put on with `longline module add`.
+- `longline module try` leaves them in your folder, so a change to one shows at once.
+- The rest of a module, without `assets`, may be 64 MB in 2,000 files.
+
 `host.call(name, args)` runs `rpc[name](line, args)` on the server. Treat `args` as hostile: check everything there, and never trust the browser to keep score. `modules/dropfour` shows both sides, and lets browser and Telnet members play each other.
 
 That is all a game needs. A module that fills a whole page at an address of its own, as the forums do, lists the addresses in `views: ['forums', 'thread']`, and its client exports `views = { forums(c), thread(c) }` in place of `mount`. `c.args` holds the rest of the address, `c.show(...)` fills the page, `c.listen(event, fn)` and `c.cleanup(fn)` end with it, and `c.moved([...])` says that the page now shows another address of its own, without drawing it again. Import what you need from `/ui.js` and `/app.js`.
@@ -144,6 +165,7 @@ The number goes up when something is added or changed, and the changes are liste
 | 3 | 2.12.1 | `api.assistant` |
 | 4 | 2.19.0 | `playing`. Leave `api: 3` if you do not need it, and older boards stay happy. |
 | 5 | 2.30.0 | `hits`, the fourth argument of `terminal`, and `ui.open(module, what)`, which opens another module, at `what` if you give it. Leave a lower number if you do not need them. |
+| 6 | 2.40.0 | `host.asset`, the `assets` folder, and games with a `game.json` |
 
 ## What `api` offers
 

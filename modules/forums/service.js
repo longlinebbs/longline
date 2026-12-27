@@ -12,8 +12,10 @@ const slow = (l, away) => { if (!away) limit('post:' + l.user.id, cfg('rate'), 3
 const wires = new Map(), wire = f => [...wires.values()].find(w => w.has(f)); export const setWire = w => { wires.set(w.id, w); }; const shared = (l, f) => wire(f)?.net(f, l) || undefined, abroad = (l, f) => { wire(f)?.may(l, f); };
 // Which post a new one answers: the one it quotes, or else the last one before it that somebody else wrote.
 export function answers(id, thread, body) {
-  const uid = get('SELECT uid FROM posts WHERE id=?', id)?.uid, before = all('SELECT id,uid,who,body FROM posts WHERE thread=? AND id<? AND deleted=0 ORDER BY id DESC LIMIT 60', thread, id), q = body.split('\n').find(x => /^>+\s*\S{2}/.test(x))?.replace(/^>+\s*/, '').trim(); return q && before.find(x => x.body.split('\n').some(y => y.trim() === q)) || before.find(x => x.uid !== uid) || before[0];
+  const uid = get('SELECT uid FROM posts WHERE id=?', id)?.uid, before = all('SELECT id,uid,who,body FROM posts WHERE thread=? AND id<? AND deleted=0 ORDER BY id DESC LIMIT 60', thread, id), q = body.split('\n').find(x => /^>+\s*\S{2}/.test(x))?.replace(/^>+\s*/, '').trim(); return q && before.find(x => x.body.split('\n').some(y => y.trim() === q)) || before.find(x => x.uid !== uid && !mine(uid, x)) || (before[0] && { ...before[0], own: true });
 }
+// Whether a post from another board is by the sysop who writes now. Anybody else who writes to that name means the sysop.
+const mine = (uid, p) => !p.uid && hasKey(userById(uid), 'SYSOP') && String(setting('forums', 'also')).split('\n').some(n => n.trim() && n.trim().toLowerCase() === p.who.toLowerCase());
 const isMod = (l, f) => l.can('OPERATOR') || (!!f.mod_lock && l.can(f.mod_lock));
 // Somebody who follows a link into the middle of a thread has read that page, and not the ones before it. `upto` says how far they have read without a gap, and
 // what they read beyond that is kept as stretches of its own until the gap is closed.

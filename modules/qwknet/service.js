@@ -28,7 +28,7 @@ export const wire = {
   // A new post waits for the next exchange.
   wrote({ id, thread, forum, body }) {
     const conf = get('SELECT conf FROM forums WHERE id=?', forum)?.conf; if (!conf) return; const p = forums.answers(id, thread, body);
-    run(`INSERT INTO netmsgs(mid,conf,post,state,ref,who_to,at) VALUES(?,?,?,'wait',?,?,?)`, `<${id}.${now().toString(36)}@${site().toLowerCase().replace(/[^a-z0-9.-].*$/, '') || `${myId().toLowerCase()}.longline`}>`, conf, id, p ? get('SELECT mid FROM netmsgs WHERE post=?', p.id)?.mid || '' : '', p ? p.who.split('@')[0] : 'All', now());
+    run(`INSERT INTO netmsgs(mid,conf,post,state,ref,who_to,at) VALUES(?,?,?,'wait',?,?,?)`, `<${id}.${now().toString(36)}@${site().toLowerCase().replace(/[^a-z0-9.-].*$/, '') || `${myId().toLowerCase()}.longline`}>`, conf, id, p ? get('SELECT mid FROM netmsgs WHERE post=?', p.id)?.mid || '' : '', p && !p.own ? p.who.split('@')[0] : 'All', now());
   },
 };
 

@@ -1,0 +1,41 @@
+// The page of a game that runs in a frame. The frame has an origin of its own: it cannot see this page, its cookie or anything else of the board, and
+// asks for what it needs with messages. Only the calls below exist for it, and each of them is about this game and this player alone.
+import { h, head, plural, size, stamp } from './ui.js';
+import { assetOf, call, onModule, state } from './app.js';
+
+const SANDBOX = 'allow-scripts allow-pointer-lock allow-orientation-lock', MOST = 65536, two = n => String(n).padStart(2, '0');
+const shown = (s, v) => { if (s.type !== 'time') return Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 }); const c = Math.round(v / 10), hr = Math.floor(c / 360000), m = Math.floor(c / 6000) % 60; return `${hr ? `${hr}:${two(m)}` : m}:${two(Math.floor(c / 100) % 60)}.${two(c % 100)}`; };
+export async function play(c, i) {
+  const g = i.play, ask = (fn, args) => call('module.call', { id: i.id, fn, args }), me = await ask('hello'); if (c.gone) return; const guest = me.guest, box = `ll-game:${i.id}:${guest ? 'guest' : me.id}`; let frame = null, tables = {}, sent = [];
+  // Settings stay on this computer. Where the browser keeps nothing, they last as long as the page.
+  let set = {}; try { set = JSON.parse(localStorage.getItem(box) || '{}') || {}; } catch { /* none */ } const saveSet = () => { try { localStorage.setItem(box, JSON.stringify(set)); } catch { /* full, or not allowed */ } };
+  // A game that asks without end must not use up what its player may ask of the board.
+  const often = () => { const t = Date.now(); sent = sent.filter(x => t - x < 10000); if (sent.length >= 60) throw new Error('Too many requests. A game can make 60 in ten seconds.'); sent.push(t); }, small = v => { if (JSON.stringify(v ?? null).length > MOST) throw new Error('That is too much at once. The most is 64 KB.'); return v; }, key = k => { if (typeof k !== 'string' || !/^[\w.-]{1,60}$/.test(k)) throw new Error('A key has up to 60 letters, numbers, dots, dashes and underscores.'); return k; };
+  const calls = {
+    hello: () => ({ player: { id: me.id, name: me.name, guest }, board: state.name, settings: set }),
+    set(k, v) { key(k); const next = { ...set, [k]: small(v) }; if (JSON.stringify(next).length > MOST) throw new Error('The settings of a game can take 64 KB.'); set = next; saveSet(); return true; },
+    // Nothing of a guest is kept. The game hears that, and goes on.
+    save: (k, v) => guest ? false : (often(), ask('save', { key: key(k), value: small(v) })), load: k => guest ? null : (often(), ask('load', { key: key(k) })), keys: () => guest ? [] : (often(), ask('keys')), remove: k => guest ? false : (often(), ask('remove', { key: key(k) })),
+    score: (k, v) => guest ? { best: v, record: false, place: null, count: 0, saved: false } : (often(), ask('score', { key: key(k), value: v }).then(r => ({ ...r, saved: true }))), top: (k, n) => (often(), ask('top', { key: key(k), n: Number(n) || 10 })),
+  };
+  const heard = async e => {
+    if (!frame || e.source !== frame.contentWindow) return; const d = e.data; if (!d || d.longline !== 1 || !Number.isInteger(d.id)) return; const say = x => e.source.postMessage({ longline: 1, id: d.id, ...x }, '*');
+    try { if (typeof d.what !== 'string' || !Object.hasOwn(calls, d.what)) throw new Error('There is no such call.'); say({ value: await calls[d.what](...(Array.isArray(d.args) ? d.args.slice(0, 4) : [])) }); } catch (x) { say({ error: String(x.message || x) }); }
+  };
+  addEventListener('message', heard); c.cleanup(() => { removeEventListener('message', heard); frame?.remove(); frame = null; });
+
+  const stage = h('div', { class: 'playbox', style: `--w:${g.size[0]};--h:${g.size[1]}` }), full = h('button', { class: 'btn', hidden: true, onclick: () => { stage.requestFullscreen?.().then(() => frame?.focus(), () => {}); } }, 'Full screen'), again = h('button', { class: 'btn', hidden: true, onclick: () => start() }, 'Start again'), end = h('button', { class: 'btn', hidden: true, onclick: () => stop() }, 'Stop');
+  const start = () => { frame = h('iframe', { title: i.name, sandbox: SANDBOX, allow: 'fullscreen *; autoplay *; gamepad *', referrerpolicy: 'no-referrer', src: assetOf(i, g.page) }); frame.addEventListener('load', () => frame?.focus()); stage.replaceChildren(frame); for (const b of [full, again, end]) b.hidden = false; };
+  const stop = () => { frame = null; for (const b of [full, again, end]) b.hidden = true; stage.replaceChildren(h('div', { class: 'playstart' }, h('button', { class: 'btn primary', onclick: start }, 'Play'), h('p', {}, [g.bytes ? 'Up to ' + size(g.bytes) + ' to fetch the first time' : '', g.net.length ? 'Also fetches from ' + g.net.map(u => new URL(u).host).join(' and ') : ''].filter(Boolean).join('. ')))); };
+  const scores = h('div', { class: 'playstats' }), draw = () => {
+    const l = g.stats.filter(s => s.type !== 'done'), done = g.stats.filter(s => s.type === 'done'), mine = done.filter(s => tables[s.key]?.mine).length;
+    scores.replaceChildren(...l.map(s => { const t = tables[s.key]; return h('section', {}, h('h2', {}, s.label), t?.rows.length ? h('table', { class: 'grid' }, h('tbody', {}, [...t.rows, ...(t.mine && t.mine.place > t.rows.length ? [t.mine] : [])].map(r => h('tr', { class: r.me ? 'mine' : '' }, h('td', { class: 'num' }, r.place), h('td', {}, r.name), h('td', { class: 'num' }, shown(s, r.value)), h('td', { class: 'quiet' }, stamp(r.at)))))) : h('p', { class: 'quiet' }, 'Nobody yet.')); }),
+      ...(done.length ? [h('section', {}, h('h2', {}, 'Achievements'), guest ? null : h('p', { class: 'quiet' }, `You have ${mine} of ${done.length}.`), h('ul', { class: 'playdone' }, done.map(s => { const t = tables[s.key]; return h('li', { class: t?.mine ? 'have' : '' }, h('b', {}, s.label), h('span', { class: 'quiet' }, `${t?.mine ? 'You have it. ' : ''}${t?.count ? `${plural(t.count, 'player')} so far` : 'Nobody yet'}`)); })))] : []));
+  }, load = async () => { if (!g.stats.length) return; try { tables = await ask('tables'); if (!c.gone) draw(); } catch { /* the next one will do */ } };
+  let due = null; c.cleanup(onModule(i.id, d => { if (d.stat !== undefined && !due) due = setTimeout(() => { due = null; if (c.gone) return; load(); frame?.contentWindow?.postMessage({ longline: 1, event: 'scores', data: d.stat }, '*'); }, 800); })); c.cleanup(() => clearTimeout(due));
+  // As large as fits in what is seen of the page, or of its window on the desktop.
+  const fit = () => { let p = stage.parentElement; while (p && !/auto|scroll/.test(getComputedStyle(p).overflowY)) p = p.parentElement; const seen = p && p !== document.body && p !== document.documentElement ? [p.clientHeight, p.getBoundingClientRect().top - p.scrollTop] : [innerHeight, -scrollY]; stage.style.setProperty('--room', `${Math.max(160, seen[0] - (stage.getBoundingClientRect().top - seen[1]) - 16)}px`); return p; };
+  // The page does not hear a click inside the frame, only that it has lost the keyboard to it. Its window comes to the front then, as for any other click.
+  const into = () => setTimeout(() => { if (frame && document.activeElement === frame) stage.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }); addEventListener('blur', into); addEventListener('resize', fit); let eye = null; c.cleanup(() => { removeEventListener('blur', into); removeEventListener('resize', fit); eye?.disconnect(); });
+  stop(); c.show(head(i.name, end, again, full), h('p', { class: 'quiet' }, i.descr, g.author ? ` By ${g.author}.` : ''), guest ? h('p', { class: 'quiet' }, 'You are here as a guest, so your scores and saved games are not kept.') : null, stage, scores); const around = fit(); if (around) { eye = new ResizeObserver(() => fit()); eye.observe(around); } await load();
+}
