@@ -1,5 +1,10 @@
 # Changes
 
+## 2.42.5
+
+- The bottom row of the full-screen editor is always the same: Esc for the menu, Ctrl-Z to save, Ctrl-Q to quote and Ctrl-Y to delete a line.
+- `/S`, `/A` and `/Q` are only for the line editor now. In the full screen they are text like any other. Ctrl-Z saves, Ctrl-Q quotes, and Esc has the rest.
+
 ## 2.42.4
 
 - The full-screen editor has its dark blue bars on black over Telnet and SSH too, whatever colors the theme of the terminal uses. Some terminals, such as the one on a Chromebook, showed pale blue on gray. The rest of the board keeps the theme's colors.

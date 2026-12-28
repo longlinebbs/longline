@@ -688,11 +688,11 @@ Over Telnet and SSH, and in the browser's terminal, members write in an editor t
 | Ctrl-Left, Ctrl-Right | A word at a time |
 | Insert or Ctrl-V | Switch between insert and overwrite |
 | Ctrl-Y, Ctrl-U | Delete a line, and restore it |
-| Ctrl-Q or `/Q` | Choose lines to quote |
-| Ctrl-Z or `/S` | Save, send or post, as the bottom row says |
+| Ctrl-Q | Choose lines to quote |
+| Ctrl-Z | Save. A letter is sent, and a post is posted |
 | Esc or Ctrl-X | A menu, also to discard the message |
 
-A member who prefers the line editor chooses it under Your account, or with `L` in the menu. In the line editor, `/F` opens the full screen. A command counts only when it is typed on its own: in the middle of pasted text it is text.
+A member who prefers the line editor chooses it under Your account, or with `L` in the menu. In the line editor, `/S` on a line of its own saves and `/F` opens the full screen. A command counts only when it is typed on its own: in the middle of pasted text it is text.
 
 When a connection ends in the middle of a message, the board keeps the text for up to 24 hours, up to five messages for each member, and asks whether to resume it when the member writes in the same part of the board again. Changes to a draft are offered with that draft. This is temporary: it is kept in memory only, so restarting the board clears it.
 
