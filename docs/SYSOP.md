@@ -344,7 +344,7 @@ It is off until you turn it on. Longline connects to a hub every few hours, send
 1. Ask the network for an address, and tell it that your board connects to the hub by itself (sysops call this polling) and that it speaks BinkP.
    - For fsxNet, fill in the form in its infopack: https://fsxnet.nz/fsxnet/join
    - For FidoNet, read its policy first, and then write to the coordinator of your region: http://fido-z1.darkrealms.ca/ for North America. Many of its forums want real names.
-2. You get an address such as `21:1/199`, the address of a hub and where it is on the Internet, and passwords: one for connecting, one for the area manager (AreaFix), and sometimes one for packets.
+2. You get an address such as `21:1/199`, the address of a hub and where it is on the Internet, and passwords: a session password for connecting, an Areafix password for its area manager, and sometimes a packet password.
 3. In the Console, under Modules, open **FidoNet** and turn it on. Fill those in, give the network its name, and save.
 4. Press **Exchange now**. It should say `0 posts sent, 0 new posts received.`
 5. Press **Request forum list**. The hub answers with a letter to you, by itself, usually five minutes later. If the hub is slow, the board looks twice more in the next half hour.

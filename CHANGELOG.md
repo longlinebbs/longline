@@ -1,5 +1,9 @@
 # Changes
 
+## 2.42.2
+
+- The passwords of FidoNet have the names that hubs use: Session password, Packet password and Areafix password. The same goes for FidoNet 2, 3 and 4. What is saved in them stays.
+
 ## 2.42.1
 
 Faults from a bug report about the new editor, and clearer words.
