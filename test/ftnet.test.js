@@ -1,38 +1,20 @@
 // FidoNet: the way two boards talk, the packets, and what must never go out.
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import crypto from 'node:crypto';
-import net from 'node:net';
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { board, until } from './helpers.js';
+import { hub } from './ftnhub.js';
 import { addr, show } from '../lib/binkp.js';
 import { zip } from '../lib/zip.js';
 import { build, read } from '../modules/ftnet/packet.js';
 
 const HUB = '1:229/426', ME = '1:229/500';
-// A hub that answers. `out` holds the files that wait for the board, and `got` what the board sent.
-async function hub() {
-  const h = { out: [], got: [], log: [], pass: 'Net-Pass', adr: HUB + '@fidonet', cram: true, drop: '', refuse: '', skip: false }; const srv = net.createServer(s => {
-    let buf = Buffer.alloc(0), cur = null, eob = false, said = false; const wait = [...h.out], ch = crypto.randomBytes(8).toString('hex'); h.tries = (h.tries || 0) + 1; s.on('error', () => {});
-    const frame = (b, top) => { const x = Buffer.alloc(2); x.writeUInt16BE((top ? 0x8000 : 0) | b.length); s.write(Buffer.concat([x, b])); }, say = (c, t) => frame(Buffer.concat([Buffer.from([c]), Buffer.from(t || '')]), true);
-    const next = () => { const f = wait[0]; if (!f) { if (!said) { said = true; say(5); } return; } say(3, `${f[0].replace(/ /g, '\\x20')} ${f[1].length} 1 0`); if (h.drop === 'half') { h.drop = ''; frame(f[1].subarray(0, f[1].length >> 1)); return setTimeout(() => s.destroy(), 50); } for (let i = 0; i < f[1].length; i += 9999) frame(f[1].subarray(i, i + 9999)); };
-    if (h.refuse) { say(8, h.refuse); return; } say(0, h.cram ? `OPT CRAM-MD5-${ch}` : 'SYS Old'); say(1, h.adr);
-    s.on('data', d => {
-      buf = Buffer.concat([buf, d]); while (buf.length >= 2) {
-        const n = buf.readUInt16BE(0) & 0x7fff, top = buf[0] & 0x80; if (buf.length < n + 2) break; const b = buf.subarray(2, n + 2); buf = buf.subarray(n + 2); if (!top) { cur.data.push(Buffer.from(b)); cur.n += b.length; if (cur.n < cur.size) continue; if (h.drop === 'got') { h.drop = ''; h.lost = Buffer.concat(cur.data); return s.destroy(); } if (h.skip) { say(10, cur.id); cur = null; continue; } h.got.push([cur.name, Buffer.concat(cur.data)]); say(6, cur.id); cur = null; continue; }
-        const t = b.subarray(1).toString(); h.log.push(`${b[0]} ${t}`); if (b[0] === 2) { const good = h.cram ? 'CRAM-MD5-' + crypto.createHmac('md5', h.pass).update(Buffer.from(ch, 'hex')).digest('hex') : h.pass; if (t !== good) { say(7, 'Bad password'); return s.end(); } say(4, 'secure'); next(); }
-        else if (b[0] === 3) { const [name, size, time] = t.split(' '); cur = { name, size: +size, n: 0, data: [], id: `${name} ${size} ${time}` }; } else if (b[0] === 6) { const f = wait.shift(); h.out.splice(h.out.indexOf(f), 1); next(); } else if (b[0] === 5) eob = true;
-        if (eob && said) s.end();
-      }
-    });
-  }); await new Promise(ok => srv.listen(0, '127.0.0.1', ok)); h.port = srv.address().port; h.close = () => srv.close(); return h;
-}
 let serial = 1; const packet = (ms, x = {}) => build({ me: HUB, hub: ME, program: 'Hub 1', messages: ms.map(m => ({ area: 'FSX_GEN', to: 'All', from: 'Gamgee', subject: 'Hello', body: 'Words', at: Date.now() - 6e4, foot: 'Far away', mid: `${HUB} ${(serial++).toString(16).padStart(8, '0')}`, ...m, ...(m.dest ? { area: '' } : {}) })), ...x });
 const sent = () => h.got.splice(0).flatMap(([, b]) => [...read(b)]);
 let h, b, boss, ann, bob, gen; const go = async () => (await boss.call('ftnet.now', { value: 'yes' })).text, set = values => boss.call('admin.module.save', { id: 'ftnet', values }), rows = async (c = ann, f = gen) => (await c.call('forums.threads', { forum: f })).rows, posts = async (c, id) => (await c.call('forums.thread', { id })).posts, inbox = async c => { const r = await c.call('mail.list', { box: 'in' }); return r.rows || r; };
-before(async () => { h = await hub(); b = await board({ board_name: 'Longline Home Board', public_url: 'https://longline.test', signup_limit: 100 }); boss = await b.login('Boss', 'sysop-pass'); ann = await b.join('Ann'); bob = await b.join('Bob'); });
+before(async () => { h = await hub(HUB + '@fidonet'); b = await board({ board_name: 'Longline Home Board', public_url: 'https://longline.test', signup_limit: 100 }); boss = await b.login('Boss', 'sysop-pass'); ann = await b.join('Ann'); bob = await b.join('Bob'); });
 after(async () => { await b?.stop(); h?.close(); });
 
 test('An address is read as it is written, and nothing else is', () => {

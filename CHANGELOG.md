@@ -1,5 +1,97 @@
 # Changes
 
+## 2.42.6
+
+Faults from a bug report about writing in the terminal.
+
+- A paste that stalls on the way, right after a line with `/S` or `/A`, no longer sends or discards the message, also in terminals that do not say what is pasted. The board says when such a line was added as text, and `/D` takes it out again.
+- Pasted text that ends in `/A`, `/S` or `/D` stays text when Enter is pressed by hand after it.
+- Signing a guestbook over Telnet: what is too long is not cut and signed any more. The board says how much is too much, and the text stays there to be shortened. The same goes for letters' addresses, chat, polls, homepages and other fields where the words matter.
+- A very long line in the line editor is refused with a reason instead of being cut at 60,000 letters, and when something does not fit in a message at all, the board says so.
+- Tabs in pasted text keep their columns in the line editor, as in the full screen.
+- The terminal in the browser takes a paste of up to 200,000 letters whole, and says so when it is more. Nothing is cut, and no emoji is split.
+- An unfinished message with 1,000 lines and one more line that was not finished does not get past the limit when it is resumed. The extra line waits until there is room, and is not lost.
+- A large paste no longer holds up the board. 60,000 letters took about three seconds, and nobody else was answered in that time.
+
+## 2.42.5
+
+- The bottom row of the full-screen editor is always the same: Esc for the menu, Ctrl-Z to save, Ctrl-Q to quote and Ctrl-Y to delete a line.
+- `/S`, `/A` and `/Q` are only for the line editor now. In the full screen they are text like any other. Ctrl-Z saves, Ctrl-Q quotes, and Esc has the rest.
+
+## 2.42.4
+
+- The full-screen editor has its dark blue bars on black over Telnet and SSH too, whatever colors the theme of the terminal uses. Some terminals, such as the one on a Chromebook, showed pale blue on gray. The rest of the board keeps the theme's colors.
+
+## 2.42.3
+
+Faults from a bug report about writing in the terminal, and clearer words.
+
+- In the line editor, `/S` in the middle of pasted text sent what came before it. Now a command that comes together with other text is text, however it arrives, and nothing that is left over answers the next question. The board also asks the terminal to say what is pasted.
+- Text pasted into the line editor stays whole, also when it is longer than 4,000 letters or has very long lines.
+- About you, the journal and guestbooks cut off what was too long and said that it was saved. Now nothing is cut: the board says how much is too much, and the text stays open.
+- A copy that says nothing new is not kept or offered any more. An older copy could come back after the draft had been changed and saved.
+- An unfinished line that begins with a slash, such as `/home`, is kept too.
+- Ctrl-U works at the longest a message can be, and no way past 1,000 lines is left in the line editor.
+- Of the five unfinished messages, the ones worked on last stay.
+- The editors say what saving does: Send for letters, Post for forums and the journal, and Save for drafts and pages.
+- FidoNet: AreaFix password, and clearer hints for the passwords.
+
+## 2.42.2
+
+- The passwords of FidoNet have the names that hubs use: Session password, Packet password and Areafix password. The same goes for FidoNet 2, 3 and 4. What is saved in them stays.
+
+## 2.42.1
+
+Faults from a bug report about the new editor, and clearer words.
+
+- The line editor sent a message by itself when it went past 1,000 lines. Now nothing is sent until the writer saves it. At 1,000 lines the board says so, and the message can still be changed, saved or discarded.
+- Changes to a draft of a letter, or to the text about yourself, that were cut off by a lost connection were thrown away when it was opened again. Now the board asks whether to resume them. They are offered only with the text they belong to, and that text stays as it was until it is saved.
+- A second lost connection, during that question or right after it, no longer takes the kept message with it. It stays until it is saved, discarded or a day old. Up to five are kept for each member.
+- In the line editor, the line somebody was still typing is kept too.
+- Ctrl-U puts a deleted line back where it was, with the cursor in the same place. After several, it brings them back one by one.
+- `/S` works however a terminal sends Enter. Pasted text that happens to have a line with `/S` in it still stays whole.
+- Backspace takes a letter together with its accent.
+- When forwarding a letter or writing in the journal, the questions come before the writing, so that a lost connection does not take the text with it.
+
+## 2.42.0
+
+**A full-screen editor over Telnet, SSH and in the browser's terminal**
+
+- Posts, letters and pages open in an editor that fills the screen. The arrow keys go anywhere in the message, so a word can be mended wherever it is. Home, End, Page Up, Page Down, Insert and Delete work too, also as SyncTERM and other BBS terminals send them.
+- Long lines go on in the next row between two words, and no line breaks are added to what was written.
+- Ctrl-Q or `/Q` shows the message being answered. Choose the lines to quote there.
+- Ctrl-Z saves, and so does `/S` on a line of its own. Esc opens a menu with everything else.
+- It opens by itself where the terminal can show it. The line editor stays for the others, and for members who prefer it: choose it under Your account, or with `L` in the menu. `/F` goes the other way.
+- News from the board shows in the bottom row, and does not disturb the text.
+- A draft of a letter, and the text about yourself on your homepage, can now be changed in the terminal. Before, a draft could only be added to.
+
+**Recovering interrupted messages**
+
+- When the connection ends while somebody is writing, the text is kept for a day. The board offers it when they write in the same part of the board again. It does not outlast a restart of the board.
+- The same goes for a post that the board does not take, for example because the thread was locked in the meantime.
+
+## 2.41.0
+
+**Several networks at once**
+
+- A board can be on up to four networks like FidoNet at the same time, such as fsxNet and HobbyNet. Under Modules there are now also FidoNet 2, 3 and 4. Each has its own address, hub, passwords, forums and times.
+- Two networks can have a forum of the same name. What is written in one never goes to the other.
+- A letter to somebody on another board goes by the network that the address belongs to.
+- The network that a board is on already stays as it is, with all its settings and posts.
+
+**Writing over Telnet and SSH**
+
+- Every BBS program ends a message in its own way. Somebody who tries another one's way, such as a line with only X or a dot, is asked whether the message is finished. Before, that line became part of the message.
+- After two blank lines, the board says once how to save. `/?` shows all the commands, and `/X`, `/SEND` and `/EXIT` save too.
+
+**The weekly letter**
+
+- A member who turned it on during a Sunday evening in America did not get the one of the next morning.
+
+**Games in the browser**
+
+- Safari no longer reports an unknown sandbox flag when a game opens.
+
 ## 2.40.3
 
 Faults from a bug report about the new games, and clearer words.

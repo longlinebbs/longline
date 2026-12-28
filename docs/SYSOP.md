@@ -335,7 +335,7 @@ From then on it goes by itself. The top of that page says how the last exchange 
 
 ## FidoNet
 
-FidoNet is the oldest network of boards, and still runs. Other networks work the same way and are easier to join, such as fsxNet. Members share forums with the other boards, and can write letters to people there. A board can be on one such network, next to one that uses QWK packets such as DOVE-Net.
+FidoNet is the oldest network of boards, and still runs. Other networks work the same way and are easier to join, such as fsxNet. Members share forums with the other boards, and can write letters to people there. A board can be on up to four such networks at the same time, next to one that uses QWK packets such as DOVE-Net.
 
 It is off until you turn it on. Longline connects to a hub every few hours, sends what waits, and gets what is there. Nobody has to connect to your board, so you open no port. The hub keeps your mail until Longline comes for it.
 
@@ -344,13 +344,23 @@ It is off until you turn it on. Longline connects to a hub every few hours, send
 1. Ask the network for an address, and tell it that your board connects to the hub by itself (sysops call this polling) and that it speaks BinkP.
    - For fsxNet, fill in the form in its infopack: https://fsxnet.nz/fsxnet/join
    - For FidoNet, read its policy first, and then write to the coordinator of your region: http://fido-z1.darkrealms.ca/ for North America. Many of its forums want real names.
-2. You get an address such as `21:1/199`, the address of a hub and where it is on the Internet, and passwords: one for connecting, one for the area manager (AreaFix), and sometimes one for packets.
+2. You get an address such as `21:1/199`, the address of a hub and where it is on the Internet, and passwords: a session password for connecting, an AreaFix password for its area manager, and sometimes a packet password.
 3. In the Console, under Modules, open **FidoNet** and turn it on. Fill those in, give the network its name, and save.
 4. Press **Exchange now**. It should say `0 posts sent, 0 new posts received.`
 5. Press **Request forum list**. The hub answers with a letter to you, by itself, usually five minutes later. If the hub is slow, the board looks twice more in the next half hour.
 6. Press **Add forums** and type the names of one or two, with spaces between them. The next exchange asks the hub for them.
 
 From then on it goes by itself.
+
+**More than one network**
+
+Under Modules there are also **FidoNet 2**, **FidoNet 3** and **FidoNet 4**. Each is for one more network, and is set up in the same way. Give each its own name, such as HobbyNet.
+
+- Every network has its own address, hub, passwords, forums, names for members, and times of exchange. Trouble at one hub does not hold up the others.
+- Two networks can have a forum of the same name. Each stays in its own group, and what is written in one never goes to the other network.
+- When more than one is on, a forum's settings in the Console also ask for the *Network of that name*. To move a forum to another network, change that. Both hubs are told.
+- A letter to `Name@21:1/199` goes by the network whose addresses begin with that number. When two of them do, it goes by the one where that board has been seen.
+- The files of the others are in `ftn/ftnet2` and so on in the data folder.
 
 **What members see**
 
@@ -667,6 +677,24 @@ Members on Telnet and SSH can get and send files without a browser, by ZMODEM. T
 - **To give up,** press ESC before it has begun, or Ctrl-X five times.
 
 The rules are those of the browser: keys, approval, credits, the largest size and the room each member has. What is too big is passed over, and the others still come. To turn it off, open **Console, Modules, File libraries**. Over Telnet a file is no more secret than anything else there. SSH protects it on the way.
+
+## Writing in the terminal
+
+Over Telnet and SSH, and in the browser's terminal, members write in an editor that fills the screen. It opens by itself when the terminal has colour on, answers when the board asks where its cursor is, and is at least 40 columns wide and 10 rows high. Other terminals get the line editor.
+
+| Key | What it does |
+|---|---|
+| Arrow keys, Home, End, Page Up, Page Down | Move through the message |
+| Ctrl-Left, Ctrl-Right | A word at a time |
+| Insert or Ctrl-V | Switch between insert and overwrite |
+| Ctrl-Y, Ctrl-U | Delete a line, and restore it |
+| Ctrl-Q | Choose lines to quote |
+| Ctrl-Z | Save. A letter is sent, and a post is posted |
+| Esc or Ctrl-X | A menu, also to discard the message |
+
+A member who prefers the line editor chooses it under Your account, or with `L` in the menu. In the line editor, `/S` on a line of its own saves and `/F` opens the full screen. A command counts only when it is typed on its own: when it comes together with other text it is text, and the board says so. Then `/D` takes it out again.
+
+When a connection ends in the middle of a message, the board keeps the text for up to 24 hours, up to five messages for each member, and asks whether to resume it when the member writes in the same part of the board again. Changes to a draft are offered with that draft. This is temporary: it is kept in memory only, so restarting the board clears it.
 
 ## Fullscreen terminal
 
