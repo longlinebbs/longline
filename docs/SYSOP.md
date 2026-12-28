@@ -335,7 +335,7 @@ From then on it goes by itself. The top of that page says how the last exchange 
 
 ## FidoNet
 
-FidoNet is the oldest network of boards, and still runs. Other networks work the same way and are easier to join, such as fsxNet. Members share forums with the other boards, and can write letters to people there. A board can be on one such network, next to one that uses QWK packets such as DOVE-Net.
+FidoNet is the oldest network of boards, and still runs. Other networks work the same way and are easier to join, such as fsxNet. Members share forums with the other boards, and can write letters to people there. A board can be on up to four such networks at the same time, next to one that uses QWK packets such as DOVE-Net.
 
 It is off until you turn it on. Longline connects to a hub every few hours, sends what waits, and gets what is there. Nobody has to connect to your board, so you open no port. The hub keeps your mail until Longline comes for it.
 
@@ -351,6 +351,16 @@ It is off until you turn it on. Longline connects to a hub every few hours, send
 6. Press **Add forums** and type the names of one or two, with spaces between them. The next exchange asks the hub for them.
 
 From then on it goes by itself.
+
+**More than one network**
+
+Under Modules there are also **FidoNet 2**, **FidoNet 3** and **FidoNet 4**. Each is for one more network, and is set up in the same way. Give each its own name, such as HobbyNet.
+
+- Every network has its own address, hub, passwords, forums, names for members, and times of exchange. Trouble at one hub does not hold up the others.
+- Two networks can have a forum of the same name. Each stays in its own group, and what is written in one never goes to the other network.
+- When more than one is on, a forum's settings in the Console also ask for the *Network of that name*. To move a forum to another network, change that. Both hubs are told.
+- A letter to `Name@21:1/199` goes by the network whose addresses begin with that number. When two of them do, it goes by the one where that board has been seen.
+- The files of the others are in `ftn/ftnet2` and so on in the data folder.
 
 **What members see**
 

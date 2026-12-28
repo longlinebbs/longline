@@ -1,5 +1,27 @@
 # Changes
 
+## 2.41.0
+
+**Several networks at once**
+
+- A board can be on up to four networks like FidoNet at the same time, such as fsxNet and HobbyNet. Under Modules there are now also FidoNet 2, 3 and 4. Each has its own address, hub, passwords, forums and times.
+- Two networks can have a forum of the same name. What is written in one never goes to the other.
+- A letter to somebody on another board goes by the network that the address belongs to.
+- The network that a board is on already stays as it is, with all its settings and posts.
+
+**Writing over Telnet and SSH**
+
+- Every BBS program ends a message in its own way. Somebody who tries another one's way, such as a line with only X or a dot, is asked whether the message is finished. Before, that line became part of the message.
+- After two blank lines, the board says once how to save. `/?` shows all the commands, and `/X`, `/SEND` and `/EXIT` save too.
+
+**The weekly letter**
+
+- A member who turned it on during a Sunday evening in America did not get the one of the next morning.
+
+**Games in the browser**
+
+- Safari no longer reports an unknown sandbox flag when a game opens.
+
 ## 2.40.3
 
 Faults from a bug report about the new games, and clearer words.

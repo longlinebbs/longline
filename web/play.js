@@ -3,7 +3,7 @@
 import { h, head, plural, size, stamp } from './ui.js';
 import { assetOf, call, onModule, state } from './app.js';
 
-const SANDBOX = 'allow-scripts allow-pointer-lock allow-orientation-lock', MOST = 65536, two = n => String(n).padStart(2, '0'), weight = v => new TextEncoder().encode(JSON.stringify(v)).length;
+const SANDBOX = 'allow-scripts allow-pointer-lock', MOST = 65536, two = n => String(n).padStart(2, '0'), weight = v => new TextEncoder().encode(JSON.stringify(v)).length;
 const shown = (s, v) => { if (s.type !== 'time') return Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 }); const c = Math.round(v / 10), hr = Math.floor(c / 360000), m = Math.floor(c / 6000) % 60; return `${hr ? `${hr}:${two(m)}` : m}:${two(Math.floor(c / 100) % 60)}.${two(c % 100)}`; };
 export async function play(c, i) {
   const g = i.play, ask = (fn, args) => call('module.call', { id: i.id, fn, args }), me = await ask('hello'); if (c.gone) return; const guest = me.guest, box = `ll-game:${i.id}:${guest ? 'guest' : me.id}`; let frame = null, tables = {}, sent = [];

@@ -9,7 +9,10 @@ const forum = (l, id) => { const f = get('SELECT * FROM forums WHERE id=?', int(
 // Replies that were written away from the board come all at once, so for those only the limit for a day holds.
 const slow = (l, away) => { if (!away) limit('post:' + l.user.id, cfg('rate'), 300000, 'You have posted a lot. Wait a few minutes.'); if (!l.can('OPERATOR')) limit('post-day:' + l.user.id, cfg('per_day'), 864e5, 'You have posted all you can today. Come back tomorrow.'); };
 // A forum that is shared with other boards. Each module for a kind of network says which are its own, and what holds there: { id, has(f), net(f, l), may(l, f), wrote(post), check(v, old) }.
-const wires = new Map(), wire = f => [...wires.values()].find(w => w.has(f)); export const setWire = w => { wires.set(w.id, w); }; const shared = (l, f) => wire(f)?.net(f, l) || undefined, abroad = (l, f) => { wire(f)?.may(l, f); };
+const wires = new Map(), wire = f => [...wires.values()].find(w => w.has(f)); export const setWire = w => { wires.set(w.id, w); };
+// Which of the networks like FidoNet a forum is on. The Console asks only when there is more than one to choose from.
+export function networks() { const used = new Set(all(`SELECT DISTINCT ftn FROM forums WHERE echo<>''`).map(x => x.ftn)), l = [...wires.values()].filter(w => w.label && (w.id === 'ftnet' || w.open() || used.has(w.id))); return l.length < 2 ? [] : [['ftn', 'Network of that name', `select:${l.map(w => `${w.id}=${w.label().replace(/[,:=]/g, ' ')}`).join(',')}`, 'Which network the name above belongs to.']]; }
+ const shared = (l, f) => wire(f)?.net(f, l) || undefined, abroad = (l, f) => { wire(f)?.may(l, f); };
 // Which post a new one answers: the one it quotes, or else the last one before it that somebody else wrote.
 export function answers(id, thread, body) {
   const uid = get('SELECT uid FROM posts WHERE id=?', id)?.uid, before = all('SELECT id,uid,who,body FROM posts WHERE thread=? AND id<? AND deleted=0 ORDER BY id DESC LIMIT 60', thread, id), q = body.split('\n').find(x => /^>+\s*\S{2}/.test(x))?.replace(/^>+\s*/, '').trim(); return q && before.find(x => x.body.split('\n').some(y => y.trim() === q)) || before.find(x => x.uid !== uid && !mine(uid, x)) || (before[0] && { ...before[0], own: true });

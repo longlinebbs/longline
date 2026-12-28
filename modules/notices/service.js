@@ -158,7 +158,7 @@ export async function tick() {
 export function stop(off, look) { const [tok, w] = String(off || '').split('.'); const r = tok && get('SELECT e.uid,u.name FROM emails e JOIN users u ON u.id=e.uid WHERE e.off=?', str(tok, 60)); need(r, 'That link is no longer in use.', 410); if (look) return { name: r.name, weekly: w === 'w' }; run(`UPDATE emails SET ${w === 'w' ? 'weekly' : 'digest'}=0 WHERE uid=?`, r.uid); return { name: r.name, done: true, weekly: w === 'w' }; }
 
 /* ---------- the weekly letter: what is new, on Monday mornings, for members who asked for it ---------- */
-const week = () => Math.floor((Date.now() / DAY + 3) / 7); // weeks begin on Monday, as Trivia's do
+const week = () => Math.floor(((now() - new Date(now()).getTimezoneOffset() * 60000) / DAY + 3) / 7); // weeks begin on Monday, where the board is. By the clock of the whole world, Sunday evening in America is already next week
 let weeklyBusy = false;
 async function sendWeekly() {
   const d = new Date(now()); if (weeklyBusy || !cfg('weekly') || !resetReady() || d.getDay() !== 1 || d.getHours() < 9 || !room(0.75)) return; weeklyBusy = true;
