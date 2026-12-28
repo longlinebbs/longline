@@ -344,7 +344,7 @@ It is off until you turn it on. Longline connects to a hub every few hours, send
 1. Ask the network for an address, and tell it that your board connects to the hub by itself (sysops call this polling) and that it speaks BinkP.
    - For fsxNet, fill in the form in its infopack: https://fsxnet.nz/fsxnet/join
    - For FidoNet, read its policy first, and then write to the coordinator of your region: http://fido-z1.darkrealms.ca/ for North America. Many of its forums want real names.
-2. You get an address such as `21:1/199`, the address of a hub and where it is on the Internet, and passwords: a session password for connecting, an Areafix password for its area manager, and sometimes a packet password.
+2. You get an address such as `21:1/199`, the address of a hub and where it is on the Internet, and passwords: a session password for connecting, an AreaFix password for its area manager, and sometimes a packet password.
 3. In the Console, under Modules, open **FidoNet** and turn it on. Fill those in, give the network its name, and save.
 4. Press **Exchange now**. It should say `0 posts sent, 0 new posts received.`
 5. Press **Request forum list**. The hub answers with a letter to you, by itself, usually five minutes later. If the hub is slow, the board looks twice more in the next half hour.
@@ -689,12 +689,12 @@ Over Telnet and SSH, and in the browser's terminal, members write in an editor t
 | Insert or Ctrl-V | Switch between insert and overwrite |
 | Ctrl-Y, Ctrl-U | Delete a line, and restore it |
 | Ctrl-Q or `/Q` | Choose lines to quote |
-| Ctrl-Z or `/S` | Save |
+| Ctrl-Z or `/S` | Save, send or post, as the bottom row says |
 | Esc or Ctrl-X | A menu, also to discard the message |
 
-A member who prefers the line editor chooses it under Your account, or with `L` in the menu. In the line editor, `/F` opens the full screen.
+A member who prefers the line editor chooses it under Your account, or with `L` in the menu. In the line editor, `/F` opens the full screen. A command counts only when it is typed on its own: in the middle of pasted text it is text.
 
-When a connection ends in the middle of a message, the board keeps the text for up to 24 hours and asks whether to resume it when the member writes in the same part of the board again. Changes to a draft are offered with that draft. This is temporary: it is kept in memory only, so restarting the board clears it.
+When a connection ends in the middle of a message, the board keeps the text for up to 24 hours, up to five messages for each member, and asks whether to resume it when the member writes in the same part of the board again. Changes to a draft are offered with that draft. This is temporary: it is kept in memory only, so restarting the board clears it.
 
 ## Fullscreen terminal
 

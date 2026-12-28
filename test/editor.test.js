@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { board, until } from './helpers.js';
 import { screen, Vt } from './screen.js';
 import { rowsIn } from '../lib/term/editor.js';
+import { homes } from '../modules/homepages/homes.js';
 import { Hangup, Term } from '../lib/term/term.js';
 
 const pause = ms => new Promise(r => setTimeout(r, ms)), UP = '\x1b[A', DOWN = '\x1b[B', LEFT = '\x1b[D', HOME = '\x1b[H', END = '\x1b[F', DEL = '\x1b[3~';
@@ -17,7 +18,7 @@ test('lines break between words, and the board adds none of its own', () => {
 
 test('writing and answering a post in the full-screen editor', async t => {
   const b = await board({ signup_limit: 100, help_ask: 1 }); t.after(() => b.stop()); const boss = await b.login('Boss', 'sysop-pass'); await b.join('Bob'); await b.join('Eve'); const bob = await screen(b, 'Bob', 'caller-pass');
-  await thread(bob, 'First'); assert.match(bob.v.row(0), /^ First .*Line 1 of 1$/); assert.match(bob.v.row(23), /Ctrl-Z: save/); assert.doesNotMatch(bob.v.row(23), /quote/);
+  await thread(bob, 'First'); assert.match(bob.v.row(0), /^ First .*Line 1 of 1$/); assert.match(bob.v.row(23), /Ctrl-Z: post/); assert.doesNotMatch(bob.v.row(23), /quote/);
   const long = 'This line is long enough that it has to go on in the next row of the screen, where it breaks between two words.';
   bob.keys(`${long}\rthe secnd line`); await bob.see(/^the secnd line$/m); assert.equal(bob.v.row(1), long.slice(0, 77).trimEnd()); assert.equal(bob.v.row(3), 'the secnd line'); assert.deepEqual([bob.v.y, bob.v.x], [3, 14]);
   const was = bob.v.bytes; bob.keys(LEFT.repeat(7)); await until(() => bob.v.x === 7); bob.keys('o'); await bob.see('the second line'); assert.ok(bob.v.bytes - was < 2500, 'a letter is not a whole screen');
@@ -74,8 +75,8 @@ test('/S saves however Enter arrives, and is text in the middle of what is paste
 });
 
 test('the line editor never sends by itself, and a full message can still be changed', async () => {
-  const init = Array(1000).fill('test').join('\n'), t = term(); t.oneline = true; let done = false; const r = t.compose('', { init }).then(x => { done = true; return x; }); await turn(); t.input('another\r'); await turn(); assert.equal(done, false); assert.match(t.seen, /not added/); t.input('/d\rlast\r/s\r'); assert.equal(await r, init.slice(0, -4) + 'last');
-  const long = Array(1500).fill('x').join('\n'), u = term(); u.oneline = true; const v = u.compose('', { init: long, quote: 'q' }); await turn(); u.input('no\r/q\r/s\r'); assert.equal(await v, long, 'a longer one from the full screen stays whole');
+  const init = Array(1000).fill('test').join('\n'), t = term(); t.oneline = true; let done = false; const r = t.compose('', { init }).then(x => { done = true; return x; }); await turn(); t.input('another\r'); await turn(); assert.equal(done, false); assert.match(t.seen, /not added/); t.input('/d\r'); await pause(120); t.input('last\r'); await turn(); t.input('/s\r'); assert.ok(await r === init.slice(0, -4) + 'last');
+  const long = Array(1500).fill('x').join('\n'), u = term(); u.oneline = true; const v = u.compose('', { init: long, quote: 'q' }); await turn(); for (const k of ['no\r', '/q\r', '/s\r']) { u.input(k); await pause(120); } assert.ok(await v === long, 'a longer one from the full screen stays whole');
 });
 
 test('unfinished messages are kept until they are saved, discarded or a day old', async () => {
@@ -97,4 +98,31 @@ test('a draft changed over Telnet: the changes come back with that draft, also a
   const b = await board({ signup_limit: 100 }); t.after(() => b.stop()); const bob = await b.join('Bob'); await bob.call('mail.draft.save', { to: 'Boss', subject: 'Plans', body: 'original' }); let s;
   const open = async () => { s = await screen(b, 'Bob', 'caller-pass'); s.keys('m\r'); await s.see('Number to read'); s.keys('d\r'); await s.see('Plans'); s.keys('1\r'); await s.see('dd to it'); s.keys('a'); }, body = async () => (await bob.call('mail.draft', { id: (await bob.call('mail.folder', { folder: 'drafts' })).rows[0].id })).body;
   await open(); await s.see('Esc: menu'); s.keys(' plus edits'); await s.see('plus edits'); s.end(); await pause(300); assert.equal(await body(), 'original', 'the draft is as it was'); await open(); await s.see('Resume this message?'); s.end(); await pause(300); await open(); await s.see('Resume this message?'); s.keys('y'); await s.see('original plus edits'); await s.see('Esc: menu'); s.keys('\x1a'); await s.see('Saved.'); assert.equal(await body(), 'original plus edits'); s.end(); bob.close();
+});
+
+test('a command in the middle of what is pasted is text, in the line editor too', async () => {
+  const line = () => { const t = term(); t.oneline = true; return t; }, wait = ms => new Promise(r => setTimeout(r, ms));
+  for (const c of ['/S', '/send', '/A', '/abort', '/D', '/L', '/X', '/Done', '/F', '/?', 'x', '.', 'quit', ':wq']) {
+    const all = `first\n${c}\nlast`, cr = all.replaceAll('\n', '\r') + '\r'; let t = line(), done = false; let r = t.compose().then(x => { done = true; return x; }); await turn(); t.input(cr); await wait(200); assert.equal(done, false, c); t.input('/s\r'); assert.equal(await r, all, c); assert.deepEqual(t.q, []);
+    t = line(); done = false; r = t.compose().then(x => { done = true; return x; }); await turn(); t.input(cr.slice(0, 7 + c.length)); await wait(15); t.input(cr.slice(7 + c.length)); await wait(200); assert.equal(done, false, c + ', in two pieces'); t.input('/s\r'); assert.equal(await r, all);
+    t = line(); done = false; r = t.compose().then(x => { done = true; return x; }); await turn(); t.input(`\x1b[200~first\r${c}\r`); await wait(200); t.input('last\r\x1b[20'); await wait(5); t.input('1~'); await wait(120); assert.equal(done, false, c + ', slowly, from a terminal that says so'); t.input('/s\r'); assert.equal(await r, all);
+  }
+  const t = line(), r = t.compose(); await turn(); t.input('.\r'); await wait(120); t.input('hello\rx\r'); await wait(120); t.input('/S\r'); assert.equal(await r, '.\nhello', 'on its own it still works, also as the answer'); assert.match(t.seen, /\x1b\[\?2004h[^]*\x1b\[\?2004l/);
+  const long = Array.from({ length: 400 }, (_, i) => `line ${i} ${'word '.repeat(i % 50)}`.trimEnd()).join('\n') + '\n' + 'y'.repeat(3000), u = line(), v = u.compose(); await turn(); u.input(long.replaceAll('\n', '\r') + '\r'); await wait(100); u.input('/s\r'); assert.equal(await v, long, 'a long one stays whole');
+  const f = term(), g = f.compose(); await turn(); f.input('\x1b[200~one\r/S\r'); await wait(120); f.input('two\x1a\x1b[A\x1b[201~!'); await turn(); f.input('\x1a'); assert.equal(await g, 'one\n/S\ntwo!', 'the full screen, and no key in it does anything'); const h = term(), k = h.compose(); await turn(); for (const c of 'hi\r/S\r') h.input(c); await wait(10); h.input('more'); await wait(120); h.input('\x1a'); assert.equal(await k, 'hi\n/S\nmore', 'one letter at a time');
+});
+
+test('a message is as long as the board takes, or it is not saved', async () => {
+  const t = term({ cols: 80, rows: 24 }), r = t.compose('', { init: 'a'.repeat(9), most: 10, does: 'send' }); await turn(); t.input('\u{1f600}\x1a'); await turn(); assert.match(t.seen, /Too long by 1\. Delete that much to send it/); t.input('\x7f\x7f\u{1f600}\x1a'); assert.equal(await r, 'a'.repeat(8) + '\u{1f600}');
+  const u = term(); u.oneline = true; const v = u.compose('', { most: 5 }); await turn(); u.input('abc\r'); u.input('defg\r'); await turn(); u.input('/s\r'); await pause(150); assert.match(u.seen, /3 characters too long/); u.input('/d\r'); await pause(120); u.input('x\r'); await turn(); u.input('/s\r'); assert.equal(await v, 'abc\nx');
+  assert.equal((await write('\x19\x15\x1a', { init: 'a'.repeat(59999) })).length, 59999); assert.equal((await write(`${LEFT}\x19\x15\x7f!\x1a`, { init: 'b'.repeat(60000) })).slice(-2), '!b', 'a line at the limit comes back, with the cursor'); const w = term(), z = w.compose('', { init: 'c'.repeat(120000) }); await turn(); w.input('d'); await turn(); assert.match(w.seen, /Message limit reached/); w.kill(); await assert.rejects(z, Hangup); assert.equal(w.saves.length, 0, 'nothing was changed');
+  const m = new Map(), hs = homes({ store: { get: (k, d) => m.get(k) ?? d, set: (k, x) => m.set(k, x) }, people: {} }), me = { id: 1, name: 'Pat' }; hs.save(me, { about: 'a'.repeat(8000) }); assert.throws(() => hs.save(me, { about: 'b'.repeat(8001) }), /8,000 characters, and this has 1 more/); assert.equal(hs.edit.length >= 0 && hs.get(1).about, 'a'.repeat(8000), 'what was there stays'); assert.throws(() => hs.write(me, { body: 'c'.repeat(20001) }), /too long/); assert.equal(hs.raw(me, hs.write(me, { body: '\u{1f600}'.repeat(10000) })).body.length, 20000);
+});
+
+test('what is kept: no copy that says nothing new, words that begin with a slash, and the five worked on last', async () => {
+  const end = async (saves, o, keys, line) => { const t = term(); t.saves = saves; t.oneline = !!line; const r = t.compose('', o); r.catch(() => {}); await turn(); for (const k of [].concat(keys)) { t.input(k); await turn(); } t.kill(); await assert.rejects(r, Hangup); return saves; }, o = { init: 'Old\ttext  ', about: 'draft 9' };
+  for (const line of [false, true]) assert.equal((await end([], o, '', line)).length, 0, 'unchanged'); assert.equal((await end([{ text: 'Old    text', place: '', about: 'draft 9', at: Date.now() }], o, '')).length, 0, 'one that was saved since');
+  const s = await end([], o, ' mine'); let t = term(); t.saves = s; assert.equal(await write(['n', 'n', '!\x1a'], o, t), 'Old    text  !'); assert.deepEqual(s.map(k => k.text), ['Old    text   mine'], 'another change to it stays');
+  for (const [half, kept] of [['/home', 'Path:\n/home'], ['/usr', 'Path:\n/usr'], ['/Sam', 'Path:\n/Sam'], ['/S', 'Path:'], ['/abort', 'Path:']]) assert.equal((await end([], {}, ['Path:\r', half], true))[0].text, kept);
+  const five = [1, 2, 3, 4, 5].map(i => ({ text: `note ${i}`, place: '', about: '', at: Date.now() - 9000 + i * 1000 })); await end(five, {}, [...'nnnnnnnn', 'y', '!']); assert.equal(five.at(-1).text, 'note 1!'); await end(five, { about: 'other' }, 'note 6'); assert.deepEqual(five.map(k => k.text), ['note 3', 'note 4', 'note 5', 'note 1!', 'note 6']);
 });

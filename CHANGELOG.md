@@ -1,5 +1,19 @@
 # Changes
 
+## 2.42.3
+
+Faults from a bug report about writing in the terminal, and clearer words.
+
+- In the line editor, `/S` in the middle of pasted text sent what came before it. Now a command that comes together with other text is text, however it arrives, and nothing that is left over answers the next question. The board also asks the terminal to say what is pasted.
+- Text pasted into the line editor stays whole, also when it is longer than 4,000 letters or has very long lines.
+- About you, the journal and guestbooks cut off what was too long and said that it was saved. Now nothing is cut: the board says how much is too much, and the text stays open.
+- A copy that says nothing new is not kept or offered any more. An older copy could come back after the draft had been changed and saved.
+- An unfinished line that begins with a slash, such as `/home`, is kept too.
+- Ctrl-U works at the longest a message can be, and no way past 1,000 lines is left in the line editor.
+- Of the five unfinished messages, the ones worked on last stay.
+- The editors say what saving does: Send for letters, Post for forums and the journal, and Save for drafts and pages.
+- FidoNet: AreaFix password, and clearer hints for the passwords.
+
 ## 2.42.2
 
 - The passwords of FidoNet have the names that hubs use: Session password, Packet password and Areafix password. The same goes for FidoNet 2, 3 and 4. What is saved in them stays.
