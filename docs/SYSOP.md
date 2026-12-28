@@ -678,6 +678,24 @@ Members on Telnet and SSH can get and send files without a browser, by ZMODEM. T
 
 The rules are those of the browser: keys, approval, credits, the largest size and the room each member has. What is too big is passed over, and the others still come. To turn it off, open **Console, Modules, File libraries**. Over Telnet a file is no more secret than anything else there. SSH protects it on the way.
 
+## Writing in the terminal
+
+Over Telnet and SSH, and in the browser's terminal, members write in an editor that fills the screen. It opens by itself when the terminal has colour on, answers when the board asks where its cursor is, and is at least 40 columns wide and 10 rows high. Other terminals get the line editor.
+
+| Key | What it does |
+|---|---|
+| Arrow keys, Home, End, Page Up, Page Down | Move through the message |
+| Ctrl-Left, Ctrl-Right | A word at a time |
+| Insert or Ctrl-V | Type over what is there, or between it |
+| Ctrl-Y, Ctrl-U | Delete a line, and put it back |
+| Ctrl-Q or `/Q` | Choose lines to quote |
+| Ctrl-Z or `/S` | Save |
+| Esc or Ctrl-X | A menu, also to give up |
+
+A member who prefers the line editor chooses it under Your account, or with `L` in the menu. In the line editor, `/F` opens the full screen.
+
+When a connection ends in the middle of a message, the board keeps the text for a day and offers it when the member writes in the same part of the board again. It is kept in memory only, so restarting the board forgets it.
+
 ## Fullscreen terminal
 
 The terminal has a **Fullscreen** button beside the Sound effects box, for the board itself, games played in the terminal, and doors. Esc leaves fullscreen, and a bar at the bottom says so. The bar fades after two seconds, which you can change under Modules, Browser terminal, and comes back when the mouse moves or the screen is tapped. A door that uses Esc itself does not receive it while fullscreen is on, so play that one in the ordinary view.

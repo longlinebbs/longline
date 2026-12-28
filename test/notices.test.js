@@ -170,8 +170,9 @@ test('members who ask for it get a weekly letter of what is new, on Monday morni
   const later = sec => fetch(`http://127.0.0.1:${hook}/${sec}`).then(r => r.text()), vera = await bd.join('Vera'), dov = await bd.join('Dov');
   await vera.call('notices.address', { addr: 'vera@example.org', pass: 'caller-pass' }); await vera.call('notices.confirm', { code: (await s.next(1)).text.match(/\b\d{6}\b/)[0] });
   assert.equal((await vera.call('notices.get')).weekly, false, 'nobody gets it without asking'); assert.equal((await vera.call('notices.weekly', { on: true })).weekly, true);
+  const d = new Date(), today = d.getDay() === 1; if (today) await later(86400); // on a Monday it is written on Tuesday, so that the next letter is less than a week later
   const forum = (await dov.call('forums.list')).find(f => f.write).id; await dov.call('forums.start', { forum, subject: 'Fixing a Model M', body: 'Springs everywhere.' }); vera.close();
-  const d = new Date(), mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() + ((8 - d.getDay()) % 7 || 7), 9, 30); await later(Math.ceil((mon - d) / 1000));
+  const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() + ((8 - d.getDay()) % 7 || 7), 9, 30); await later(Math.ceil((mon - d) / 1000) - (today ? 86400 : 0));
   const m = await s.next(2, 8000); assert.equal(m.to, 'vera@example.org'); assert.match(m.subject, /This week on/); assert.ok(m.text.includes('Fixing a Model M') && m.text.includes('https://board.test/#/thread/'), m.text);
   await later(3600); assert.equal(s.got.length, 2, 'once a week');
   const off = m.raw.match(/\/api\/stop\/([\w-]+\.w)>/)[1], look = (await bd.post('/api/stop', { token: off })).body; assert.equal(look.weekly, true); await bd.post('/api/stop', { token: off, yes: true });

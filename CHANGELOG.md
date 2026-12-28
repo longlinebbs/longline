@@ -1,5 +1,22 @@
 # Changes
 
+## 2.42.0
+
+**A full-screen editor over Telnet, SSH and in the browser's terminal**
+
+- Posts, letters and pages open in an editor that fills the screen. The arrow keys go anywhere in the message, so a word can be mended wherever it is. Home, End, Page Up, Page Down, Insert and Delete work too, also as SyncTERM and other BBS terminals send them.
+- Long lines go on in the next row between two words, and no line breaks are added to what was written.
+- Ctrl-Q or `/Q` shows the message being answered. Choose the lines to quote there.
+- Ctrl-Z saves, and so does `/S` on a line of its own. Esc opens a menu with everything else.
+- It opens by itself where the terminal can show it. The line editor stays for the others, and for members who prefer it: choose it under Your account, or with `L` in the menu. `/F` goes the other way.
+- News from the board shows in the bottom row, and does not disturb the text.
+- A draft of a letter, and the text about yourself on your homepage, can now be changed in the terminal. Before, a draft could only be added to.
+
+**Nothing you wrote gets lost**
+
+- When the connection ends while somebody is writing, the text is kept for a day. The board offers it when they write in the same part of the board again. It does not outlast a restart of the board.
+- The same goes for a post that the board does not take, for example because the thread was locked in the meantime.
+
 ## 2.41.0
 
 **Several networks at once**
