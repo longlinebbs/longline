@@ -42,8 +42,8 @@ test('the line editor stays for those who like it, and nothing written is lost w
   await thread(bob, 'Kept'); bob.keys('Half a thought\rand more'); await bob.see(/^and more$/m); bob.end(); await pause(300);
   bob = await screen(b, 'Bob', 'caller-pass'); bob.keys('m\r'); await pause(400); bob.keys('w\r'); await pause(300); bob.keys('Boss\r'); await pause(200); bob.keys('Hello\r'); await bob.see('Esc: menu'); assert.doesNotMatch(bob.text, /Half a thought/); bob.keys('Hi\x1a'); await bob.see('Sent to Boss'); bob.keys('x\r'); await bob.see('Main menu>');
   bob.keys('f\r'); await bob.see('Forum number'); bob.keys('2\r'); await bob.see('Thread number'); bob.keys('p\r'); await bob.see('Subject:'); bob.keys('Again\r'); await bob.see(/Resume\s+this\s+message\?/); bob.keys('y'); await bob.see(/^and more$/m); await bob.see('Esc: menu');
-  bob.keys('\x18'); await bob.see('L: line editor'); bob.keys('l'); await bob.see('  and more'); assert.match(bob.text, /  Half a thought/); bob.keys('line three\r/s\r'); await bob.see('Posted.'); assert.deepEqual(await posts(boss, 'Again'), ['Half a thought\nand more\nline three']); bob.end(); await pause(200);
-  bob = await screen(b, 'Bob', 'caller-pass'); bob.keys('f\r'); await bob.see('Forum number'); bob.keys('2\r'); await bob.see('Thread number'); bob.keys('p\r'); await bob.see('Subject:'); bob.keys('Lines\r'); await pause(400); assert.doesNotMatch(bob.text, /Esc: menu/); bob.keys('first\r/f\r'); await bob.see('Esc: menu'); await bob.see(/^first$/m); bob.keys('\r日本 ok\x1a'); await bob.see('Posted.'); assert.deepEqual(await posts(boss, 'Lines'), ['first\n日本 ok']); bob.end();
+  bob.keys('\x18'); await bob.see('L: line editor'); bob.keys('l'); await bob.see('  and more'); assert.match(bob.text, /  Half a thought/); bob.keys('line three\r'); await bob.see('line three'); await pause(100); bob.keys('/s\r'); await bob.see('Posted.'); assert.deepEqual(await posts(boss, 'Again'), ['Half a thought\nand more\nline three']); bob.end(); await pause(200);
+  bob = await screen(b, 'Bob', 'caller-pass'); bob.keys('f\r'); await bob.see('Forum number'); bob.keys('2\r'); await bob.see('Thread number'); bob.keys('p\r'); await bob.see('Subject:'); bob.keys('Lines\r'); await pause(400); assert.doesNotMatch(bob.text, /Esc: menu/); bob.keys('first\r'); await pause(150); bob.keys('/f\r'); await bob.see('Esc: menu'); await bob.see(/^first$/m); bob.keys('\r日本 ok\x1a'); await bob.see('Posted.'); assert.deepEqual(await posts(boss, 'Lines'), ['first\n日本 ok']); bob.end();
   const small = await screen(b, 'Boss', 'sysop-pass', { cols: 80, rows: 9 }); small.keys('f\r'); await small.see('Forum number').catch(() => small.keys('q')); small.end(); boss.close();
 });
 
@@ -67,11 +67,11 @@ test('a deleted line goes back to where it was', async () => {
 
 test('Backspace takes a letter with its accents, in both editors', async () => {
   const t = () => { const x = term(); x.oneline = true; return x; };
-  for (const [a, b] of [['Cafe\u0301\x7f', 'Caf'], ['Caf\u00e9\x7f', 'Caf'], ['e\u0301\u0323x\x7f\x7fo', 'o'], ['ae\u0301\x7f', 'a'], ['e\u0301e\x7f', 'e\u0301']]) { assert.equal(await write(a + '\x1a'), b); assert.equal(await write(a + '\r/s\r', {}, t()), b); }
+  for (const [a, b] of [['Cafe\u0301\x7f', 'Caf'], ['Caf\u00e9\x7f', 'Caf'], ['e\u0301\u0323x\x7f\x7fo', 'o'], ['ae\u0301\x7f', 'a'], ['e\u0301e\x7f', 'e\u0301']]) { assert.equal(await write(a + '\x1a'), b); assert.equal(await write([a + '\r', '/s\r'], {}, t()), b); }
 });
 
 test('Enter is Enter however it arrives, and in the full screen a line with a slash is only text', async () => {
-  for (const k of ['a\rb\x1a', 'a\nb\x1a', 'a\r\nb\x1a', ['a\r', '\nb', '\x1a']]) { const t = term(); assert.equal(await write(k, {}, t), 'a\nb'); assert.deepEqual(t.q, [], 'and nothing of it is left for the next question'); }
+  for (const k of ['a\rb\x1a', 'a\nb\x1a', 'a\r\nb\x1a', ['a\r', '\nb', '\x1a']]) { const t = term(); assert.equal(await write(k, {}, t), 'a\nb'); assert.equal(t.q.length, 0, 'and nothing of it is left for the next question'); }
   assert.equal(await write('hello\r/S\r/a\r/q\rmore\x1a', { quote: 'x' }), 'hello\n/S\n/a\n/q\nmore'); assert.equal(await write('a\r\n\r\nb\x1a'), 'a\n\nb');
 });
 
@@ -104,11 +104,11 @@ test('a draft changed over Telnet: the changes come back with that draft, also a
 test('a command in the middle of what is pasted is text, in the line editor too', async () => {
   const line = () => { const t = term(); t.oneline = true; return t; }, wait = ms => new Promise(r => setTimeout(r, ms));
   for (const c of ['/S', '/send', '/A', '/abort', '/D', '/L', '/X', '/Done', '/F', '/?', 'x', '.', 'quit', ':wq']) {
-    const all = `first\n${c}\nlast`, cr = all.replaceAll('\n', '\r') + '\r'; let t = line(), done = false; let r = t.compose().then(x => { done = true; return x; }); await turn(); t.input(cr); await wait(200); assert.equal(done, false, c); t.input('/s\r'); assert.equal(await r, all, c); assert.deepEqual(t.q, []);
+    const all = `first\n${c}\nlast`, cr = all.replaceAll('\n', '\r') + '\r'; let t = line(), done = false; let r = t.compose().then(x => { done = true; return x; }); await turn(); t.input(cr); await wait(200); assert.equal(done, false, c); t.input('/s\r'); assert.equal(await r, all, c); assert.equal(t.q.length, 0);
     t = line(); done = false; r = t.compose().then(x => { done = true; return x; }); await turn(); t.input(cr.slice(0, 7 + c.length)); await wait(15); t.input(cr.slice(7 + c.length)); await wait(200); assert.equal(done, false, c + ', in two pieces'); t.input('/s\r'); assert.equal(await r, all);
     t = line(); done = false; r = t.compose().then(x => { done = true; return x; }); await turn(); t.input(`\x1b[200~first\r${c}\r`); await wait(200); t.input('last\r\x1b[20'); await wait(5); t.input('1~'); await wait(120); assert.equal(done, false, c + ', slowly, from a terminal that says so'); t.input('/s\r'); assert.equal(await r, all);
   }
-  const t = line(), r = t.compose(); await turn(); t.input('.\r'); await wait(120); t.input('hello\rx\r'); await wait(120); t.input('/S\r'); assert.equal(await r, '.\nhello', 'on its own it still works, also as the answer'); assert.match(t.seen, /\x1b\[\?2004h[^]*\x1b\[\?2004l/);
+  const t = line(), r = t.compose(); await turn(); t.input('.\r'); await wait(120); t.input('hello\r'); await wait(20); t.input('x\r'); await wait(120); t.input('/S\r'); assert.equal(await r, '.\nhello', 'on its own it still works, also as the answer'); assert.match(t.seen, /\x1b\[\?2004h[^]*\x1b\[\?2004l/);
   const long = Array.from({ length: 400 }, (_, i) => `line ${i} ${'word '.repeat(i % 50)}`.trimEnd()).join('\n') + '\n' + 'y'.repeat(3000), u = line(), v = u.compose(); await turn(); u.input(long.replaceAll('\n', '\r') + '\r'); await wait(100); u.input('/s\r'); assert.equal(await v, long, 'a long one stays whole');
   const f = term(), g = f.compose(); await turn(); f.input('\x1b[200~one\r/S\r'); await wait(120); f.input('two\x1a\x1b[A\x1b[201~!'); await turn(); f.input('\x1a'); assert.equal(await g, 'one\n/S\ntwo!', 'the full screen, and no key in it does anything');
 });
@@ -133,4 +133,38 @@ test('the colors stay as they are drawn, whatever the theme of the terminal', as
   const now = await shown({ charset: 'utf8' }); for (const c of ['48;5;19m', '48;5;16m', '48;5;37m', '38;5;231', '38;5;37m', '38;5;87m']) assert.ok(now.includes(c), c); assert.doesNotMatch(now, /undefined|NaN|\x1b\[4[0-7]m|\x1b\[[01];3\dm/); assert.match(now, /\x1b\[0m\x1b\[2J\x1b\[H(\x1b\[\?2004l)?$/, 'and afterwards the terminal has its own again');
   const old = await shown({ charset: 'cp437' }); assert.match(old, /\x1b\[44m/); assert.doesNotMatch(old, /[34]8;5;/, 'not for the terminals of then'); const near = new Function(`return ${readFileSync(new URL('../web/terminal.js', import.meta.url), 'utf8').match(/export const near = (.*);\n/)[1]}`)(); // how the sysop sees them who helps somebody
   assert.deepEqual([19, 37, 231, 16, 248, 243, 87, 227, 5, 15].map(near), [4, 6, 15, 0, 7, 8, 14, 11, 5, 15]);
+});
+
+test('a paste that stalls, or ends in a command, sends and discards nothing', async () => {
+  const line = () => { const t = term(); t.oneline = true; return t; }, open = async (t, o = {}) => { const r = t.compose('', o); let done = false; r.then(() => { done = true; }, () => {}); await turn(); return { r, get done() { return done; } }; };
+  for (const c of ['/S', '/A', '/D', '/F']) for (const ms of [20, 70, 90, 300]) { // the terminal does not say that it is a paste
+    let t = line(), m = await open(t); t.input(`one\r${c}\r`); await pause(ms); assert.equal(m.done, false); t.input('two\r'); await pause(100); t.input('/s\r'); assert.equal(await m.r, `one\n${c}\ntwo`, `${c}, ${ms} ms`); assert.equal(t.q.length, 0);
+    t = line(); m = await open(t); for (const k of `one\r${c}\r`) { t.input(k); await pause(4); } await pause(ms); assert.equal(m.done, false, 'one letter at a time'); t.input('two\r'); await pause(100); t.input('/s\r'); assert.equal(await m.r, `one\n${c}\ntwo`);
+  }
+  for (const c of ['/A', '/S', '/D']) for (const text of [`${c}\rone\rtwo`, `one\r${c}\rtwo`, `one\rtwo\r${c}`]) { const t = line(), m = await open(t); t.input(`\x1b[200~${text}\x1b[201~`); await pause(20); t.input('\r'); await pause(120); assert.equal(m.done, false); t.input('/s\r'); assert.equal(await m.r, text.replaceAll('\r', '\n'), 'a last Enter by hand changes nothing'); }
+  let t = line(), m = await open(t); t.input('\x1b[200~/A\x1b[201~'); await turn(); t.input('\x7f\x7f'); t.input('ok\r'); await pause(100); for (const k of '/s') { t.input(k); await pause(60); } t.input('\r'); assert.equal(await m.r, 'ok', 'typed by hand, after what was pasted is taken away'); // as people type
+  t = line(); m = await open(t); t.input('one\r/S\r'); await pause(120); assert.match(t.seen, /was added as text[^]*takes it out\s+again/); t.input('/d\r'); await pause(120); t.input('/s\r'); assert.equal(await m.r, 'one');
+});
+
+test('columns keep their distance, and what does not fit is said', async () => {
+  const line = async (keys, o = {}) => { const t = term(); t.oneline = true; const r = t.compose('', o); await turn(); for (const k of keys) { t.input(k); await pause(100); } return [await r, t.seen]; };
+  assert.equal((await line(['June\t42\rab\tc\r', '/s\r']))[0], 'June    42\nab  c'); assert.equal(await write('June\t42\x1a'), 'June    42'); assert.equal((await line(['\tabc\r', '/s\r', '/d\r', 'abc\r', '/s\r'], { most: 5 }))[0], 'abc', 'and they count');
+  const t = term(), r = t.compose(); await turn(); t.input('a'.repeat(120050)); while (t.q.length) await pause(10); await pause(50); assert.match(t.seen, /Message limit reached/); t.kill(); await assert.rejects(r, Hangup);
+  const p = term(), q = p.line('Words: ', { max: 5, whole: true }); p.input('abc\u{1f600}!\r'); await turn(); assert.match(p.seen, /1 character too long/); p.input('\x7f\r'); assert.equal(await q, 'abc\u{1f600}'); const s = term(), v = s.line('Subject: ', { max: 5 }); s.input('a\tbcdefg\r'); assert.equal(await v, 'a bcd', 'a short field ends where it ends, as one sees');
+});
+
+test('a line that was cut off in a full message waits until there is room', async () => {
+  const init = Array(1000).fill('hi').join('\n'), saves = [], go = async (o, keys) => { const t = term(); t.saves = saves; t.oneline = !o.full; const r = t.compose('', o.init ? { init } : {}); r.catch(() => {}); await turn(); for (const k of keys) { t.input(k); await pause(100); } if (o.kill) { t.kill(); await assert.rejects(r, Hangup); return t.seen; } return [await r, t.seen]; };
+  await go({ init: true, kill: true }, ['extra']); assert.deepEqual([saves[0].text.length, saves[0].spare], [init.length, ['extra']]); saves[0].about = ''; assert.match(await go({ kill: true }, ['y', 'more']), /does not fit/); assert.deepEqual(saves[0].spare, ['extra', 'more']);
+  const [a, seen] = await go({}, ['y', '/s\r', '/d\r', '/d\r', '/s\r']); assert.equal(a.split('\n').length, 1000); assert.ok(a.endsWith('hi\nextra\nmore') || a.endsWith('hi\nmore'), a.slice(-20)); assert.match(seen, /\/S.* again to leave/);
+  await go({ init: true, kill: true }, ['extra']); saves[0].about = ''; const [b] = await go({ full: true }, ['y', '\x1a']); assert.ok(b.endsWith('hi\nextra') && b.split('\n').length === 1001, 'it fits in the full screen'); assert.equal(saves.length, 0);
+});
+
+test('the guestbook over Telnet: too long is not signed, and can be shortened', async t => {
+  const b = await board({ signup_limit: 100 }); t.after(() => b.stop()); const ann = await b.join('Ann'), bob = await b.join('Bob'); await ann.call('homepages.save', { aud: 'members', title: 'Hers' }); const s = await screen(b, 'Bob', 'caller-pass'); s.keys(`${/([A-Z0-9])\W+Homepages/.exec(s.text)[1]}\r`); await s.see('to visit');
+  s.keys('Ann\r'); await s.see('ign,'); s.keys('s\r'); await s.see('What to write'); s.keys('x'.repeat(500) + '!\r'); await s.see('1 character too long'); assert.equal((await ann.call('homepages.visit', { name: 'Ann' })).book.rows.length, 0); s.keys('\x7f\r'); await s.see('Signed.'); assert.equal((await ann.call('homepages.visit', { name: 'Ann' })).book.rows[0].text.length, 500); s.end();
+});
+
+test('a large paste does not hold up the board', async () => {
+  for (const oneline of [false, true]) { const t = term(), text = Array.from({ length: 900 }, (_, i) => `row ${i} ` + 'words '.repeat(20)).join('\r'); t.oneline = oneline; const r = t.compose('', { most: 200000 }); await turn(); let worst = 0, last = performance.now(); const beat = setInterval(() => { const n = performance.now(); worst = Math.max(worst, n - last); last = n; }, 5), at = performance.now(); t.input(text + '\r'); while (t.q.length) await pause(10); await pause(100); clearInterval(beat); t.input(oneline ? '/s\r' : '\x1a'); const s = await r; assert.equal(s.split('\n').length, 900); assert.ok(worst < 400, `${worst} ms`); assert.ok(performance.now() - at < 5000); }
 });

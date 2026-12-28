@@ -1,6 +1,6 @@
 // An ANSI terminal drawn on a canvas with a real 8x16 bitmap face.
 import { codes, bits } from './font8x16.js';
-import { h } from './ui.js';
+import { h, toast } from './ui.js';
 import { sound } from './sound.js';
 
 const raw = Uint8Array.from(atob(bits), c => c.charCodeAt(0)), glyph = new Map(codes.map((c, i) => [c, i]));
@@ -66,7 +66,7 @@ export function terminal({ go = '', speed = 0, fade = 2000, onspeed, onclose } =
   const EDIT = { PageUp: '\x1b[5~', PageDown: '\x1b[6~', Insert: '\x1b[2~', ArrowLeft: '\x1b[D', ArrowRight: '\x1b[C', Home: '\x1b[H', End: '\x1b[F', cArrowLeft: '\x1b[1;5D', cArrowRight: '\x1b[1;5C', cHome: '\x1b[1;5H', cEnd: '\x1b[1;5F' }; // while the full-screen editor is open
   type.addEventListener('keydown', e => { if (e.isComposing) return; if (full) el.classList.add('idle'); if (s.editing && EDIT[e.key]) { send(e.ctrlKey && EDIT['c' + e.key] || EDIT[e.key]); return e.preventDefault(); } if (e.key === 'PageUp' || e.key === 'PageDown') { s.scroll = Math.max(0, Math.min(s.back.length, s.scroll + (e.key === 'PageUp' ? 12 : -12))); s.dirty(); return e.preventDefault(); } if (e.key === 'Tab' && !e.ctrlKey) return; if (KEYS[e.key]) { send(KEYS[e.key]); e.preventDefault(); } else if (e.ctrlKey && !e.altKey && /^[a-z]$/i.test(e.key) && !/^[cv]$/i.test(e.key)) { send(String.fromCharCode(e.key.toUpperCase().charCodeAt(0) - 64)); e.preventDefault(); } else if (e.ctrlKey && !e.altKey && e.key === ']') { send('\x1d'); e.preventDefault(); } });
   // Phones often send no key event for Backspace, so one invisible character stays in the box: losing it means Backspace.
-  const REST = '\u200b', rest = () => { type.value = REST; }; rest(); type.addEventListener('input', e => { if (e.isComposing) return; send(type.value ? type.value.replaceAll(REST, '') : '\x7f'); rest(); }); type.addEventListener('compositionend', () => { send(type.value.replaceAll(REST, '')); rest(); }); type.addEventListener('paste', e => { e.preventDefault(); const x = e.clipboardData.getData('text').replace(/\r?\n/g, '\r').replaceAll('\x1b', '').slice(0, 60000); send(s.brackets ? `\x1b[200~${x}\x1b[201~` : x); });
+  const REST = '\u200b', rest = () => { type.value = REST; }; rest(); type.addEventListener('input', e => { if (e.isComposing) return; send(type.value ? type.value.replaceAll(REST, '') : '\x7f'); rest(); }); type.addEventListener('compositionend', () => { send(type.value.replaceAll(REST, '')); rest(); }); type.addEventListener('paste', e => { e.preventDefault(); const x = e.clipboardData.getData('text').replace(/\r?\n/g, '\r').replaceAll('\x1b', ''); if (x.length > 200000) return toast(`That is ${x.length.toLocaleString('en')} characters. Paste up to 200,000 at a time. Nothing was pasted.`, 'bad'); send(s.brackets ? `\x1b[200~${x}\x1b[201~` : x); });
   s.el.addEventListener('wheel', e => { s.scroll = Math.max(0, Math.min(s.back.length, s.scroll - Math.sign(e.deltaY) * 3)); s.dirty(); e.preventDefault(); }, { passive: false });
   const again = h('button', { class: 'btn primary', hidden: true, onclick: () => dial() }, 'Connect again');
   const pick = h('select', { 'aria-label': 'Text speed', onchange: () => { speed = +pick.value; clearInterval(timer); if (!speed) pump(); else pump(); onspeed?.(speed); } }, SPEEDS.map(([v, l]) => h('option', { value: v, selected: v === speed }, l)));

@@ -42,7 +42,7 @@ async function take(l, t, b) {
     try {
       library.fresh_(l, { lib: b.id, upload: u.id }); let replaces = library.older(l, { lib: b.id, name: u.name }), descr = ''; const p = replaces.rows.find(x => x.id === replaces.pick); replaces = p && await t.yes(`Is it a newer version of ${safe(p.name)}?`) ? p.id : 0;
       const says = (await library.note(l, { upload: u.id })).text; if (says) { t.say('|07It says this about itself:'); await t.page(says.split('\n').slice(0, 20).map(x => '  |07' + safe(x))); if (await t.yes('Use that as its description?')) descr = says; }
-      if (!descr) descr = (await t.line('|03Describe it in a line, or type |14/A|03 to leave the file out: ', { max: 1000 })).trim(); if (/^\/a$/i.test(descr)) { library.forget(l, u.id); t.say('|07Left out.'); continue; }
+      if (!descr) descr = (await t.line('|03Describe it in a line, or type |14/A|03 to leave the file out: ', { max: 1000, whole: true })).trim(); if (/^\/a$/i.test(descr)) { library.forget(l, u.id); t.say('|07Left out.'); continue; }
       const x = library.add(l, { lib: b.id, upload: u.id, name: u.name, descr, replaces }); t.say(x.approved ? `|10It is in ${safe(b.name)}.` : '|14Thanks. It shows up when the sysop has approved it.');
     } catch (e) { if (e instanceof Hangup) throw e; library.forget(l, u.id); oops(t, e); }
   }

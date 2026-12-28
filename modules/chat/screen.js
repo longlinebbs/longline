@@ -22,6 +22,6 @@ export async function screen(l, t) {
   const prev = l.onEvent; l.onEvent = (ev, d) => ev === 'joined' ? enter(d) : prev(ev, d);
   try {
     enter(chat.join(l, {}));
-    for (;;) { const typed = await t.line('|08> ', { max: 1000 }), s = typed.trim(); if (/^(x|\/x|\/quit|\/leave)$/i.test(s)) break; if (!s) { t.unline('> ', typed); continue; } if (!l.channel && s[0] !== '/') { t.say('|12You are not in a channel. Type /join and a name.'); continue; } t.unline('> ', typed); const a = /^\/(?:r|reply)\s+(\d+)\s+(.+)$/is.exec(s); if (a && !l.chatIds?.[+a[1]]) { t.say(`|12There is no line ${a[1]} on the screen.`); continue; } try { chat.say(l, a ? { text: a[2], re: l.chatIds[+a[1]] } : { text: s }); } catch (e) { oops(t, e); } t.drain(true); }
+    for (;;) { const typed = await t.line('|08> ', { max: 1000, whole: true }), s = typed.trim(); if (/^(x|\/x|\/quit|\/leave)$/i.test(s)) break; if (!s) { t.unline('> ', typed); continue; } if (!l.channel && s[0] !== '/') { t.say('|12You are not in a channel. Type /join and a name.'); continue; } t.unline('> ', typed); const a = /^\/(?:r|reply)\s+(\d+)\s+(.+)$/is.exec(s); if (a && !l.chatIds?.[+a[1]]) { t.say(`|12There is no line ${a[1]} on the screen.`); continue; } try { chat.say(l, a ? { text: a[2], re: l.chatIds[+a[1]] } : { text: s }); } catch (e) { oops(t, e); } t.drain(true); }
   } finally { if (l.user) chat.saw(l); l.inChat = false; l.onEvent = prev; if (l.user) chat.leave(l); l.at('Main menu'); }
 }

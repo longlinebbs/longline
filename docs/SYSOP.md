@@ -692,7 +692,7 @@ Over Telnet and SSH, and in the browser's terminal, members write in an editor t
 | Ctrl-Z | Save. A letter is sent, and a post is posted |
 | Esc or Ctrl-X | A menu, also to discard the message |
 
-A member who prefers the line editor chooses it under Your account, or with `L` in the menu. In the line editor, `/S` on a line of its own saves and `/F` opens the full screen. A command counts only when it is typed on its own: in the middle of pasted text it is text.
+A member who prefers the line editor chooses it under Your account, or with `L` in the menu. In the line editor, `/S` on a line of its own saves and `/F` opens the full screen. A command counts only when it is typed on its own: when it comes together with other text it is text, and the board says so. Then `/D` takes it out again.
 
 When a connection ends in the middle of a message, the board keeps the text for up to 24 hours, up to five messages for each member, and asks whether to resume it when the member writes in the same part of the board again. Changes to a draft are offered with that draft. This is temporary: it is kept in memory only, so restarting the board clears it.
 

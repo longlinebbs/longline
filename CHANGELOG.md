@@ -1,5 +1,18 @@
 # Changes
 
+## 2.42.6
+
+Faults from a bug report about writing in the terminal.
+
+- A paste that stalls on the way, right after a line with `/S` or `/A`, no longer sends or discards the message, also in terminals that do not say what is pasted. The board says when such a line was added as text, and `/D` takes it out again.
+- Pasted text that ends in `/A`, `/S` or `/D` stays text when Enter is pressed by hand after it.
+- Signing a guestbook over Telnet: what is too long is not cut and signed any more. The board says how much is too much, and the text stays there to be shortened. The same goes for letters' addresses, chat, polls, homepages and other fields where the words matter.
+- A very long line in the line editor is refused with a reason instead of being cut at 60,000 letters, and when something does not fit in a message at all, the board says so.
+- Tabs in pasted text keep their columns in the line editor, as in the full screen.
+- The terminal in the browser takes a paste of up to 200,000 letters whole, and says so when it is more. Nothing is cut, and no emoji is split.
+- An unfinished message with 1,000 lines and one more line that was not finished does not get past the limit when it is resumed. The extra line waits until there is room, and is not lost.
+- A large paste no longer holds up the board. 60,000 letters took about three seconds, and nobody else was answered in that time.
+
 ## 2.42.5
 
 - The bottom row of the full-screen editor is always the same: Esc for the menu, Ctrl-Z to save, Ctrl-Q to quote and Ctrl-Y to delete a line.
