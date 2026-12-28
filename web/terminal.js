@@ -4,6 +4,8 @@ import { h } from './ui.js';
 import { sound } from './sound.js';
 
 const raw = Uint8Array.from(atob(bits), c => c.charCodeAt(0)), glyph = new Map(codes.map((c, i) => [c, i]));
+// The nearest of the sixteen colors for one of the 256: a cube of six by six by six, and grays.
+export const near = n => { if (n < 16) return n; if (n > 231) return n < 238 ? 0 : n < 246 ? 8 : n < 254 ? 7 : 15; n -= 16; const l = [Math.floor(n / 36), Math.floor(n / 6) % 6, n % 6], m = Math.max(...l); return m ? l.reduce((c, v, i) => c + (v > m / 2 || v === m ? 1 << i : 0), 0) + (m > 4 ? 8 : 0) : 0; };
 const PAL = ['#000000', '#aa0000', '#00aa00', '#aa5500', '#0000aa', '#aa00aa', '#00aaaa', '#aaaaaa', '#555555', '#ff5555', '#55ff55', '#ffff55', '#5c5cff', '#ff55ff', '#55ffff', '#ffffff'];
 const CW = 8, CH = 16, DENSE = 3; // drawn at three times size, so it stays even at any width
 const sheets = new Map(); // colour -> canvas holding every glyph
@@ -37,7 +39,7 @@ export class Screen {
       case 'L': for (let i = 0; i < Math.min(n, this.rows); i++) { this.grid.splice(this.y, 0, this.blank()); this.grid.pop(); } break; case 'M': for (let i = 0; i < Math.min(n, this.rows); i++) { this.grid.splice(this.y, 1); this.grid.push(this.blank()); } break;
       case 'P': this.grid[this.y].splice(this.cx, n); while (this.grid[this.y].length < this.cols) this.grid[this.y].push([32, 7, 0]); break; case '@': for (let i = 0; i < Math.min(n, this.cols); i++) this.grid[this.y].splice(this.cx, 0, [32, 7, 0]); this.grid[this.y].length = this.cols; break;
       case 's': this.save = [this.cx, this.y]; break; case 'u': [this.cx, this.y] = this.save; break; case 'h': case 'l': if (priv && a[0] === 25) this.cursor = f === 'h'; if (priv && a[0] === 7717) this.editing = f === 'h'; if (priv && a[0] === 2004) this.brackets = f === 'h'; break; case 'n': if (a[0] === 6) this.onreply?.(`\x1b[${this.y + 1};${Math.min(this.cols, this.cx + 1)}R`); break;
-      case 'm': for (let i = 0; i < a.length; i++) { const v = a[i]; if (v === 0) { this.fg = 7; this.bg = 0; this.bold = this.inv = false; } else if (v === 1) this.bold = true; else if (v === 22) this.bold = false; else if (v === 7) this.inv = true; else if (v === 27) this.inv = false; else if (v >= 30 && v < 38) this.fg = v - 30; else if (v === 39) this.fg = 7; else if (v >= 40 && v < 48) this.bg = v - 40; else if (v === 49) this.bg = 0; else if (v >= 90 && v < 98) this.fg = v - 82; else if (v >= 100 && v < 108) this.bg = v - 92; else if (v === 38 || v === 48) { if (a[i + 1] === 5) { const c = a[i + 2] & 15; v === 38 ? this.fg = c : this.bg = c; i += 2; } else i += 4; } } break;
+      case 'm': for (let i = 0; i < a.length; i++) { const v = a[i]; if (v === 0) { this.fg = 7; this.bg = 0; this.bold = this.inv = false; } else if (v === 1) this.bold = true; else if (v === 22) this.bold = false; else if (v === 7) this.inv = true; else if (v === 27) this.inv = false; else if (v >= 30 && v < 38) this.fg = v - 30; else if (v === 39) this.fg = 7; else if (v >= 40 && v < 48) this.bg = v - 40; else if (v === 49) this.bg = 0; else if (v >= 90 && v < 98) this.fg = v - 82; else if (v >= 100 && v < 108) this.bg = v - 92; else if (v === 38 || v === 48) { if (a[i + 1] === 5) { const c = near(a[i + 2] || 0); v === 38 ? this.fg = c : this.bg = c; i += 2; } else i += 4; } } break;
     }
   }
   wipe(a, b) { for (let i = a; i < b; i++) this.grid[this.y][i] = [32, 7, this.bg]; }

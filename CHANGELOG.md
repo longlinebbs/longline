@@ -1,5 +1,9 @@
 # Changes
 
+## 2.42.4
+
+- The full-screen editor has its dark blue bars on black over Telnet and SSH too, whatever colors the theme of the terminal uses. Some terminals, such as the one on a Chromebook, showed pale blue on gray. The rest of the board keeps the theme's colors.
+
 ## 2.42.3
 
 Faults from a bug report about writing in the terminal, and clearer words.

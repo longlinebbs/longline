@@ -1,4 +1,5 @@
 // The full-screen editor, seen on a terminal that keeps its screen as a person's does.
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { board, until } from './helpers.js';
@@ -125,4 +126,11 @@ test('what is kept: no copy that says nothing new, words that begin with a slash
   const s = await end([], o, ' mine'); let t = term(); t.saves = s; assert.equal(await write(['n', 'n', '!\x1a'], o, t), 'Old    text  !'); assert.deepEqual(s.map(k => k.text), ['Old    text   mine'], 'another change to it stays');
   for (const [half, kept] of [['/home', 'Path:\n/home'], ['/usr', 'Path:\n/usr'], ['/Sam', 'Path:\n/Sam'], ['/S', 'Path:'], ['/abort', 'Path:']]) assert.equal((await end([], {}, ['Path:\r', half], true))[0].text, kept);
   const five = [1, 2, 3, 4, 5].map(i => ({ text: `note ${i}`, place: '', about: '', at: Date.now() - 9000 + i * 1000 })); await end(five, {}, [...'nnnnnnnn', 'y', '!']); assert.equal(five.at(-1).text, 'note 1!'); await end(five, { about: 'other' }, 'note 6'); assert.deepEqual(five.map(k => k.text), ['note 3', 'note 4', 'note 5', 'note 1!', 'note 6']);
+});
+
+test('the colors stay as they are drawn, whatever the theme of the terminal', async () => {
+  const shown = async o => { const t = term(o), r = t.compose('one\ntwo', { title: 'A title' }); await turn(); t.input('\x11'); await turn(); t.input('\r'); await turn(); t.input('q\x18'); await turn(); t.input('h'); await turn(); t.input(' '); await turn(); t.input('hi\x1a'); await r; return t.seen; };
+  const now = await shown({ charset: 'utf8' }); for (const c of ['48;5;19m', '48;5;16m', '48;5;37m', '38;5;231', '38;5;37m', '38;5;87m']) assert.ok(now.includes(c), c); assert.doesNotMatch(now, /undefined|NaN|\x1b\[4[0-7]m|\x1b\[[01];3\dm/); assert.match(now, /\x1b\[0m\x1b\[2J\x1b\[H(\x1b\[\?2004l)?$/, 'and afterwards the terminal has its own again');
+  const old = await shown({ charset: 'cp437' }); assert.match(old, /\x1b\[44m/); assert.doesNotMatch(old, /[34]8;5;/, 'not for the terminals of then'); const near = new Function(`return ${readFileSync(new URL('../web/terminal.js', import.meta.url), 'utf8').match(/export const near = (.*);\n/)[1]}`)(); // how the sysop sees them who helps somebody
+  assert.deepEqual([19, 37, 231, 16, 248, 243, 87, 227, 5, 15].map(near), [4, 6, 15, 0, 7, 8, 14, 11, 5, 15]);
 });
