@@ -1,5 +1,18 @@
 # Changes
 
+## 2.42.1
+
+Faults from a bug report about the new editor, and clearer words.
+
+- The line editor sent a message by itself when it went past 1,000 lines. Now nothing is sent until the writer saves it. At 1,000 lines the board says so, and the message can still be changed, saved or discarded.
+- Changes to a draft of a letter, or to the text about yourself, that were cut off by a lost connection were thrown away when it was opened again. Now the board asks whether to resume them. They are offered only with the text they belong to, and that text stays as it was until it is saved.
+- A second lost connection, during that question or right after it, no longer takes the kept message with it. It stays until it is saved, discarded or a day old. Up to five are kept for each member.
+- In the line editor, the line somebody was still typing is kept too.
+- Ctrl-U puts a deleted line back where it was, with the cursor in the same place. After several, it brings them back one by one.
+- `/S` works however a terminal sends Enter. Pasted text that happens to have a line with `/S` in it still stays whole.
+- Backspace takes a letter together with its accent.
+- When forwarding a letter or writing in the journal, the questions come before the writing, so that a lost connection does not take the text with it.
+
 ## 2.42.0
 
 **A full-screen editor over Telnet, SSH and in the browser's terminal**
@@ -12,7 +25,7 @@
 - News from the board shows in the bottom row, and does not disturb the text.
 - A draft of a letter, and the text about yourself on your homepage, can now be changed in the terminal. Before, a draft could only be added to.
 
-**Nothing you wrote gets lost**
+**Recovering interrupted messages**
 
 - When the connection ends while somebody is writing, the text is kept for a day. The board offers it when they write in the same part of the board again. It does not outlast a restart of the board.
 - The same goes for a post that the board does not take, for example because the thread was locked in the meantime.

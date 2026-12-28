@@ -686,15 +686,15 @@ Over Telnet and SSH, and in the browser's terminal, members write in an editor t
 |---|---|
 | Arrow keys, Home, End, Page Up, Page Down | Move through the message |
 | Ctrl-Left, Ctrl-Right | A word at a time |
-| Insert or Ctrl-V | Type over what is there, or between it |
-| Ctrl-Y, Ctrl-U | Delete a line, and put it back |
+| Insert or Ctrl-V | Switch between insert and overwrite |
+| Ctrl-Y, Ctrl-U | Delete a line, and restore it |
 | Ctrl-Q or `/Q` | Choose lines to quote |
 | Ctrl-Z or `/S` | Save |
-| Esc or Ctrl-X | A menu, also to give up |
+| Esc or Ctrl-X | A menu, also to discard the message |
 
 A member who prefers the line editor chooses it under Your account, or with `L` in the menu. In the line editor, `/F` opens the full screen.
 
-When a connection ends in the middle of a message, the board keeps the text for a day and offers it when the member writes in the same part of the board again. It is kept in memory only, so restarting the board forgets it.
+When a connection ends in the middle of a message, the board keeps the text for up to 24 hours and asks whether to resume it when the member writes in the same part of the board again. Changes to a draft are offered with that draft. This is temporary: it is kept in memory only, so restarting the board clears it.
 
 ## Fullscreen terminal
 
