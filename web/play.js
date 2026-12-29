@@ -1,12 +1,15 @@
 // The page of a game that runs in a frame. The frame has an origin of its own: it cannot see this page, its cookie or anything else of the board, and
 // asks for what it needs with messages. Only the calls below exist for it, and each of them is about this game and this player alone.
 import { h, head, plural, size, stamp } from './ui.js';
-import { assetOf, call, onModule, state } from './app.js';
+import { assetOf, call, onModule, state, style } from './app.js';
 
 const SANDBOX = 'allow-scripts allow-pointer-lock', MOST = 65536, two = n => String(n).padStart(2, '0'), weight = v => new TextEncoder().encode(JSON.stringify(v)).length;
 const shown = (s, v) => { if (s.type !== 'time') return Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 }); const c = Math.round(v / 10), hr = Math.floor(c / 360000), m = Math.floor(c / 6000) % 60; return `${hr ? `${hr}:${two(m)}` : m}:${two(Math.floor(c / 100) % 60)}.${two(c % 100)}`; };
 export async function play(c, i) {
   const g = i.play, ask = (fn, args) => call('module.call', { id: i.id, fn, args }), me = await ask('hello'); if (c.gone) return; const guest = me.guest, box = `ll-game:${i.id}:${guest ? 'guest' : me.id}`; let frame = null, tables = {}, sent = [];
+  c.el.dataset.game = i.id;
+  c.cleanup(() => { delete c.el.dataset.game; });
+  if (g.css) await style(assetOf(i, g.css));
   // Settings stay on this computer. Where the browser keeps nothing, they last as long as the page.
   let set = {}; try { set = JSON.parse(localStorage.getItem(box) || '{}') || {}; } catch { /* none */ } const saveSet = () => { try { localStorage.setItem(box, JSON.stringify(set)); } catch { /* full, or not allowed */ } };
   // A game that asks without end must not use up what its player may ask of the board.
@@ -24,9 +27,9 @@ export async function play(c, i) {
   };
   addEventListener('message', heard); c.cleanup(() => { removeEventListener('message', heard); frame?.remove(); frame = null; });
 
-  const stage = h('div', { class: 'playbox', style: `--w:${g.size[0]};--h:${g.size[1]}` }), full = h('button', { class: 'btn', hidden: true, onclick: () => { stage.requestFullscreen?.().then(() => frame?.focus(), () => {}); } }, 'Full screen'), again = h('button', { class: 'btn', hidden: true, onclick: () => start() }, 'Start again'), end = h('button', { class: 'btn', hidden: true, onclick: () => stop() }, 'Stop');
+  const stage = h('div', { class: 'playbox', style: `--w:${g.size[0]};--h:${g.size[1]}` }), poster = g.poster && h('img', { class: 'playposter', src: assetOf(i, g.poster), alt: '' }), full = h('button', { class: 'btn game-button', hidden: true, onclick: () => { stage.requestFullscreen?.().then(() => frame?.focus(), () => {}); } }, 'Full screen'), again = h('button', { class: 'btn game-button', hidden: true, onclick: () => start() }, 'Start again'), end = h('button', { class: 'btn game-button', hidden: true, onclick: () => stop() }, 'Stop');
   const start = () => { frame = h('iframe', { title: i.name, sandbox: SANDBOX, allow: 'fullscreen *; autoplay *; gamepad *', referrerpolicy: 'no-referrer', src: assetOf(i, g.page) }); frame.addEventListener('load', () => frame?.focus()); stage.replaceChildren(frame); for (const b of [full, again, end]) b.hidden = false; };
-  const stop = () => { frame = null; for (const b of [full, again, end]) b.hidden = true; stage.replaceChildren(h('div', { class: 'playstart' }, h('button', { class: 'btn primary', onclick: start }, 'Play'), h('p', {}, [g.bytes ? 'First download — up to ' + size(g.bytes) : '', g.net.length ? 'Also fetches from ' + g.net.map(u => new URL(u).host).join(' and ') : ''].filter(Boolean).join('. ')))); };
+  const stop = () => { frame = null; for (const b of [full, again, end]) b.hidden = true; stage.replaceChildren(...[poster, h('div', { class: 'playstart' }, h('button', { class: 'btn primary game-button', onclick: start }, 'Play'), h('p', {}, [g.bytes ? 'First download — up to ' + size(g.bytes) : '', g.net.length ? 'Also fetches from ' + g.net.map(u => new URL(u).host).join(' and ') : ''].filter(Boolean).join('. ')))].filter(Boolean)); };
   const scores = h('div', { class: 'playstats' }), draw = () => {
     const l = g.stats.filter(s => s.type !== 'done'), done = g.stats.filter(s => s.type === 'done'), mine = done.filter(s => tables[s.key]?.mine).length;
     scores.replaceChildren(...l.map(s => { const t = tables[s.key]; return h('section', {}, h('h2', {}, s.label), t?.rows.length ? h('table', { class: 'grid' }, h('tbody', {}, [...t.rows, ...(t.mine && t.mine.place > t.rows.length ? [t.mine] : [])].map(r => h('tr', { class: r.me ? 'mine' : '' }, h('td', { class: 'num' }, r.place), h('td', {}, r.name), h('td', { class: 'num' }, shown(s, r.value)), h('td', { class: 'quiet' }, stamp(r.at)))))) : h('p', { class: 'quiet' }, 'No scores yet.')); }),
@@ -38,5 +41,6 @@ export async function play(c, i) {
   const fit = () => { let p = stage.parentElement; while (p && !/auto|scroll/.test(getComputedStyle(p).overflowY)) p = p.parentElement; const seen = p && p !== document.body && p !== document.documentElement ? [p.clientHeight, p.getBoundingClientRect().top - p.scrollTop] : [innerHeight, -scrollY]; stage.style.setProperty('--room', `${Math.max(160, seen[0] - (stage.getBoundingClientRect().top - seen[1]) - 16)}px`); return p; };
   // The page does not hear a click inside the frame, only that it has lost the keyboard to it. Its window comes to the front then, as for any other click.
   const into = () => setTimeout(() => { if (frame && document.activeElement === frame) stage.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }); addEventListener('blur', into); addEventListener('resize', fit); let eye = null; c.cleanup(() => { removeEventListener('blur', into); removeEventListener('resize', fit); eye?.disconnect(); });
-  stop(); c.show(head(i.name, end, again, full), h('p', { class: 'quiet' }, i.descr, g.author ? ` By ${g.author}.` : ''), guest ? h('p', { class: 'quiet' }, 'Guest scores and progress won’t be saved.') : null, stage, scores); const around = fit(); if (around) { eye = new ResizeObserver(() => fit()); eye.observe(around); } await load();
+  const author = g.authorUrl ? h('a', { class: 'game-author', href: g.authorUrl, target: '_blank', rel: 'noopener noreferrer' }, g.author || g.authorUrl) : g.author;
+  stop(); c.show(head(i.name, end, again, full), author ? h('p', { class: 'quiet' }, 'By ', author) : null, h('p', { class: 'quiet' }, i.descr), guest ? h('p', { class: 'quiet' }, 'Guest scores and progress won’t be saved.') : null, stage, scores); const around = fit(); if (around) { eye = new ResizeObserver(() => fit()); eye.observe(around); } await load();
 }

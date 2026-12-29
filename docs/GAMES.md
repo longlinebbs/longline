@@ -2,6 +2,8 @@
 
 A game made with Godot, Phaser, plain JavaScript or anything else that ends up as a web page can be a module of the board. It needs no code for the server at all. The board shows it in a frame that is shut off from everything else, so a sysop can put on a game by somebody they do not know.
 
+To make and check a sample game:
+
 ```
 longline module new mygame --game    make a small game that works, in a folder called mygame
 longline module try mygame           play it on a practice board, and change it as you go
@@ -24,7 +26,11 @@ A game that people play against each other, or whose score has to be beyond doub
   "version": "1.0",
   "descr": "A cat, a basement, and far too many rats.",
   "author": "Somebody",
+  "author-url": "https://example.org/",
   "page": "index.html",
+  "css": "game.css",
+  "poster": "poster.png",
+  "icon": "icon.png",
   "size": [1280, 720],
   "stats": [
     { "key": "rats", "label": "Most rats", "type": "points" },
@@ -35,15 +41,53 @@ A game that people play against each other, or whose score has to be beyond doub
 }
 ```
 
-Only `name` has to be there.
+Only `name` is required. The other properties are optional:
 
-| | |
+| Property | Description |
 | --- | --- |
-| `page` | The page that opens, in the `assets` folder. `index.html` if you leave it out |
-| `size` | The width and height the game is drawn for. The board keeps that shape, and makes it as large as fits |
-| `stats` | What the game keeps score of, 60 at most. `type` is `points`, `time` (in thousandths of a second, zero or more) or `done`, for an achievement. The highest number is the best, and the shortest time. `"best": "low"` or `"high"` turns that round |
-| `net` | Addresses the game may fetch from besides its own files, such as `"https://files.example.org/mygame/"`. The sysop sees them before the game is put on. That website has to allow it, with `Access-Control-Allow-Origin: *` |
-| `key` | The key you would like on the menu |
+| `api` | Longline module API level the game was written for. The board warns if that level is newer or older than it supports. |
+| `name` | Game name (up to 60 characters). |
+| `version` | Version label (up to 30 characters). |
+| `descr` | Short description (up to 200 characters), shown in the menu and on the game page. |
+| `author` | Author name (up to 80 characters). |
+| `author-url` | HTTP(S) URL for the author. The author name links to it and opens in a new tab. |
+| `license` | Accepted for compatibility, but not currently displayed or used by the board. |
+| `page` | Relative path to the HTML page in `assets`; defaults to `index.html`. |
+| `css` | Relative path to a CSS file in `assets`, applied to the board's game page outside the game frame. |
+| `poster` | Relative path to a PNG, JPEG, WebP, GIF or AVIF image in `assets`, shown behind Play before the game starts. |
+| `icon` | Relative path to a PNG, JPEG, WebP, GIF or AVIF image in `assets`, used in the desktop Games menu, game window title bar and window strip. |
+| `size` | Two whole-number dimensions from 100 to 10,000, such as `[1280, 720]`. The board keeps this aspect ratio and fits the stage to the available space. Defaults to `[1280, 720]`. |
+| `stats` | Up to 60 score or achievement entries. Each needs a unique `key` (1–60 letters, numbers, dots, dashes or underscores); `label` is optional. `type` is `points`, `time` (thousandths of a second, zero or more) or `done`. `"best": "low"` makes lower scores better; it defaults to `low` for times and `high` otherwise. |
+| `net` | Up to 10 HTTPS addresses the game may fetch from besides its own files. The sysop sees them before installation, and each host must allow the board's origin with `Access-Control-Allow-Origin: *`. |
+| `key` | Preferred one-character letter or number for the game's menu shortcut. |
+
+## Styling the game page
+
+To add custom styles, put a CSS file in `assets` and name it in `game.json`:
+
+```json
+{
+  "name": "My Game",
+  "css": "game.css"
+}
+```
+
+For example, put these rules in `assets/game.css`:
+
+```css
+[data-game="mygame"] {
+  background: #111;
+  color: #fff;
+}
+
+[data-game="mygame"] .game-button {
+  color: #fff;
+  background: #111;
+  border-color: #fff;
+}
+```
+
+Replace `mygame` with the game's module ID (usually its folder name). Longline adds that ID to the game page automatically, so scoping rules with `[data-game="mygame"]` keeps them from affecting other games. This CSS styles the board's game page, including its Play, Stop, Start again and Full screen buttons; it does not style the game running inside its isolated frame. To disable the stylesheet, remove the `css` property from `game.json` rather than commenting it out, since JSON does not support comments.
 
 A board takes 250 MB from one game, unless its sysop changes that. The files go straight from the disk to the player and can be fetched in parts, with a `Range` header. Programs, scripts and text are sent compressed.
 

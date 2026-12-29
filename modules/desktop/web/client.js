@@ -1,7 +1,7 @@
 // The desktop. It draws Welcome, Chat, Mail, Friends and instant messages itself. Everything else on the board
 // opens in a window with the page that part of the board already has, so nothing here has to know about it.
 import { $, h, act, clock, composer, confirmBox, attachments, dialog, inline, person, plural, promptBox, prose, stamp, toast } from '/ui.js';
-import { exit, call, client, emit, fileOf, guest, has, install, linkFor, on, onModule, quiet, reportCaller, setBadge, signOut, state, style } from '/app.js';
+import { exit, assetOf, call, client, emit, fileOf, guest, has, install, linkFor, on, onModule, quiet, reportCaller, setBadge, signOut, state, style } from '/app.js';
 import { views as boardViews } from '/views.js';
 import { sound } from '/sound.js';
 import { icon } from './icons.js';
@@ -58,7 +58,7 @@ const kindOf = m => { const [k, v] = m.target.split(/:(.*)/s); return k === 'mod
 const addressOf = m => linkFor(m).replace(/^#\//, '');
 function describe(r) {
   const address = r.map(enc).join('/'), item = flat().find(m => addressOf(m) === address), own = state.mods.find(m => m.views.includes(r[0]));
-  if (r[0] === 'module') { const m = state.mods.find(x => x.id === r[1]); return { key: 'module:' + r[1], title: m?.name || 'Module', pic: r[1], w: 960, h: 640 }; }
+  if (r[0] === 'module') { const m = state.mods.find(x => x.id === r[1]); return { key: 'module:' + r[1], title: m?.name || 'Module', pic: m?.kind === 'game' && m.gameIcon ? { image: assetOf(m, m.gameIcon) } : r[1], w: 960, h: 640 }; }
   if (r[0] === 'door' || r[0] === 'terminal') return { key: r[0], title: item?.label || own?.name || 'Terminal', pic: r[0], w: 840, h: 600 };
   return { key: own ? 'part:' + own.id : 'page:' + r[0], title: item?.label || own?.name || 'Longline', pic: own?.id || 'page', w: 720, h: 540 };
 }
@@ -82,7 +82,7 @@ const btn = (label, fn, cls = '') => h('button', { class: 'btn ' + cls, type: 'b
 const isOn = n => state.who.some(w => low(w.name) === low(n)), whereIs = n => state.who.find(w => low(w.name) === low(n));
 const info = n => has('registry') ? go('registry/' + enc(n)) : toast('The registry is not open to you.');
 const others = () => [...new Map(state.who.filter(w => w.name !== me()).map(w => [w.name, w])).values()].sort((a, b) => a.name.localeCompare(b.name));
-const tile = (pic, label, fn, note, title) => h('button', { class: 'ld-tile', type: 'button', onclick: fn, title }, icon(pic, 1.5), h('span', {}, h('b', {}, label), note ? h('small', {}, note) : null));
+const tile = (pic, label, fn, note, title) => h('button', { class: 'ld-tile', type: 'button', onclick: fn, title }, typeof pic === 'string' ? icon(pic, 1.5) : pic, h('span', {}, h('b', {}, label), note ? h('small', {}, note) : null));
 
 /* ---------- Welcome ---------- */
 const unread = () => state.badges.mail || 0;
@@ -100,7 +100,7 @@ const welcome = () => welcomeWindow(front());
 /* ---------- the menus of the board ---------- */
 function menuBox(id) {
   const m = id && flat().find(x => String(x.id) === String(id)), key = m ? 'menu:' + m.id : 'menu', list = () => (m ? flat().find(x => x.id === m.id)?.items || [] : state.menu).filter(x => x.target !== 'module:desktop');
-  desk.wm.open(key, { title: m?.label || 'Main menu', icon: m ? kindOf(m) : 'menu', w: 560, h: 380, cls: 'ld-menubox', build: w => { w.draw = () => w.body.replaceChildren(h('div', { class: 'ld-tiles' }, list().map(x => tile(kindOf(x), x.label, () => go(linkFor(x)), x.descr)))); w.draw(); } });
+  desk.wm.open(key, { title: m?.label || 'Main menu', icon: m ? kindOf(m) : 'menu', w: 560, h: 380, cls: 'ld-menubox', build: w => { w.draw = () => w.body.replaceChildren(h('div', { class: 'ld-tiles' }, list().map(x => { const id = x.target.match(/^module:(.+)$/)?.[1], game = state.mods.find(q => q.id === id && q.kind === 'game' && q.gameIcon), pic = game ? h('img', { class: 'ld-ico', src: assetOf(game, game.gameIcon), alt: '', style: 'width:36px;height:36px;object-fit:contain' }) : kindOf(x); return tile(pic, x.label, () => go(linkFor(x)), x.descr); }))); w.draw(); } });
 }
 
 /* ---------- Friends, instant messages and notices: see people.js ---------- */

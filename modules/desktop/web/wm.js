@@ -2,6 +2,9 @@
 import { h } from '/ui.js';
 import { icon } from './icons.js';
 
+const picture = (name, scale) => name && typeof name === 'object' && name.image
+  ? h('img', { class: 'ld-ico', src: name.image, alt: '', style: `width:${24 * scale}px;height:${24 * scale}px;object-fit:contain;image-rendering:auto` })
+  : icon(name, scale);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), OVER = 1e6;
 
 // `saved` keeps where windows were: get() and set(all). `also`: menu(w, x, y, from) shows what can be done to a window, changed() hears of every change.
@@ -22,7 +25,7 @@ export function windows(area, strip, saved, zoom = () => 1, dock_ = null, also =
   const mark = () => {
     reserve(); if (compact && !active) atHome = true; const below = compact && active && lies(active) ? front() : null;
     for (const w of all.values()) { w.el.classList.toggle('on', w === active); w.el.hidden = !!w.min; w.el.classList.toggle('under', compact && w !== active && w !== below && !w.card); }
-    strip.replaceChildren(...[...all.values()].map(w => h('button', { class: 'ld-chip' + (w === active ? ' on' : '') + (w.wants ? ' wants' : ''), title: w.title, 'aria-pressed': String(w === active), onclick: () => w === active ? minimize(w) : focus(w) }, icon(w.icon, .67), h('span', {}, w.title), w.count ? h('i', { class: 'ld-n' }, w.count > 99 ? '99+' : w.count) : null))); also.changed?.({ app: compact && !!(below || active && !lies(active)), sheet: compact && !!active && !!lies(active) });
+    strip.replaceChildren(...[...all.values()].map(w => h('button', { class: 'ld-chip' + (w === active ? ' on' : '') + (w.wants ? ' wants' : ''), title: w.title, 'aria-pressed': String(w === active), onclick: () => w === active ? minimize(w) : focus(w) }, picture(w.icon, .67), h('span', {}, w.title), w.count ? h('i', { class: 'ld-n' }, w.count > 99 ? '99+' : w.count) : null))); also.changed?.({ app: compact && !!(below || active && !lies(active)), sheet: compact && !!active && !!lies(active) });
   };
   // A window kept at a side has the whole height there, and the others share what is left. On a narrow screen it floats until there is room again.
   let kept = ''; function reserve() { if (!dock_) return; const w = [...all.values()].find(x => x.dock && !x.min), now = w ? w.dock + zoom() : ''; if (now === kept) return; kept = now; const out = dock_.el.parentNode; out.classList.toggle('left', w?.dock === 'left'); out.classList.toggle('right', w?.dock === 'right'); setTimeout(() => dock_.moved()); }
@@ -47,7 +50,7 @@ export function windows(area, strip, saved, zoom = () => 1, dock_ = null, also =
     const was = all.get(key); if (was) { quiet ? was !== active && (was.wants = true, mark()) : focus(was); return was; }
     const r = compact ? { w: 1280, h: 700 } : room(), saved_ = o.keep === false ? null : places()[o.kind || key], w = { key, def: { w: (o.w || 560) * zoom(), h: (o.h || 400) * zoom() }, title: o.title, icon: o.icon || key, w: clamp(saved_?.w || (o.w || 560) * zoom(), 220, r.w), h: clamp(saved_?.h || (o.h || 400) * zoom(), 140, r.h), z: ++top, min: false, max: false, snap: '', top: false, sheet: o.sheet || '', card: !!o.over };
     if (saved_ && (!o.kind || ![...all.values()].some(x => x.kind === o.kind))) { w.x = saved_.x; w.y = saved_.y; } else { step = (step + 1) % 7; w.x = o.x ?? clamp((r.w - w.w) / 2 - 70 + step * 24, 4, Math.max(4, r.w - w.w)); w.y = o.y ?? clamp(14 + step * 24, 4, Math.max(4, r.h - w.h)); } w.kind = o.kind;
-    const pop = (x, y) => also.menu?.(w, x, y, w.pic); w.name = h('h2', {}, o.title); w.body = h('div', { class: 'ld-body ' + (o.cls || '') }); w.pic = h('button', { class: 'ld-pic', type: 'button', 'aria-label': 'What to do with this window', title: 'What to do with this window', 'aria-haspopup': 'menu', onclick: () => { const q = w.pic.getBoundingClientRect(); pop(q.left, q.bottom); } }, icon(w.icon, .67));
+    const pop = (x, y) => also.menu?.(w, x, y, w.pic); w.name = h('h2', {}, o.title); w.body = h('div', { class: 'ld-body ' + (o.cls || '') }); w.pic = h('button', { class: 'ld-pic', type: 'button', 'aria-label': 'What to do with this window', title: 'What to do with this window', 'aria-haspopup': 'menu', onclick: () => { const q = w.pic.getBoundingClientRect(); pop(q.left, q.bottom); } }, picture(w.icon, .67));
     const b = (cls, label, fn) => h('button', { class: 'ld-tb ' + cls, 'aria-label': label, title: label, onclick: e => { e.stopPropagation(); fn(); } }, h('i')); w.grow = b('grow', 'Fill the desktop', () => maximize(w));
     w.back = b('back', 'Back', () => w.onback?.()); w.back.hidden = true; w.pin = b('pin', 'Add to the desktop', () => w.onpin?.()); w.pin.hidden = true; w.dockB = b('side', 'Keep at the side', () => { const r = w.dockB.getBoundingClientRect(); w.ondock?.(r.left, r.bottom, w.dockB); }); w.dockB.hidden = true; w.badge = n => { if ((w.count || 0) === n) return; w.count = n; mark(); };
     w.bar = h('header', { class: 'ld-title', ondblclick: e => { if (!e.target.closest('button')) maximize(w); }, oncontextmenu: e => { if (compact) return; e.preventDefault(); e.stopPropagation(); pop(e.clientX, e.clientY); } }, w.pic, w.back, w.name, w.pin, w.dockB, b('min', 'Put away', () => minimize(w)), w.grow, b('shut', 'Close', () => close(w)));
@@ -61,7 +64,7 @@ export function windows(area, strip, saved, zoom = () => 1, dock_ = null, also =
       const end = m => { el.removeEventListener('pointermove', go); el.removeEventListener('pointerup', end); el.removeEventListener('pointercancel', end); ghost.hidden = true; if (!off) return; if (to && m.type === 'pointerup') { Object.assign(w, from); return snap(w, to); } moved(); w.onsize?.(); }; el.addEventListener('pointermove', go); el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
     });
     drag(w.bar, (f, dx, dy) => { w.x = f.x + dx; w.y = f.y + dy; }, true); for (const g of w.el.querySelectorAll('.ld-size')) drag(g, (f, dx, dy, d) => { if (d.includes('e')) w.w = Math.max(240, f.w + dx); if (d.includes('w')) { w.w = Math.max(240, f.w - dx); w.x = f.x + f.w - w.w; } if (d.includes('s')) w.h = Math.max(140, f.h + dy); });
-    w.retitle = (t, pic) => { w.title = t; w.name.textContent = t; w.el.setAttribute('aria-label', t); if (pic) { w.icon = pic; w.pic.replaceChildren(icon(pic, .67)); } mark(); }; w.close = sure => close(w, sure === true); w.focus = () => focus(w); w.nudge = () => { if (w !== active) { w.wants = true; mark(); } };
+    w.retitle = (t, pic) => { w.title = t; w.name.textContent = t; w.el.setAttribute('aria-label', t); if (pic) { w.icon = pic; w.pic.replaceChildren(picture(pic, .67)); } mark(); }; w.close = sure => close(w, sure === true); w.focus = () => focus(w); w.nudge = () => { if (w !== active) { w.wants = true; mark(); } };
     all.set(key, w); area.append(w.el); saved_ ? fit(w) : put(w); o.build?.(w); if (key === 'friends' && dock_?.side()) dock(w, dock_.side()); if (quiet && active && o.over) { w.wants = true; w.z = ++top; lay(w); mark(); } else if (quiet && active) { w.wants = true; raiseUnder(w); mark(); } else if (quiet) { w.wants = true; mark(); } else focus(w); return w;
   }
   // A window that opens by itself goes just behind the one in use, so nobody's typing ends up in it. The strip below says it is there.
