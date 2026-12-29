@@ -1,9 +1,10 @@
 // What a sound file is, what it says about itself, and turning it into a file that every browser plays. One song at a time, at low priority.
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
+import { gently } from '../../lib/platform.js';
 import { closeSync, openSync, readFileSync, readSync, rmSync, statSync } from 'node:fs';
 import { cutShort, missing, stopAt, tooLarge } from '../../lib/media.js';
 
-const FF = process.env.LONGLINE_FFMPEG === 'off' ? null : process.env.LONGLINE_FFMPEG || 'ffmpeg', PROBE = FF && FF.replace(/ffmpeg$/, 'ffprobe'); let tools = null;
+const FF = process.env.LONGLINE_FFMPEG === 'off' ? null : process.env.LONGLINE_FFMPEG || 'ffmpeg', PROBE = FF && FF.replace(/ffmpeg(\.exe)?$/i, 'ffprobe$1'); let tools = null;
 export const canConvert = () => tools ??= !!FF && [FF, PROBE].every(x => spawnSync(x, ['-version'], { stdio: 'ignore' }).status === 0);
 // Goes by what is in the file, whatever it is called. The names are those that ffmpeg has for each kind.
 export function sniff(file) {
@@ -14,7 +15,7 @@ export const PLAIN = { mp3: 'audio/mpeg', mov: 'audio/mp4', ogg: 'audio/ogg', fl
 // Only local files may be opened, and only as the kind of file they turned out to be. Playlists that point elsewhere are never followed.
 const input = (type, file) => ['-protocol_whitelist', 'file', '-f', type, '-i', file], now_ = { child: null }; export const kill = () => now_.child?.kill('SIGKILL');
 function tool(bin, args, ms, { onLine, keep = true } = {}) {
-  return new Promise((ok, no) => { const p = spawn('nice', ['-n', '10', bin, ...args], { stdio: ['ignore', 'pipe', 'pipe'] }); if (keep) now_.child = p; let out = '', err = ''; const t = setTimeout(() => p.kill('SIGKILL'), ms), over = () => { clearTimeout(t); if (now_.child === p) now_.child = null; }; p.stdout.on('data', d => { if (onLine) String(d).split('\n').forEach(onLine); else if (out.length < 4e6) out += d; }); p.stderr.on('data', d => { err = (err + d).slice(-2000); }); p.on('error', e => { over(); no(e); }); p.on('close', c => { over(); c === 0 ? ok(out) : no(new Error(err.trim() || `stopped (${c})`)); }); });
+  return new Promise((ok, no) => { const p = gently(bin, args, { stdio: ['ignore', 'pipe', 'pipe'] }); if (keep) now_.child = p; let out = '', err = ''; const t = setTimeout(() => p.kill('SIGKILL'), ms), over = () => { clearTimeout(t); if (now_.child === p) now_.child = null; }; p.stdout.on('data', d => { if (onLine) String(d).split('\n').forEach(onLine); else if (out.length < 4e6) out += d; }); p.stderr.on('data', d => { err = (err + d).slice(-2000); }); p.on('error', e => { over(); no(e); }); p.on('close', c => { over(); c === 0 ? ok(out) : no(new Error(err.trim() || `stopped (${c})`)); }); });
 }
 const probe = async (type, file, keep) => JSON.parse(await tool(PROBE, ['-v', 'error', ...input(type, file), '-show_streams', '-show_format', '-of', 'json'], 60000, { keep }));
 // What the file says about itself: title, artist, album and so on.

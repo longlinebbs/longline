@@ -1,7 +1,8 @@
 // The video library: upload, convert, approve, watch, like and comment.
 // With ffmpeg on the machine, anything a phone or camera makes is turned into a file every browser plays.
 // Without it, MP4 and WebM files are served just as they arrived.
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
+import { gently } from '../../lib/platform.js';
 import crypto from 'node:crypto';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
 import os from 'node:os';
@@ -15,7 +16,7 @@ import * as chans from './channels.js';
 import * as subs from './subtitles.js';
 const cfg = k => setting('videos', k);
 
-const FF = process.env.LONGLINE_FFMPEG === 'off' ? null : process.env.LONGLINE_FFMPEG || 'ffmpeg', PROBE = FF && FF.replace(/ffmpeg$/, 'ffprobe'); let tools = null;
+const FF = process.env.LONGLINE_FFMPEG === 'off' ? null : process.env.LONGLINE_FFMPEG || 'ffmpeg', PROBE = FF && FF.replace(/ffmpeg(\.exe)?$/i, 'ffprobe$1'); let tools = null;
 export const canConvert = () => tools ??= !!FF && [FF, PROBE].every(x => spawnSync(x, ['-version'], { stdio: 'ignore' }).status === 0);
 export const free = uploads.free;
 export const isMod = l => l.can('OPERATOR'), mayEnter = l => need(allowed(l, 'videos'), 'The video library is not open to you.', 403), owns = (l, v) => v.uid === l.user.id;
@@ -73,7 +74,7 @@ export const stopWork = () => { working?.child?.kill('SIGKILL'); };
 // Only local files may be opened, and only as the kind of file they turned out to be. Playlists that point elsewhere are never followed.
 const input = (type, file) => ['-protocol_whitelist', 'file', '-f', type, '-i', file];
 function tool(bin, args, ms, onLine) {
-  return new Promise((ok, no) => { const p = spawn('nice', ['-n', '10', bin, ...args], { stdio: ['ignore', 'pipe', 'pipe'] }); if (working) working.child = p; let out = '', err = ''; const t = setTimeout(() => p.kill('SIGKILL'), ms); p.stdout.on('data', d => { if (onLine) String(d).split('\n').forEach(onLine); else if (out.length < 1e6) out += d; }); p.stderr.on('data', d => { err = (err + d).slice(-2000); }); p.on('error', e => { clearTimeout(t); no(e); }); p.on('close', c => { clearTimeout(t); c === 0 ? ok(out) : no(new Error(err.trim() || `stopped (${c})`)); }); });
+  return new Promise((ok, no) => { const p = gently(bin, args, { stdio: ['ignore', 'pipe', 'pipe'] }); if (working) working.child = p; let out = '', err = ''; const t = setTimeout(() => p.kill('SIGKILL'), ms); p.stdout.on('data', d => { if (onLine) String(d).split('\n').forEach(onLine); else if (out.length < 1e6) out += d; }); p.stderr.on('data', d => { err = (err + d).slice(-2000); }); p.on('error', e => { clearTimeout(t); no(e); }); p.on('close', c => { clearTimeout(t); c === 0 ? ok(out) : no(new Error(err.trim() || `stopped (${c})`)); }); });
 }
 async function work() {
   if (working) return; const v = get(`SELECT * FROM videos WHERE status='queued' ORDER BY id LIMIT 1`); if (!v) return; working = { id: v.id, pct: 0 }; const tmp = path.join(dataDir, 'tmp', `vid-${v.id}`);

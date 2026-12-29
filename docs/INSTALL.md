@@ -149,6 +149,8 @@ sudo longline backup /var/backups/longline --database    without files and video
 sudo longline restore /var/backups/longline/longline-bbs-board-2026-12-21.tar.gz
 ```
 
+To try something out on a copy of your board, restore its backup on another computer with `--copy` after the file. The copy leaves the message networks and LongNet, and sends no e-mail or notices, so it does not take mail that was meant for your board or write to your members.
+
 A backup is named for the board, the kind and the day: a board called Longline BBS makes `longline-bbs-board-2026-12-21.tar.gz` and `longline-bbs-database-2026-12-21.tar.gz`. `sudo longline backup` with no folder after it uses `/var/backups/longline`. Backing up is safe while the board runs. The board's account writes the files, so choose a folder that account can write to.
 
 Only the board's account can read a backup. Each one is opened again after it is written, and takes its place only when it is whole, so one that fails leaves the older copy under the same name as it was. When a backup fails the command says so, the Checkup shows why, and the board e-mails you.
