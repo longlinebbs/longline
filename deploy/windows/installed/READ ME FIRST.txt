@@ -1,0 +1,125 @@
+LONGLINE SERVER FOR WINDOWS @V@
+Test version 1
+
+A whole Longline bulletin board on your Windows PC. This is still a test
+version: use it for trying things out, and not for a board that people depend
+on. Windows 10 or 11, 64-bit.
+
+
+THE ICON BESIDE THE CLOCK
+
+Click it to open the board. Right-click it to stop, start or restart the board,
+to make a backup, and for the control panel. If you do not see it, press the
+small arrow beside the clock. You can drag it out from there.
+
+The board runs without the icon too. It starts together with Windows, before
+anybody signs in, and goes on when you sign out. It stops while the PC sleeps.
+
+
+THE CONTROL PANEL
+
+  Board      whether it runs, where to reach it, and who is on
+  Settings   who can reach the board, the ports, and the daily backup
+  Internet   whether the Internet can reach the board, and what to do if not
+  Backups    make one, put one back, or bring in a board from another computer
+  Doors      DOS door games: get DOSBox-X, set a game up, and see which are on
+  Log        what the board says, as it happens
+
+Everything else about your board is in the Console, in your browser.
+
+
+THE FIRST TIME
+
+The page in your browser asks for a username and a password for the sysop. The
+setup code is filled in already when you open the board from the icon.
+
+
+REACHING IT
+
+  Browser    http://localhost:8023
+  SSH        ssh -p 2222 localhost
+  Telnet     localhost, port 2323 (in SyncTERM, for example)
+
+Only your own PC can reach it at first. To let others at home in, open the
+control panel, choose Settings, and choose Everybody on my home network. Windows
+asks for permission once. The control panel then shows the address for the other
+computers.
+
+
+OPENING IT TO THE INTERNET (FOR A SHORT TEST)
+
+In the control panel, choose Settings, and Everybody on the Internet. Longline
+then changes the firewall, asks your router to let people in, and shows on the
+page Internet how far that got. Some routers have to be told by hand. The page
+says what to type there. Some providers do not let anybody in at all, and the
+page says that too.
+
+To check from outside, your PC asks longlinebbs.tech, which tries to connect
+back to your address. It keeps no list of who asks.
+
+The browser and Telnet are not encrypted in this test version. A password that
+somebody types there can be read on its way. Use this for a short test only, and
+choose Only this PC or Everybody on my home network afterwards.
+
+
+BACKUPS
+
+The board saves its accounts, posts, mail and settings once a day, and keeps
+the last 14. Back Up Now saves everything, with uploaded files too. Restore puts
+one back: it stops the board and starts it again by itself, and the board as it
+was is kept in a folder that starts with "before-restore".
+
+They are on the same PC as the board. Copy them to another disk or a USB stick
+now and then: Show the folder, under Backups, opens it.
+
+
+BRINGING A BOARD OVER FROM LINUX
+
+1. On the Linux computer:   sudo longline backup /var/backups/longline
+   It says which file it made. Copy that file to this PC.
+2. In the control panel, choose Backups, and Bring in a board from a file.
+3. Choose the file. Then say what it is for. A copy to try things out stays off
+   fsxNet, DOVE-Net and other networks, and writes to nobody, so it does not get
+   in the way of the board it came from.
+
+
+DOOR GAMES
+
+DOS doors, such as Trade Wars 2002, run in DOSBox-X, a free program made by
+others. In the control panel, under Doors:
+
+1. Choose Get DOSBox-X, once. It comes from its makers at github.com.
+2. Choose Show the folder for doors. Unpack the game there, in a folder of its
+   own, such as tw2002.
+3. Choose the game in the list, and Open in DOS. A DOS window opens in the
+   game's folder, which is drive C:. Run the game's own setup program, the way
+   its instructions say. For the board: COM1, and the drop file is D:\DOOR.SYS
+   (or D:\DORINFO1.DEF). Type exit when you are done.
+4. Choose Add or change a door. In the Console, add the door: DOS, the command
+   that starts it, and its folder, such as dos\tw2002.
+
+Doors that came along with a board from Linux are there already.
+
+
+WHAT DOES NOT WORK YET
+
+  - Doors that are Linux programs. DOS doors work.
+  - Updates by themselves. For a new version, run its setup program. Your board
+    stays, and a backup is made first.
+  - Changing videos and music into other formats, unless ffmpeg is installed.
+
+
+THE FILES
+
+  C:\Program Files\Longline     the program
+  C:\ProgramData\Longline       your board, its backups, logs and settings.
+                                Only you, administrators and the board's own
+                                account can open it
+
+To remove Longline, open Settings, Apps, Installed apps. It asks whether to
+delete the board too.
+
+
+Longline is free, under the MIT-0 license. Node.js, which it runs on, has its
+own license, in the folder "node".
+www.longlinebbs.tech

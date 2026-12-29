@@ -1,0 +1,101 @@
+LONGLINE SERVER FOR WINDOWS @V@
+Test version 1
+
+This runs a whole Longline bulletin board on your Windows PC. It is the first
+version that does, so please use it for trying things out, and not for a board
+that people depend on. Windows 10 or 11, 64-bit.
+
+
+STARTING IT
+
+1. Extract the zip first: right-click it and choose Extract All. A folder such
+   as C:\Longline is a good place. Do not use OneDrive, or Program Files.
+2. Open the folder and double-click "Start Longline".
+   If Windows shows a warning, choose More info and then Run anyway. The
+   program is not signed yet, which is why it asks.
+3. Your browser opens the board. The first time, it asks for a setup code. The
+   code is in the Longline window. Then choose your sysop name and password.
+
+Leave the Longline window open for as long as the board should run. To stop the
+board, close that window. The board also stops while the PC sleeps.
+
+
+REACHING IT
+
+  Browser    http://localhost:8023
+  SSH        ssh -p 2222 localhost
+  Telnet     localhost, port 2323 (in SyncTERM, for example)
+
+Only your own PC can reach it at first. To let others at home in, change
+127.0.0.1 to 0.0.0.0 in longline.conf, and start Longline again. Windows asks
+whether to allow it: choose private networks only. Do not open it to the
+Internet yet. Nothing is encrypted.
+
+
+BACKUPS
+
+While the board runs, it saves its accounts, posts, mail and settings once a
+day, in the folder "backups". The last 14 are kept.
+
+  Back Up Now     saves everything, with uploaded files too. The board can go
+                  on running
+  Restore         puts a backup back. Close the Longline window first. The
+                  board as it was is kept, in a folder that starts with
+                  "before-restore", inside "data"
+
+The backups are on the same PC as the board. Copy that folder to another disk
+or a USB stick now and then.
+
+
+BRINGING A BOARD OVER FROM LINUX
+
+1. On the Linux computer:   sudo longline backup /var/backups/longline
+   It says which file it made. Copy that file to this PC.
+2. Close the Longline window here, and double-click "Restore".
+3. Drag the file into the window and press Enter.
+4. It asks whether this is a copy to try things out, or whether the board moves
+   here for good. For a copy, choose 1. It then stays off fsxNet, DOVE-Net and
+   other networks, and writes to nobody, so it does not get in the way of the
+   board it came from.
+5. Double-click "Start Longline", and sign in as on the other board.
+
+A backup made here can go to Linux too:   sudo longline restore FILE
+
+
+WHAT DOES NOT WORK YET
+
+  - Updates. A new version comes as a new zip. See "A new version" below.
+  - Doors that are Linux programs. For DOS doors, use the setup program of
+    Longline instead of this zip: its control panel gets what they need.
+  - Changing videos and music into other formats, unless ffmpeg is installed.
+    MP4 and WebM videos, and MP3 and other usual music files, work without it.
+  - An installer, and starting by itself with Windows.
+
+
+A NEW VERSION
+
+1. Close the Longline window.
+2. Extract the new zip to a new folder.
+3. Move the folder "data" from the old folder to the new one, next to "Start
+   Longline". Move "backups" too. If you changed longline.conf, change the new
+   one the same way.
+4. Start Longline from the new folder.
+
+
+THE FILES
+
+  data            your board: accounts, posts, files. Keep this one safe
+  backups         copies of your board
+  logs            what the program said, for when something goes wrong
+  longline.conf   the few settings that are not in the Console
+  longline.cmd    the longline command, for a Command Prompt
+  program, node   the program itself
+
+To remove everything, close the window and delete the folder. Longline puts
+nothing anywhere else on your PC, except for passing files in the Windows
+folder for temporary files.
+
+
+Longline is free, under the MIT-0 license. Node.js, which it runs on, has its
+own license, in the folder "node".
+www.longlinebbs.tech

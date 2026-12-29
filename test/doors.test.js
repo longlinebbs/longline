@@ -35,7 +35,7 @@ test('a DOS door that says nothing down COM1 shows what it put on its own screen
   const dir = path.join(b.dir, 'dos', 'broken'); mkdirSync(dir, { recursive: true }); copyFileSync(path.join(import.meta.dirname, 'fake', 'FAIL.COM'), path.join(dir, 'FAIL.COM'));
   await boss.call('admin.save', { e: 'doors', id: null, row: { id: 'broken', name: 'Broken', runs: 'DOS', command: 'FAIL.COM', cwd: dir, charset: 'cp437', enabled: 1, minutes: 5 } });
   const key = (await menu()).find(x => x.label === 'Doors').items.find(x => x.target === 'door:broken').hotkey, t = await b.telnet('Ann', 'caller-pass');
-  await t.type('O', 'Doors>'); await t.type(key, 'closed without a word'); await t.expect('FOSSIL driver not found. Run TEDIT to set up node 1.'); await t.expect('Press a key'); t.s.destroy();
+  await t.type('O', 'Doors>'); await t.type(key, 'closed without a word'); await t.expect('FOSSIL driver not found. Run TEDIT to set up node 1.'); await t.expect('Press a key'); assert.doesNotMatch(t.text, /mounted as|mount c/i, 'not where the folders are'); t.s.destroy();
   assert.ok((await boss.call('admin.log', {})).some(r => /Broken ended without a word.*FOSSIL driver not found/.test(r.what)), 'the sysop sees it in the log');
 });
 

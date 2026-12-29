@@ -1,5 +1,38 @@
 # Changes
 
+## 2.45.0
+
+- On Windows, the control panel can open a board to the Internet, for a short test. It changes the firewall, asks the router to let people in, takes that back when the board stops, and has a page that says how far the Internet gets and what to do about it. Encryption comes in a later version.
+- A board on a server can tell boards at home whether the Internet can reach them: "Tell boards at home whether the Internet can reach them", in the Console under Settings. It is off unless the sysop turns it on. The board only connects back to whoever asked.
+
+## 2.44.0
+
+- DOS doors work on Windows. The control panel has a page for them: it gets DOSBox-X, the program they run in, from its makers and checks that it is the right file, opens a game in a DOS window to set it up, and shows which doors are on.
+- A DOS door goes along when a board moves between Linux and Windows. Its folder is found by itself when it was in the folder `dos` of the board.
+- The folder of a door can be written from the data folder on, such as `dos/tw2002`.
+- On Windows, the control panel says so when Windows treats the network as a public one and keeps the other computers at home out, and opens the page in Windows Settings to change it.
+
+## 2.43.3
+
+- The test version for Windows has a control panel. It shows whether the board runs, where to reach it and who is on, and it starts, stops and restarts the board. It has pages for the ports, for the backups and for the log. Open it from the icon beside the clock or from the Start menu.
+- Letting the home network in is one choice in the control panel. It also makes the rule for the firewall of Windows, which kept other computers out without saying so. The rule covers a private network and the computers on it, and goes when Longline is removed.
+- A backup from another computer is chosen in a window, and it asks whether the board is a copy or moves here for good. Nothing changes on Linux.
+
+## 2.43.2
+
+- The test version for Windows has a setup program. The board then runs as a service: it starts together with Windows, before anybody signs in, and goes on without a window. An icon beside the clock opens, stops and starts the board, makes backups, puts them back and shows the log.
+- The setup program can go on with the board of an earlier test version, and a newer setup program updates an installed board after a backup. Removing Longline keeps the board unless you ask otherwise.
+- On Windows, the setup code is filled in already when the icon opens a new board. Nothing changes on Linux.
+
+## 2.43.1
+
+- `longline restore FILE --copy` makes a copy of a board to try things out. The copy leaves the message networks and LongNet, writes to nobody and forgets the web address, so that it does not get in the way of the board it came from.
+- The test version for Windows makes backups and puts them back. It saves the board once a day while it runs, and "Back Up Now" and "Restore" are files to double-click. A backup from Linux can be restored on Windows, and the other way round.
+
+## 2.43.0
+
+- First steps towards a version for Windows. The same program now also runs on a Windows PC, as a test version with a zip of its own. Backups, updates and doors do not work there yet. Nothing changes on Linux.
+
 ## 2.42.6
 
 Faults from a bug report about writing in the terminal.

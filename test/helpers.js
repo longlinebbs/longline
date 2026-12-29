@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-export const BIN = path.join(import.meta.dirname, '..', 'bin', 'longline');
+export const BIN = process.env.LONGLINE_TEST_BIN || path.join(import.meta.dirname, '..', 'bin', 'longline');
 // Ports below the range Linux hands to ordinary connections, so nothing can take one between choosing it and using it.
 // fetch refuses port 10080.
 const free = async () => { for (;;) { const p = 10000 + Math.floor(Math.random() * 22000); if (p === 10080) continue; if (await new Promise(ok => { const s = net.createServer().once('error', () => ok(false)).listen(p, '127.0.0.1', () => s.close(() => ok(true))); })) return p; } };

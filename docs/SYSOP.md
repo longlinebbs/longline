@@ -449,6 +449,8 @@ Most classic door games, such as Trade Wars 2002, Legend of the Red Dragon and U
 
 For example, a door that reads its drop file from a folder it is given: `TW2.EXE /N{node} /P{dir}`. Every door has its own way, so read its instructions.
 
+**On Windows**, DOSBox-X is not a package. The control panel of Longline has a page for doors: it gets DOSBox-X from its makers, opens the folder for doors, and opens a game in a DOS window, so that its setup program can be used on the same PC. The folder of a door is then `dos\` and its name, such as `dos\tw2002`. Doors that are Linux programs do not run there. A DOS door that came along with a board from Linux is found by itself, when its folder was in `/var/lib/longline/dos`.
+
 **FOSSIL drivers.** Some doors talk to the COM port through a FOSSIL driver rather than directly. If yours says it needs one, put a FOSSIL driver such as BNU in the game's folder, and start it on the first line of the command, before the game, as its instructions say. For BNU that is something like `BNU /L0:38400,8N1 /F`. Doors that talk to the port directly, as many do, need nothing.
 
 **Speed.** Under Modules, Doors, **Speed of DOS doors** is 6,000 DOSBox cycles, about a 386, which suits most doors. Each visit is a DOSBox-X of its own, so several at once use more of the server.
