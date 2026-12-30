@@ -1,10 +1,18 @@
 # Changes
 
+## 2.51.3
+
+- Reply on the desktop quotes the newest words of a letter, as Mail in a browser and in a terminal do. It still quoted the first twelve lines.
+- A letter that is too long to quote no longer gives a reply that cannot be sent. The board asks first: quote a selection, or reply without quoting. When little room is left, the page counts the characters. A long letter can be forwarded too.
+- A line of dashes, or a line such as 2026>2025, is no longer taken out of a quote, and is no longer shown as a quote in the forums. When the quote leaves something out that you want, press **Quote entire message**.
+- The signature of a letter written in a browser is set apart as in one from a terminal, so a reply leaves it out. Letters sent before this stay as they are.
+- Drawings from other boards that use columns, or that erase part of a line, come out right.
+- New wording in Mail, INSTALL.md and PUBLIC.md.
+
 ## 2.51.2
 
-- Drawings in posts from other boards come out right. The board now follows the moves in an ANSI drawing, which it used to leave out, so that everything stood too far to the left. It keeps the colors too, those of Synchronet and Mystic among them. Posts that are here already stay as they came in.
-- Those drawings are shown in BlockZone, the letters of a PC with DOS. Posts without a drawing look as before. Over Telnet and SSH a drawing has its colors as well.
-- Reply in Mail quotes what somebody wrote in that letter, all of it, without the older letters quoted there. It used to quote the first twelve lines, which were often the oldest.
+- Newly imported network posts preserve more ANSI spacing and colors, including colors from Synchronet and Mystic. The browser uses the BlockZone font for detected drawings. Color terminals also display the artwork over SSH and Telnet. Existing posts keep the spacing and colors they came in with.
+- Mail in a browser and in a terminal tries to leave out earlier quoted messages when you reply. Mail on the desktop still quotes the first 12 lines, which 2.51.3 corrects.
 
 ## 2.51.1
 

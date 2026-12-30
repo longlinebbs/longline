@@ -31,7 +31,7 @@ Use SSH keys rather than a password if you can. Port 8023 stays closed on purpos
 Copy the download to the server, then:
 
 ```
-tar xzf longline-2.51.2.tar.gz
+tar xzf longline-2.51.3.tar.gz
 cd longline
 sudo ./install.sh --domain bbs.example.org
 ```
@@ -68,14 +68,14 @@ Under Console, Settings:
 
 New members get the class `MEMBER`. To start them with less, make a class with fewer keys, such as `CHAT MAIL POST`, and choose it under Settings as the class for new members.
 
-## When somebody misbehaves
+## Handling reports and managing access
 
 - Members can **Report** a person, a post, a video or a piece of mail. Reports wait on the Console's Online tab.
-- **Suspend** disconnects somebody at once and keeps them out. Operators can do it as well as the sysop.
+- **Suspend** disconnects the member immediately and prevents them from signing in. Operators can do it as well as the sysop.
 - **Block**, beside a person on that tab, shuts out an address. Blocked addresses are listed under Settings, where you can also block a whole range such as `203.0.113.0/24`.
 - Deleting a member offers to **delete everything** they posted too, which suits a spammer.
 
-Give one or two people you trust the `OPERATOR` class, so that somebody is watching when you are asleep.
+Assign the `OPERATOR` class to trusted members who can review reports while you’re away.
 
 If you are told about something illegal, take it down first. Many countries expect a quick answer, and some expect a report to the authorities.
 

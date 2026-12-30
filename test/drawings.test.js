@@ -18,6 +18,10 @@ test('Moves put things where they belong, and the lines of both agree', () => {
   assert.deepEqual(r.art.split('\n').map(x => x.replace(/\|\d\d/g, '')), r.body.split('\n').slice(0, 3)); assert.match(r.art, /^\|12██ {5}██\|01▀▀\n/);
   assert.equal(artOf(`Hello all\n${E}2J${E}1;1H▄█▄\n▀█▀`).body, 'Hello all\n▄█▄\n▀█▀', 'clearing the screen does not lose what was said before');
 });
+test('Columns, and lines that are erased in part', () => {
+  const [m] = read(raw(`A${E}6GB\nC${E}6GD`)); assert.match(m.drawn.body, /^A    B\nC    D\n/); assert.equal(artOf(`${E}31m█${E}6G█\n${E}40G█`).body, '█    █\n' + ' '.repeat(39) + '█');
+  for (const [k, want] of [['', 'AB\nEND'], ['0', 'AB\nEND'], ['1', '   DE\nEND'], ['2', 'END']]) assert.equal(artOf(`ABCDE${E}3D${E}${k}K\nEND`).body, want, k); assert.equal(artOf(`${E}44mABCDE${E}3D${E}1K${E}0mX`).body, '  XDE', 'the cursor stays');
+});
 test('Ordinary posts stay ordinary', () => {
   for (const s of ['Hello', '▄█▄\n▀█▀', `${E}31mHello${E}0m\nthere`, '', '--- x']) assert.equal(artOf(s), null, s); const long = 'word '.repeat(60).trim(); assert.equal(artOf(`${long}\n\n${E}32m▄█▄\n▀█▀`).body.split('\n')[0], long);
   for (const s of [`${E}999;999H█`, `${E}99999C█${E}99999B█`, `${E}`, `${E}s`, `${E}5A${E}5D`, `${E}2J`.repeat(50)]) assert.doesNotThrow(() => artOf(s)); const [m] = read(raw('Hi\n---\nWell')); assert.equal(m.drawn, null);
