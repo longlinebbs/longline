@@ -91,7 +91,7 @@ Report a problem or suggest something under [Issues](https://github.com/longline
 | `test` | Run with `npm test`. |
 | `docs` | [Opening a public board](docs/PUBLIC.md), [installing](docs/INSTALL.md), [running the board](docs/SYSOP.md), [writing modules](docs/MODULES.md), [the larger parts](docs/parts), [building areas for Ashreach](docs/ASHREACH.md), [design and comparison with Worldgroup](docs/DESIGN.md). |
 
-Longline BBS is under the [MIT No Attribution license](LICENSE) (MIT-0). You can use, change, share and sell it, and you do not have to credit anyone or keep the notice. Two fonts inside it keep their own licenses. [THIRD-PARTY.md](THIRD-PARTY.md) has the details.
+Longline BBS is under the [MIT No Attribution license](LICENSE) (MIT-0). You can use, change, share and sell it, and you do not have to credit anyone or keep the notice. Three fonts inside it keep their own licenses. [THIRD-PARTY.md](THIRD-PARTY.md) has the details.
 
 One person made it with Claude Opus 5.5, modeled on Worldgroup 3.x. [CREDITS.md](CREDITS.md) tells how, and who to thank.
 

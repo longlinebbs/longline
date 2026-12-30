@@ -1,5 +1,11 @@
 # Changes
 
+## 2.51.2
+
+- Drawings in posts from other boards come out right. The board now follows the moves in an ANSI drawing, which it used to leave out, so that everything stood too far to the left. It keeps the colors too, those of Synchronet and Mystic among them. Posts that are here already stay as they came in.
+- Those drawings are shown in BlockZone, the letters of a PC with DOS. Posts without a drawing look as before. Over Telnet and SSH a drawing has its colors as well.
+- Reply in Mail quotes what somebody wrote in that letter, all of it, without the older letters quoted there. It used to quote the first twelve lines, which were often the oldest.
+
 ## 2.51.1
 
 - The second beta of Longline Server for Windows, after a review of the first, which was not published.
