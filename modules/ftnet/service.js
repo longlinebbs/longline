@@ -92,11 +92,11 @@ const plain = s => s.replace(/^(re(\[\d+\]|\^\d+)?: *)+/i, '').trim(), skips = (
 const print = m => 'sha256:' + crypto.createHash('sha256').update(JSON.stringify([m.area, m.mid, m.orig, m.from, m.to, m.subject, m.at, m.ref, m.body])).digest('base64url');
 function take(m, byArea, no, old) {
   if (!m.area) return letter(m); const f = byArea.get(m.area); if (!f) return 'other'; const mid = m.mid || print(m); if (get('SELECT 1 FROM ftnmsgs WHERE mid=? AND area=? AND net=?', mid, m.area, ID) || m.orig === me() && m.mid) return 'had';
-  const name = nameOf(m), who = `${name}@${m.orig}`; if (no.some(x => [name, who, '@' + m.orig].some(y => y.toLowerCase() === x))) return 'skipped'; const body = text(m.body, 60000); if (!body) return 'other';
+  const name = nameOf(m), who = `${name}@${m.orig}`; if (no.some(x => [name, who, '@' + m.orig].some(y => y.toLowerCase() === x))) return 'skipped'; const { body, art } = m.drawn?.art.length < 200000 ? { body: text(m.drawn.body, 60000), art: m.drawn.art } : { body: text(m.body, 60000) }; if (!body) return 'other';
   const at = m.at > 315532800000 ? Math.min(m.at, now()) : now(), subject = str(m.subject, 120) || '(no subject)', bare = str(plain(subject), 120) || subject, past = m.again || old.has(m.area) && at < now() - 72 * HOUR;
   let thread = m.ref ? get('SELECT p.thread FROM ftnmsgs n JOIN posts p ON p.id=n.post WHERE n.mid=? AND n.area=? AND n.net=? AND p.forum=?', m.ref, m.area, ID, f.id)?.thread : 0;
   if (!thread && (bare !== subject || !m.mid || m.ref)) thread = get('SELECT id FROM threads WHERE forum=?2 AND (subject=?1 COLLATE NOCASE OR length(?1)>=60 AND substr(subject,1,length(?1))=?1 COLLATE NOCASE) AND last_at>?3 ORDER BY last_post DESC LIMIT 1', bare, f.id, at - 120 * 24 * HOUR)?.id;
-  const p = forums.bring({ forum: f.id, thread, subject: bare, who, body, at, quiet: past }); run('INSERT INTO ftnmsgs(net,mid,area,post,state,ref,at) VALUES(?,?,?,?,?,?,?)', ID, mid, m.area, p.id, past ? 'old' : 'in', m.ref, now()); seen(m.orig); return 'new';
+  const p = forums.bring({ forum: f.id, thread, subject: bare, who, body, art, at, quiet: past }); run('INSERT INTO ftnmsgs(net,mid,area,post,state,ref,at) VALUES(?,?,?,?,?,?,?)', ID, mid, m.area, p.id, past ? 'old' : 'in', m.ref, now()); seen(m.orig); return 'new';
 }
 // The hub's list of forums, out of its answer to %LIST. Its other answers may come at any moment too, with help, results and the lines of programs, and they are no list:
 // so either the subject says that it is one, or most of the letter looks like one.

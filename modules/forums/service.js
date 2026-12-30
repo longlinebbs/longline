@@ -55,7 +55,7 @@ export function thread(l, { id, page = null, post = 0 }) {
   // A link to one post opens the page that it is on now, however many posts there are on a page.
   const aim = int(post) ? get('SELECT id FROM posts WHERE id=? AND thread=?', int(post), t.id) : null; if (aim) page = Math.floor(get('SELECT COUNT(*) n FROM posts WHERE thread=? AND id<?', t.id, aim.id).n / PER);
   page = Math.min(pages - 1, Math.max(0, int(page))); l.at(`Forums: ${f.name}`);
-  const ahead = all('SELECT a,b FROM read_ahead WHERE uid=? AND thread=?', l.user.id, t.id), posts = all('SELECT * FROM posts WHERE thread=? ORDER BY id LIMIT ? OFFSET ?', t.id, PER, page * PER).map(p => ({ id: p.id, who: p.deleted ? '' : p.who, body: p.deleted ? '' : p.body, at: p.at, edited: p.edited, deleted: p.deleted, mine: p.uid === l.user.id, fresh: p.id > upto && p.uid !== l.user.id && !ahead.some(h => p.id >= h.a && p.id <= h.b), files: p.deleted ? [] : uploads.listFor('post', p.id) }));
+  const ahead = all('SELECT a,b FROM read_ahead WHERE uid=? AND thread=?', l.user.id, t.id), posts = all('SELECT * FROM posts WHERE thread=? ORDER BY id LIMIT ? OFFSET ?', t.id, PER, page * PER).map(p => ({ id: p.id, who: p.deleted ? '' : p.who, body: p.deleted ? '' : p.body, art: !p.deleted && p.art || undefined, at: p.at, edited: p.edited, deleted: p.deleted, mine: p.uid === l.user.id, fresh: p.id > upto && p.uid !== l.user.id && !ahead.some(h => p.id >= h.a && p.id <= h.b), files: p.deleted ? [] : uploads.listFor('post', p.id) }));
   if (posts.length) readTo(l.user.id, t.id, upto, posts[0].id, posts.at(-1).id);
   return { id: t.id, subject: t.subject, pinned: t.pinned, locked: t.locked, forum: { id: f.id, name: f.name, net: shared(l, f) }, posts, page, pages, mod, write: l.can(f.write_lock) && l.can('POST') && (!t.locked || mod), follow: follows(l.user.id, t.id), draft: unfinished(l, 0, t.id), ...(int(post) ? { aim: aim?.id || 0 } : {}) };
 }
@@ -98,9 +98,9 @@ export function reply(l, a, away) {
   });
 }
 // A post that came from another board. Nobody here wrote it, so it belongs to no account, and its name says which board it is from. Those who follow the thread hear of it unless it is `quiet`.
-export function bring({ forum: fid, thread: tid, subject, who, body, at, quiet }) {
+export function bring({ forum: fid, thread: tid, subject, who, body, art = '', at, quiet }) {
   let t = tid ? get('SELECT * FROM threads WHERE id=? AND forum=?', tid, fid) : null; if (!t) { const r = run(`INSERT INTO threads(id,forum,subject,uid,who,at,last_at,last_who) VALUES(${NEXT('threads')},?,?,0,?,?,?,?)`, fid, subject, who, at, at, who); t = { id: Number(r.lastInsertRowid), forum: fid, subject, last_at: 0 }; }
-  const id = Number(run(`INSERT INTO posts(id,thread,forum,uid,who,body,at) VALUES(${NEXT('posts')},?,?,0,?,?,?)`, t.id, fid, who, body, at).lastInsertRowid); run('INSERT INTO post_fts(rowid,subject,body,who) VALUES(?,?,?,?)', id, t.subject, body, who); run('UPDATE threads SET last_who=CASE WHEN ?1>=last_at THEN ?2 ELSE last_who END, last_at=MAX(last_at,?1), last_post=?3, posts=posts+1 WHERE id=?4', at, who, id, t.id);
+  const id = Number(run(`INSERT INTO posts(id,thread,forum,uid,who,body,art,at) VALUES(${NEXT('posts')},?,?,0,?,?,?,?)`, t.id, fid, who, body, art, at).lastInsertRowid); run('INSERT INTO post_fts(rowid,subject,body,who) VALUES(?,?,?,?)', id, t.subject, body, who); run('UPDATE threads SET last_who=CASE WHEN ?1>=last_at THEN ?2 ELSE last_who END, last_at=MAX(last_at,?1), last_post=?3, posts=posts+1 WHERE id=?4', at, who, id, t.id);
   if (!quiet) { const f = get('SELECT * FROM forums WHERE id=?', fid); for (const uid of followers(t)) if (hasKey(userById(uid), f.read_lock)) { tell(uid, 'reply', { thread: t.id, who, subject: t.subject }); bus.emit('wrote', uid, { kind: 'thread', ref: t.id, post: id, who, subject: t.subject }); } }
   return { id, thread: t.id };
 }
@@ -150,11 +150,11 @@ function spend(l, a) {
   const theirs = uploads.listFor('postdraft', d.id).map(f => f.id); return ids.flatMap(f => theirs.includes(f) ? uploads.copy(l.user, [uploads.row(f)]).map(x => x.id) : [f]);
 }
 const own = (l, id) => { const p = get('SELECT * FROM posts WHERE id=?', int(id)); need(p && !p.deleted, 'That post is gone.', 404); const f = forum(l, p.forum), mod = isMod(l, f); need(mod || p.uid === l.user.id, 'That is not your post.', 403); return { p, f, mod }; };
-export function edit(l, { id, body }) { const { p, f, mod } = own(l, id), mins = cfg('edit_minutes'); need(mod || !mins || now() - p.at < mins * 60000, `Posts can be changed for ${mins} minute${mins === 1 ? '' : 's'}. That time is up.`, 403); need(mod || (l.can('POST') && l.can(f.write_lock) && !get('SELECT locked FROM threads WHERE id=?', p.thread).locked), 'This thread is locked.', 403); body = written(body, 'post'); need(body, 'Write something first.'); run('UPDATE posts SET body=?, edited=? WHERE id=?', body, now(), p.id); run('UPDATE post_fts SET body=? WHERE rowid=?', body, p.id); if (p.uid !== l.user.id) audit(l.user.name, `Edited post ${p.id} by ${p.who}`); }
+export function edit(l, { id, body }) { const { p, f, mod } = own(l, id), mins = cfg('edit_minutes'); need(mod || !mins || now() - p.at < mins * 60000, `Posts can be changed for ${mins} minute${mins === 1 ? '' : 's'}. That time is up.`, 403); need(mod || (l.can('POST') && l.can(f.write_lock) && !get('SELECT locked FROM threads WHERE id=?', p.thread).locked), 'This thread is locked.', 403); body = written(body, 'post'); need(body, 'Write something first.'); run("UPDATE posts SET body=?, art='', edited=? WHERE id=?", body, now(), p.id); run('UPDATE post_fts SET body=? WHERE rowid=?', body, p.id); if (p.uid !== l.user.id) audit(l.user.name, `Edited post ${p.id} by ${p.who}`); }
 export function remove(l, { id }) {
   const { p, f } = own(l, id);
   tx(() => {
-    run('UPDATE posts SET deleted=1, body=? WHERE id=?', '', p.id); run('DELETE FROM post_fts WHERE rowid=?', p.id); uploads.drop('post', p.id); run('UPDATE reports SET done=1 WHERE post=?', p.id); settle(p.thread);
+    run("UPDATE posts SET deleted=1, body=?, art='' WHERE id=?", '', p.id); run('DELETE FROM post_fts WHERE rowid=?', p.id); uploads.drop('post', p.id); run('UPDATE reports SET done=1 WHERE post=?', p.id); settle(p.thread);
   }); audit(l.user.name, `Removed post ${p.id} by ${p.who} in ${f.name}`);
   return { gone: !get('SELECT 1 FROM threads WHERE id=?', p.thread) };
 }
@@ -205,7 +205,7 @@ rpc.dismiss = dismiss;
 // An account is closing. Its posts stay without the name, or go if the sysop says so.
 bus.on('user-deleted', (id, name, wipe) => tx(() => {
   for (const d of all('SELECT id FROM post_drafts WHERE uid=?', id)) uploads.drop('postdraft', d.id); run('DELETE FROM post_drafts WHERE uid=?', id);
-  if (wipe) for (const p of all('SELECT id,thread FROM posts WHERE uid=? AND deleted=0', id)) { run(`UPDATE posts SET deleted=1, body='' WHERE id=?`, p.id); run('DELETE FROM post_fts WHERE rowid=?', p.id); uploads.drop('post', p.id); run('UPDATE reports SET done=1 WHERE post=?', p.id); settle(p.thread); }
+  if (wipe) for (const p of all('SELECT id,thread FROM posts WHERE uid=? AND deleted=0', id)) { run(`UPDATE posts SET deleted=1, body='', art='' WHERE id=?`, p.id); run('DELETE FROM post_fts WHERE rowid=?', p.id); uploads.drop('post', p.id); run('UPDATE reports SET done=1 WHERE post=?', p.id); settle(p.thread); }
   else for (const p of all('SELECT id FROM posts WHERE uid=? AND deleted=0', id)) run('UPDATE post_fts SET who=? WHERE rowid=?', FORMER, p.id);
   run('UPDATE threads SET last_who=? WHERE last_post IN (SELECT id FROM posts WHERE uid=?)', FORMER, id); run('UPDATE threads SET who=? WHERE uid=?', FORMER, id); run('UPDATE posts SET who=? WHERE uid=?', FORMER, id); run('UPDATE reports SET who=? WHERE uid=?', FORMER, id);
 }));

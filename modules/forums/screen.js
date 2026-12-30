@@ -1,4 +1,4 @@
-import { cell, hang, num, oops, pad, roomy, safe, size, when, wrap } from '../../lib/term/ui.js';
+import { bare, cell, hang, num, oops, pad, roomy, safe, size, when, wrap } from '../../lib/term/ui.js';
 import * as forums from './service.js';
 
 export const hear = { reply: d => `|10*** ${safe(d.who)} replied in “${safe(d.subject)}”` };
@@ -20,10 +20,15 @@ async function threadMenu(l, t, id) {
     if (s === 'N' && d.more) page++; else if (s === 'P' && d.forum.write) { const subject = (await t.line('|03Subject: ', { max: 100 })).trim(); if (!subject) continue; abroad(t, d.forum.net); const body = await t.compose('', { title: subject, does: 'post' }); if (!body) { t.say('|07Nothing posted.'); continue; } try { forums.start(l, { forum: id, subject, body }); t.say('|10Posted.'); } catch (e) { oops(t, e); } } else if (d.rows[num(s) - 1]) await readThread(l, t, d.rows[num(s) - 1].id);
   }
 }
+// A post with a drawing in it, with its colors, where the screen has room for it. Lines that fill the screen are told not to go on by themselves on the next one.
+function drawn(p, t) {
+  if (!p.art || !t.colour) return null; const l = p.art.split('\n'), n = Math.max(...l.map(x => bare(x).length)); if (n > t.cols) return null;
+  const rest = p.body.split('\n').slice(l.length); return ['|07' + l[0], ...l.slice(1), ...wrap(safe(rest.join('\n')), Math.min(79, t.cols - 1)).map(x => '|07' + x)].map(x => bare(x).length >= t.cols ? `\x1b[?7l${x}\x1b[?7h` : x);
+}
 async function readThread(l, t, id, freshOnly) {
   let page = null;
   for (;;) {
-    const d = forums.thread(l, { id, page }); page = d.page; let last = null; t.say(); t.rule(safe(d.subject)); const out = []; for (const p of d.posts) { if (freshOnly && !p.fresh) { last = p; continue; } if (p.deleted) { out.push('|08[removed]', ''); continue; } last = p; out.push(`|11${safe(p.who)}  |08${when(p.at)}${p.fresh ? '  |10new' : ''}`, ...wrap(safe(p.body), Math.min(79, t.cols - 1)).map(x => /^>/.test(x) ? '|08' + x : '|07' + x)); for (const f of p.files) out.push(`|08Attached: ${safe(f.name)} (${size(f.size)})`); out.push(''); } freshOnly = false;
+    const d = forums.thread(l, { id, page }); page = d.page; let last = null; t.say(); t.rule(safe(d.subject)); const out = []; for (const p of d.posts) { if (freshOnly && !p.fresh) { last = p; continue; } if (p.deleted) { out.push('|08[removed]', ''); continue; } last = p; out.push(`|11${safe(p.who)}  |08${when(p.at)}${p.fresh ? '  |10new' : ''}`, ...drawn(p, t) || wrap(safe(p.body), Math.min(79, t.cols - 1)).map(x => /^>/.test(x) ? '|08' + x : '|07' + x)); for (const f of p.files) out.push(`|08Attached: ${safe(f.name)} (${size(f.size)})`); out.push(''); } freshOnly = false;
     await t.page(out); const ks = ['\r', 'X']; let pr = ''; if (d.write) { ks.push('R'); pr += '|14R|03eply, '; } if (d.page < d.pages - 1) { ks.push('N'); pr += '|14N|03ext page, '; } if (d.page) { ks.push('P'); pr += '|14P|03revious page, '; }
     const k = await t.pick(pr + '|14Enter|03 to go back: |15', ks); if (k === 'N') page++; else if (k === 'P') page--; else if (k === 'R') { abroad(t, d.forum.net); const body = await t.compose(last?.body, { title: /^re:/i.test(d.subject) ? d.subject : `Re: ${d.subject}`, does: 'post' }); if (!body) { t.say('|07Nothing posted.'); return; } try { forums.reply(l, { thread: id, body }); t.say('|10Posted.'); } catch (e) { oops(t, e); } return; } else return;
   }

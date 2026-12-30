@@ -1,5 +1,6 @@
 import { cell, num, oops, pad, roomy, safe, size, when, wrap } from '../../lib/term/ui.js';
 import * as mail from './service.js';
+import { ownLetter } from '../../web/quote.js';
 
 export const hear = { mail: d => d.from ? `|10*** New mail from ${safe(d.from)}: ${safe(d.subject)}` : null };
 const BOX = { I: 'inbox', S: 'sent', '*': 'starred', D: 'drafts', T: 'trash' }, NAME = { sent: 'Mail you sent', starred: 'Starred', drafts: 'Drafts', trash: 'Trash' }, NONE = { starred: 'Nothing here. S under a letter gives it a star.', drafts: 'No drafts. A letter you do not finish in a browser is kept here.' };
@@ -28,7 +29,7 @@ async function readDraft(l, t, id) {
 async function readMail(l, t, id, box) {
   const m = mail.read(l, { id, box }); t.say(); t.rule(safe(m.subject)); t.say(`|03From: |15${safe(m.from)}   |03To: |15${m.to.map(x => safe(x.to_name)).join(', ')}   |08${when(m.at)}`); t.say(); await t.page(wrap(safe(m.body), Math.min(79, t.cols - 1))); for (const f of m.files) t.say(`|08Attached: ${safe(f.name)} (${size(f.size)}). Open your mail in a browser to save it.`); t.say();
   if (m.gone) { const k = await t.pick('|14P|03ut it back, |14D|03elete it for good, or |14Enter|03 to go back: |15', ['P', 'D', '\r', 'X']); if (k === 'P') { mail.rpc.back(l, { ids: id, box }); t.say('|07It is back.'); } if (k === 'D') { mail.remove(l, { ids: id, box, forever: true }); t.say('|07Deleted for good.'); } return; }
-  const k = await t.pick(`|14R|03eply, |14F|03orward, |14S|03 ${m.star ? 'takes the star off' : 'gives it a star'}, |14D|03elete, or |14Enter|03 to go back: |15`, ['R', 'F', 'S', 'D', '\r', 'X']); if (k === 'S') { mail.rpc.star(l, { items: [{ id, box }], on: !m.star }); t.say(m.star ? '|07The star is off.' : '|10It has a star. Press * in your mail to see them all.'); } if (k === 'F') await forward(l, t, m, box); if (k === 'D') { mail.remove(l, { ids: id, box }); t.say('|07Deleted. Press T in your mail to see the trash.'); } if (k === 'R') await write(l, t, m.from, /^re:/i.test(m.subject) ? m.subject : 'Re: ' + m.subject, m.body, m.id);
+  const k = await t.pick(`|14R|03eply, |14F|03orward, |14S|03 ${m.star ? 'takes the star off' : 'gives it a star'}, |14D|03elete, or |14Enter|03 to go back: |15`, ['R', 'F', 'S', 'D', '\r', 'X']); if (k === 'S') { mail.rpc.star(l, { items: [{ id, box }], on: !m.star }); t.say(m.star ? '|07The star is off.' : '|10It has a star. Press * in your mail to see them all.'); } if (k === 'F') await forward(l, t, m, box); if (k === 'D') { mail.remove(l, { ids: id, box }); t.say('|07Deleted. Press T in your mail to see the trash.'); } if (k === 'R') await write(l, t, m.from, /^re:/i.test(m.subject) ? m.subject : 'Re: ' + m.subject, ownLetter(m.body), m.id);
 }
 async function forward(l, t, m, box) {
   const to = (await t.line('|03Forward it to: ', { max: 300, whole: true })).trim(); if (!to) return t.say('|07Nothing sent.'); try { mail.resolve(l, to); } catch (e) { return oops(t, e); }
