@@ -50,7 +50,7 @@ Only `name` is required. The other properties are optional:
 | `version` | Version label (up to 30 characters). |
 | `descr` | Short description (up to 200 characters), shown in the menu and on the game page. |
 | `author` | Author name (up to 80 characters). |
-| `author-url` | HTTP(S) URL for the author. The author name links to it and opens in a new tab. |
+| `author-url` | Optional HTTPS URL for the author. If set, the author name links to it and opens in a new tab. |
 | `license` | Accepted for compatibility, but not currently displayed or used by the board. |
 | `page` | Relative path to the HTML page in `assets`; defaults to `index.html`. |
 | `css` | Relative path to a CSS file in `assets`, applied to the board's game page outside the game frame. |
@@ -76,18 +76,42 @@ For example, put these rules in `assets/game.css`:
 
 ```css
 [data-game="mygame"] {
-  background: #111;
-  color: #fff;
+  --bg: #000;
+  --paper: #000;
+  --ink: #fff;
+  --soft: #fff;
+  --line: #333;
+  background: #000 url("background.png") center / cover no-repeat !important;
+  color: #fff !important;
+}
+
+[data-game="mygame"] .head h1,
+[data-game="mygame"] .head,
+[data-game="mygame"] .quiet {
+  color: #fff !important;
+}
+
+[data-game="mygame"] .game-author {
+  color: #fff !important;
+  text-decoration-color: #fff;
 }
 
 [data-game="mygame"] .game-button {
-  color: #fff;
-  background: #111;
-  border-color: #fff;
+  color: #fff !important;
+  background: #111 !important;
+  border-color: #fff !important;
+}
+
+[data-game="mygame"] .game-button:hover {
+  background: #333 !important;
+}
+
+[data-game="mygame"] .playbox {
+  margin-inline: auto;
 }
 ```
 
-Replace `mygame` with the game's module ID (usually its folder name). Longline adds that ID to the game page automatically, so scoping rules with `[data-game="mygame"]` keeps them from affecting other games. This CSS styles the board's game page, including its Play, Stop, Start again and Full screen buttons; it does not style the game running inside its isolated frame. To disable the stylesheet, remove the `css` property from `game.json` rather than commenting it out, since JSON does not support comments.
+Replace `mygame` with the game's module ID (usually its folder name). Put `background.png` in the same `assets` folder as the CSS file; relative URLs resolve from that file. Longline scopes the stylesheet to the game page automatically, so its rules cannot style other parts of the board. This stylesheet can style the board's game page, including its Play, Stop, Start again and Full screen buttons; it cannot style the game running inside its isolated frame. The container's background may need `!important` to override the board's default `#main` background. To disable the stylesheet, remove the `css` property from `game.json` rather than commenting it out, since JSON does not support comments.
 
 A board takes 250 MB from one game, unless its sysop changes that. The files go straight from the disk to the player and can be fetched in parts, with a `Range` header. Programs, scripts and text are sent compressed.
 
@@ -110,6 +134,7 @@ const t = await board.top('rats', 5);          // { rows: [{ place, name, value,
 board.settings.set('loud', false);             // kept on this computer
 board.settings.get('loud', true);              // here at once, with what to use if there is none
 board.on('scores', key => {});                 // somebody has reached something. An empty key means that the tables were cleared
+await board.stop();                            // return to the board's Play screen; false when opened by itself
 ```
 
 `keys()` lists what is saved, and `remove(key)` takes one away. A call that goes wrong throws, and says why.
@@ -132,7 +157,7 @@ Write the names of files without a slash in front: `img/cat.png`, not `/img/cat.
 
 ## Godot
 
-Tried with Godot 4.4, with the Compatibility renderer.
+Tried with Godot 4.4+, with the Compatibility renderer.
 
 1. In **Project, Export**, add **Web**. Turn **Thread Support** off. In **Head Include**, put `<script src="longline.js"></script>`.
 2. Export to `assets/index.html` in the folder of your game, and write a `game.json` beside `assets`.
@@ -140,7 +165,8 @@ Tried with Godot 4.4, with the Compatibility renderer.
 4. Save the script below as `longline.gd`, and add it under **Project Settings, Globals, Autoload**, with the name `Board`.
 
 ```gdscript
-# Talks to the Longline board that the game runs on. Add it to your project under Project Settings, Globals, Autoload, with the name Board.
+# Bridge to Longline BBS game hosting Javascript
+# Usage:
 #   var who = await Board.ready_to_play()        # { player = { id, name, guest }, board, settings }
 #   await Board.ask("save", ["level", 3])
 #   var level = await Board.ask("load", ["level"])
@@ -176,10 +202,16 @@ func _done(id: int, ok: bool, json: String) -> void:
 
 func ready_to_play() -> Variant:
 	return await ask("who")
+
+func stop() -> bool:
+	if not is_there(): return false
+	return bool(await ask("stop"))
+
 ```
 
 - Besides the calls above, Godot has `who`, `set` and `get` for the settings, such as `await Board.ask("set", ["vsync", false])`.
 - Numbers come back as floats, as always from JSON in Godot.
 - `user://` works, and is empty again the next time. Use `save` for what should last.
 - To load a resource pack as the game goes, fetch it with `HTTPRequest` from beside the page: `JavaScriptBridge.eval("new URL('level2.pck', location.href).href")`. Save it to `user://`, and open it with `ProjectSettings.load_resource_pack`.
+- To make a Godot exit button return to the board's Play screen, call `JavaScriptBridge.eval("window.Longline.stop();")` when running on the board. This has the same effect as the Stop button.
 - Godot writes in the browser's console that IndexedDB and service workers are not there. That does no harm.

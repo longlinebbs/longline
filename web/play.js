@@ -1,15 +1,32 @@
 // The page of a game that runs in a frame. The frame has an origin of its own: it cannot see this page, its cookie or anything else of the board, and
 // asks for what it needs with messages. Only the calls below exist for it, and each of them is about this game and this player alone.
 import { h, head, plural, size, stamp } from './ui.js';
-import { assetOf, call, onModule, state, style } from './app.js';
+import { assetOf, call, onModule, state } from './app.js';
 
 const SANDBOX = 'allow-scripts allow-pointer-lock', MOST = 65536, two = n => String(n).padStart(2, '0'), weight = v => new TextEncoder().encode(JSON.stringify(v)).length;
+const KINDS = ['CSSStyleRule', 'CSSMediaRule', 'CSSSupportsRule', 'CSSContainerRule', 'CSSKeyframesRule'];
+async function sealed(url, id) {
+  try {
+    const r = await fetch(url); if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const raw = new CSSStyleSheet(), out = new CSSStyleSheet(), key = `[data-game="${id}"]`, base = new URL(url, document.baseURI);
+    const css = (await r.text()).replace(/url\(\s*(['"]?)(?![a-z]+:|\/|#)([^'")]+)\1\s*\)/gi, (_, q, u) => `url("${new URL(u, r.url).href}")`);
+    await raw.replace(css);
+    const rules = [...raw.cssRules].filter(x => KINDS.includes(x.constructor.name)).map(x => x.cssText.replace(/url\((['"]?)(.*?)\1\)/gi, (_, quote, value) => {
+      const href = new URL(value, base).href.replace(/["\\\n\r]/g, '\\$&'); return `url("${href}")`;
+    })).join('\n');
+    await out.replace(`@scope (${key}) {\n${rules.replaceAll(key, ':scope')}\n}`);
+    return out;
+  } catch (e) { console.error('Could not load the game stylesheet:', e); return null; }
+}
 const shown = (s, v) => { if (s.type !== 'time') return Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 }); const c = Math.round(v / 10), hr = Math.floor(c / 360000), m = Math.floor(c / 6000) % 60; return `${hr ? `${hr}:${two(m)}` : m}:${two(Math.floor(c / 100) % 60)}.${two(c % 100)}`; };
 export async function play(c, i) {
   const g = i.play, ask = (fn, args) => call('module.call', { id: i.id, fn, args }), me = await ask('hello'); if (c.gone) return; const guest = me.guest, box = `ll-game:${i.id}:${guest ? 'guest' : me.id}`; let frame = null, tables = {}, sent = [];
-  c.el.dataset.game = i.id;
-  c.cleanup(() => { delete c.el.dataset.game; });
-  if (g.css) await style(assetOf(i, g.css));
+  const contain = c.el.style.contain; c.el.style.contain = 'layout paint'; c.el.dataset.game = i.id;
+  c.cleanup(() => { c.el.style.contain = contain; delete c.el.dataset.game; });
+  if (g.css) {
+    const sheet = await sealed(assetOf(i, g.css), i.id); if (c.gone) return;
+    if (sheet) { document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]; c.cleanup(() => { document.adoptedStyleSheets = document.adoptedStyleSheets.filter(x => x !== sheet); }); }
+  }
   // Settings stay on this computer. Where the browser keeps nothing, they last as long as the page.
   let set = {}; try { set = JSON.parse(localStorage.getItem(box) || '{}') || {}; } catch { /* none */ } const saveSet = () => { try { localStorage.setItem(box, JSON.stringify(set)); } catch { /* full, or not allowed */ } };
   // A game that asks without end must not use up what its player may ask of the board.
@@ -22,7 +39,7 @@ export async function play(c, i) {
     score: (k, v) => guest ? { best: v, record: false, place: null, count: 0, saved: false } : (often(), ask('score', { key: key(k), value: v }).then(r => ({ ...r, saved: true }))), top: (k, n) => (often(), ask('top', { key: key(k), n: Number(n) || 10 })),
   };
   const heard = async e => {
-    if (!frame || e.source !== frame.contentWindow) return; const d = e.data; if (!d || d.longline !== 1 || !Number.isInteger(d.id)) return; const say = x => e.source.postMessage({ longline: 1, id: d.id, ...x }, '*');
+    if (!frame || e.source !== frame.contentWindow) return; const d = e.data; if (!d || d.longline !== 1) return; if (d.what === 'stop') return stop(); if (!Number.isInteger(d.id)) return; const say = x => e.source.postMessage({ longline: 1, id: d.id, ...x }, '*');
     try { if (typeof d.what !== 'string' || !Object.hasOwn(calls, d.what)) throw new Error('There is no such call.'); say({ value: await calls[d.what](...(Array.isArray(d.args) ? d.args.slice(0, 4) : [])) }); } catch (x) { say({ error: String(x.message || x) }); }
   };
   addEventListener('message', heard); c.cleanup(() => { removeEventListener('message', heard); frame?.remove(); frame = null; });
