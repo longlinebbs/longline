@@ -1,4 +1,5 @@
 import { drawnTo, endOf, isArt } from './ansi.js';
+import { LONGEST, signed } from './quote.js';
 // Small DOM helpers. Text always goes in as text nodes, so nothing a member writes can become markup.
 export function h(tag, props, ...kids) {
   const el = document.createElement(tag);
@@ -140,9 +141,10 @@ export function keeper({ store, read, say = () => {}, spare = () => {}, id = 0, 
     // While it is being sent nothing is saved. `go(true)` ends it for good, and `go(false)` goes on as before.
     async hold() { clearTimeout(timer); off = true; while (running) await running; }, go(sent) { off = sent; if (sent) spare(null); else { dirty = true; this.touch(); } }, async drop() { await this.hold(); spare(null); if (!id) return; const r = await store.drop({ ids: id, at }); if (r.kept) toast(store.kept || 'A newer version of it, from another window, is still there.'); return r; } };
 }
-export function composer({ onsend, label = 'Post', placeholder = '', init = '', cancel, signature = '', ready, onfiles }) {
+export function composer({ onsend, label = 'Post', placeholder = '', init = '', cancel, signature = '', letter = false, extra, ready, onfiles }) { // `letter` puts the signature where mail programs look for it
   const ta = h('textarea', { rows: 6, placeholder, 'aria-label': placeholder || 'Message' }), tray = fileTray({ ready, onchange: onfiles }), btn = h('button', { class: 'btn primary', type: 'submit' }, label); ta.value = init;
-  const f = h('form', { class: 'composer', onsubmit: async e => { e.preventDefault(); if (tray.busy) return toast('Wait for the files to finish uploading.'); btn.disabled = true; try { await onsend(ta.value + (signature && ta.value.trim() ? `\n\n${signature}` : ''), tray.ids); } catch (x) { toast(x.message, 'bad'); } finally { btn.disabled = false; } } }, ta, tray.el, h('div', { class: 'row' }, btn, tray.button, cancel && h('button', { class: 'btn', type: 'button', onclick: cancel }, 'Cancel'), h('span', { class: 'quiet hint' }, '**bold**, *italic*, `code`, > quote. Ctrl+Enter sends.')));
+  const whole = () => letter ? signed(ta.value, signature) : ta.value + (signature && ta.value.trim() ? `\n\n${signature}` : ''), room = h('span', { class: 'quiet', role: 'status' }), count = () => { const n = LONGEST - whole().length; room.textContent = n < 0 ? `${plural(-n, 'character')} too many` : n <= 5000 ? `${plural(n, 'character')} left` : ''; }; for (const e of ['input', 'focus']) ta.addEventListener(e, count); count();
+  const f = h('form', { class: 'composer', onsubmit: async e => { e.preventDefault(); if (tray.busy) return toast('Wait for the files to finish uploading.'); btn.disabled = true; try { await onsend(whole(), tray.ids); } catch (x) { toast(x.message, 'bad'); } finally { btn.disabled = false; } } }, ta, tray.el, h('div', { class: 'row' }, btn, tray.button, cancel && h('button', { class: 'btn', type: 'button', onclick: cancel }, 'Cancel'), extra?.(ta), room, h('span', { class: 'quiet hint' }, '**bold**, *italic*, `code`, > quote. Ctrl+Enter sends.')));
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); f.requestSubmit(); } }); ta.addEventListener('paste', e => { if (e.clipboardData?.files.length) { e.preventDefault(); tray.take(e.clipboardData.files); } }); f.addEventListener('dragover', e => e.preventDefault()); f.addEventListener('drop', e => { e.preventDefault(); tray.take(e.dataTransfer.files); });
   f.box = ta; f.changed = () => ta.value !== init || tray.busy || tray.ids.length > 0; f.files = () => tray.ids.length + (tray.busy ? 1 : 0); f.ids = () => tray.ids; f.busy = () => tray.busy; f.put = r => tray.put(r); return f;
 }

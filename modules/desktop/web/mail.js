@@ -1,6 +1,7 @@
 // Mail: folders, a list, a pane to read in, and letters being written. The board keeps the letters, the drafts and the trash; this only shows them.
 import { h, act, attachments, clock, composer, confirmBox, dialog, person, plural, prose, toast } from '/ui.js';
 import { call, client, has, reportCaller, setBadge, state } from '/app.js';
+import { beginReply, quoteAll } from '/replying.js';
 import { strip } from './strip.js';
 import { icon } from './icons.js';
 import { play } from './sounds.js';
@@ -19,7 +20,7 @@ export function mailRoom(ctx) {
   async function bin(l, then) { const n = plural(l.length, 'letter'), r = await act(() => call('mail.remove', { items: l })); if (!r) return; for (const x of l) wm().get(`letter:${x.box}:${x.id}`)?.close(true); toast(r.counts.trash ? `${n} moved to Trash.` : `${n} deleted.`, '', r.counts.trash ? ['Undo', () => back(l)] : undefined); counted(r.counts); then?.(); again(); }
   async function gone(l, then) { if (!await confirmBox(l.length > 1 ? `Delete ${l.length} letters for good?` : 'Delete this letter for good?', 'This cannot be undone.', 'Delete')) return; act(() => call('mail.remove', { items: l, forever: true }), r => { counted(r.counts); then?.(); again(); }); }
   const star = (l, on) => act(() => call('mail.star', { items: l, on }), r => counted(r.counts)), mark = (l, on) => act(() => call('mail.seen', { items: l, on }), r => { counted(r.counts); again(); });
-  const reply = m => write({ to: m.from, subject: /^re:/i.test(m.subject) ? m.subject : 'Re: ' + m.subject, reply_to: m.id, body: m.body.split('\n').slice(0, 12).map(x => '> ' + x).join('\n') + '\n\n' });
+  const reply = async m => { const body = await beginReply(m, state.me.settings.signature); if (body !== null) write({ to: m.from, subject: /^re:/i.test(m.subject) ? m.subject : 'Re: ' + m.subject, reply_to: m.id, body, about: m }); };
   const forward = async m => write({ ...(await client('mail')).forwarding(m), bring: m.files.length ? { id: m.id, box: m.mine ? 'out' : 'in' } : null });
 
   // One letter, in the pane or in a window of its own. `then` runs when it has gone somewhere else.
@@ -78,11 +79,11 @@ export function mailRoom(ctx) {
   /* ---------- writing ---------- */
   let nth = 0; const papers = () => wm().all().filter(w => w.kind === 'write');
   async function unfinished(id) { const was = papers().find(w => w.draftId() === id); if (was) return was.focus(); const d = await act(() => call('mail.draft', { id })); if (d?.id) write({ draft: d }); }
-  async function write({ to = '', subject = '', body = '', reply_to = 0, draft, bring }) {
+  async function write({ to = '', subject = '', body = '', reply_to = 0, draft, bring, about }) { // `about` is the letter that is being answered
     if (!has('mail')) return toast('Mail is not open to you.', 'bad'); const M = await client('mail'), n = ++nth; if (!ctx.desk()) return;
     wm().open('write:' + n, { kind: 'write', title: draft?.subject || subject || 'Write mail', icon: 'write', w: 560, h: 460, cls: 'ld-write', build: w => {
       const list = h('datalist', { id: 'ld-to-' + n }), t = h('input', { value: draft?.to ?? to, list: 'ld-to-' + n, autocomplete: 'off', required: true }), s = h('input', { value: draft?.subject ?? subject, maxlength: 120, oninput: () => w.retitle(s.value.trim() || 'Write mail') }), says = h('p', { class: 'ld-saved', role: 'status' }); let sent = false; M.complete(t, list, ctx.near); if (draft) reply_to = draft.reply_to;
-      const box = composer({ label: 'Send now', placeholder: 'Your letter', signature: state.me.settings.signature, init: body, ready: draft?.files, onfiles: () => k.touch(), onsend: async (text, files) => { await k.hold(); try { await M.sendIt({ to: t.value, subject: s.value, body: text, files, reply_to }, k); } catch (e) { k.go(false); throw e; } sent = true; k.go(true); play('sent'); w.close(true); again(); } }); if (draft) box.box.value = draft.body;
+      const box = composer({ label: 'Send now', placeholder: 'Your letter', signature: state.me.settings.signature, letter: true, init: body, extra: ta => about && quoteAll(ta, about, state.me.settings.signature, body), ready: draft?.files, onfiles: () => k.touch(), onsend: async (text, files) => { await k.hold(); try { await M.sendIt({ to: t.value, subject: s.value, body: text, files, reply_to }, k); } catch (e) { k.go(false); throw e; } sent = true; k.go(true); play('sent'); w.close(true); again(); } }); if (draft) box.box.value = draft.body;
       const something = () => draft ? !!(t.value.trim() || s.value.trim() || box.box.value.trim() || box.files()) : t.value.trim() !== to.trim() || s.value.trim() !== subject.trim() || box.changed();
       const k = M.keeper({ id: draft?.id, at: draft?.at, spare: d => ctx.spare.put(n, d), read: () => something() ? { to: t.value, subject: s.value, body: box.box.value, reply_to, files: box.ids() } : null, say: (st, x, r) => { says.replaceChildren(M.savedAt(st, x), ...(st === 'failed' ? [' ', h('button', { class: 'link', type: 'button', onclick: () => { k.touch(); k.save(); } }, 'Try again')] : [])); says.classList.toggle('ld-sorry', st === 'failed'); if (r && ctx.desk()) { counted(r.counts); again(); } } });
       w.draftId = () => k.id; w.unsent = () => !sent && something(); w.files = () => box.files(); w.busy = () => box.busy(); w.retry = () => k.dirty && k.save(); w.spareNow = () => !sent && k.spareNow();

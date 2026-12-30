@@ -50,7 +50,7 @@ function paint(src, width, ice, post) {
       let j = i + 2, p = ''; while (j < src.length && /[\d;?]/.test(src[j])) p += src[j++]; const f = src[j], a = p.replace('?', '').split(';').map(v => +v || 0), k = Math.max(1, a[0]); i = j;
       switch (f) {
         case 'A': y = Math.max(top, y - k); clip(); break; case 'B': y += k; clip(); break; case 'C': x += k; clip(); break; case 'D': x -= k; clip(); break; case 'G': x = k - 1; clip(); break; case 'H': case 'f': y = top + k - 1; x = Math.max(1, a[1] || 1) - 1; clip(); break; case 's': sx = x; sy = y; break; case 'u': x = sx; y = sy; break;
-        case 'J': if (a[0] === 2) { if (post) top = grid.length; else grid.length = 0; x = 0; y = top; } break; case 'K': row(y).length = Math.min(row(y).length, x); break; case 't': rgb = true; break;
+        case 'J': if (a[0] === 2) { if (post) top = grid.length; else grid.length = 0; x = 0; y = top; } break; case 'K': { const r = row(y); if (a[0] === 0) r.length = Math.min(r.length, x); else if (a[0] === 1) for (let q = 0; q <= x && q < r.length; q++) r[q] = undefined; else if (a[0] === 2) r.length = 0; break; } // to the end, up to and with the cursor, or all of it. The cursor stays case 't': rgb = true; break;
         case 'm': for (let q = 0; q < a.length; q++) { const v = a[q]; if (v === 0) { fg = 7; bg = 0; bold = blink = inv = false; } else if (v === 1) bold = true; else if (v === 2 || v === 22) bold = false; else if (v === 5 || v === 6) blink = true; else if (v === 25) blink = false; else if (v === 7) inv = true; else if (v === 27) inv = false; else if (v >= 30 && v < 38) fg = v - 30; else if (v === 39) fg = 7; else if (v >= 40 && v < 48) bg = v - 40; else if (v === 49) bg = 0; else if (v >= 90 && v < 98) fg = v - 82; else if (v >= 100 && v < 108) bg = v - 92; else if (v === 38 || v === 48) { rgb = true; q += a[q + 1] === 5 ? 2 : 4; } }
       }
       continue;
@@ -98,10 +98,10 @@ export function endOf(lines) { const i = lines.findLastIndex(x => /^---(?: |$)/.
 // same lines with | codes. Gives null when it is an ordinary post, which is read better without them.
 export function artOf(s) {
   if (!s.includes('\x1b[')) return null; const bare = x => x.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').replace(/[\x00-\x08\x0b-\x1f\x7f]/g, '');
-  const all = s.split('\n'), end = endOf(all.map(bare)), up = all.slice(0, end), moves = /\x1b\[[0-9;]*[ABCDHfsu]/.test(s);
+  const all = s.split('\n'), end = endOf(all.map(bare)), up = all.slice(0, end), moves = /\x1b\[[0-9;]*[ABCDGHfsu]/.test(s);
   if (!moves) { const l = up.map(bare); let any = false; for (let i = 0; i < l.length && !any; i++) { const j = drawnTo(l, i); any = j > i && isArt(l.slice(i, j)); } if (!any) return null; }
   // Drawings count on a screen of 80 columns. Where nothing does, long lines of words stay whole.
-  const wide = x => { let n = bare(x).length; for (const m of x.matchAll(/\x1b\[(\d*)C/g)) n += +m[1] || 1; return n; }, set = /\x1b\[[0-9;]*[ABDHfsu]/.test(s) || up.some(x => wide(x) > 80 && (/\x1b\[\d*C/.test(x) || LINED.test(bare(x))));
+  const wide = x => { let n = 0, most = 0; for (const m of x.matchAll(/\x1b\[([0-9;?]*)([A-Za-z])|[^]/g)) { if (!m[2]) n++; else if (m[2] === 'C') n += +m[1] || 1; else if (m[2] === 'G') n = Math.max(0, (+m[1] || 1) - 1); most = Math.max(most, n); } return most; }, set = /\x1b\[[0-9;]*[ABDHfsu]/.test(s) || up.some(x => wide(x) > 80 && (/\x1b\[\d*[CG]/.test(x) || LINED.test(bare(x))));
   const { grid } = paint([...up.join('\r\n')], set ? 80 : 1000, false, true); if (grid.length >= 1000) return null;
   const codes = codesOf(Array.from(grid)), rows = Array.from(grid, g => Array.from(g || [], v => v ? v[0] : ' ').join('').trimEnd()); while (rows.length && !rows[0] && !codes[0]) { rows.shift(); codes.shift(); } while (rows.length && !rows.at(-1) && !codes.at(-1)) { rows.pop(); codes.pop(); }
   if (!rows.length) return null; const tail = all.slice(end).map(bare), gap = tail.length ? [''] : [];
