@@ -1,16 +1,22 @@
 LONGLINE SERVER FOR WINDOWS @V@
 Test version 1
 
-A whole Longline bulletin board on your Windows PC. This is still a test
-version: use it for trying things out, and not for a board that people depend
-on. Windows 10 or 11, 64-bit.
+A whole Longline bulletin board on your Windows PC. This is a beta:
+try it out, and keep backups. Windows 10 or 11, 64-bit.
+
+The manual has more, with pictures: Longline Manual.pdf, in this folder and in the
+Start menu. The control panel has a button for it too.
+
+With it come Far Ports, Cobalt Lance, The Lantern Deep, and the Longline Windows
+Client, the program for visiting boards. The files of the games are in the folder
+extras.
 
 
-THE ICON BESIDE THE CLOCK
+THE ICON IN THE SYSTEM TRAY
 
-Click it to open the board. Right-click it to stop, start or restart the board,
-to make a backup, and for the control panel. If you do not see it, press the
-small arrow beside the clock. You can drag it out from there.
+If the Longline BBS icon is hidden, select Show hidden icons near the clock.
+Click the Longline BBS icon to open the board. Right-click it to open the control
+panel or manage the server.
 
 The board runs without the icon too. It starts together with Windows, before
 anybody signs in, and goes on when you sign out. It stops while the PC sleeps.
@@ -18,12 +24,14 @@ anybody signs in, and goes on when you sign out. It stops while the PC sleeps.
 
 THE CONTROL PANEL
 
-  Board      whether it runs, where to reach it, and who is on
-  Settings   who can reach the board, the ports, and the daily backup
-  Internet   whether the Internet can reach the board, and what to do if not
-  Backups    make one, put one back, or bring in a board from another computer
-  Doors      DOS door games: get DOSBox-X, set a game up, and see which are on
-  Log        what the board says, as it happens
+  Board         whether it runs, where to reach it, and who is on
+  Settings      who can reach the board, the ports, and the daily backup
+  Internet      whether the Internet can reach the board, and what to do if not
+  Domain name   a domain name for the board, and HTTPS
+  Backups       make one, put one back, or bring in a board from another computer
+  Doors         DOS door games: get DOSBox-X, set a game up, and see which are on
+  Modules       games and other parts that you add, from a file or the catalog
+  Log           what the board says, as it happens
 
 Everything else about your board is in the Console, in your browser.
 
@@ -40,47 +48,110 @@ REACHING IT
   SSH        ssh -p 2222 localhost
   Telnet     localhost, port 2323 (in SyncTERM, for example)
 
-Only your own PC can reach it at first. To let others at home in, open the
-control panel, choose Settings, and choose Everybody on my home network. Windows
-asks for permission once. The control panel then shows the address for the other
-computers.
+Only your own PC can reach it at first. To let others at home in, open Settings
+and select Everybody on my home network. Choose Apply. If Windows asks for
+permission, approve the change. Choose Restart now. On the other device, open the
+local network address shown on Board.
 
 
-OPENING IT TO THE INTERNET (FOR A SHORT TEST)
+A DOMAIN NAME AND HTTPS
 
-In the control panel, choose Settings, and Everybody on the Internet. Longline
-then changes the firewall, asks your router to let people in, and shows on the
-page Internet how far that got. Some routers have to be told by hand. The page
-says what to type there. Some providers do not let anybody in at all, and the
-page says that too.
+For DuckDNS, complete these steps before enabling public access. If you use your
+own domain, follow "Your own domain name" on page 12 of the manual.
+
+Under Domain name in the control panel, a board gets a name that people can type,
+and a free certificate, so that passwords in the browser are encrypted.
+
+1. Make a free account at www.duckdns.org, and add a domain there.
+2. Copy the token at the top of that page. Do not show it to anybody.
+3. Under Domain name, type the domain and paste the token. Read the terms of
+   Let's Encrypt, which gives the certificate, and select the checkbox if you
+   agree.
+4. Choose Get the domain name and HTTPS. It takes up to three minutes.
+5. After requesting HTTPS, choose Restart now.
+
+Longline can update a free DuckDNS domain name when your public address changes.
+If you use your own, arrange DNS updates with your provider: the manual has the
+steps. The certificate comes from Let's Encrypt, and is renewed by itself.
+
+
+OPENING IT TO THE INTERNET
+
+In Settings, select Everybody on the Internet. Select Apply, then Open it.
+Approve the Windows prompt if it appears. Select Restart now. Check the results
+on the Internet tab.
+
+Longline looks at the Checkup first, changes the firewall, asks your router to let
+people in, and shows on the Internet tab how far that got. Some routers have to be
+told by hand. The tab says what to type there, for the services that failed.
+
+When the router declines port 443, the tab offers another one. Choose it, then
+Check again. Copy the complete address shown on Board. The port may differ from
+8024.
+
+Try the address with a phone that has Wi-Fi turned off. From inside your own home
+it often does not open, or shows the page of your router. That is no fault of the
+board. Share the full HTTPS address from Board, including the port only if
+shown.
 
 To check from outside, your PC asks longlinebbs.tech, which tries to connect
 back to your address. It keeps no list of who asks.
 
-The browser and Telnet are not encrypted in this test version. A password that
-somebody types there can be read on its way. Use this for a short test only, and
-choose Only this PC or Everybody on my home network afterwards.
+Telnet is never encrypted. Turn it off under Settings if nobody needs it. The PC
+has to be on, and not asleep, for people to reach the board.
 
 
 BACKUPS
 
-The board saves its accounts, posts, mail and settings once a day, and keeps
-the last 14. Back Up Now saves everything, with uploaded files too. Restore puts
-one back: it stops the board and starts it again by itself, and the board as it
-was is kept in a folder that starts with "before-restore".
+There are two kinds. Check the backup type and date before restoring. If the type
+is unknown, verify the original backup before continuing.
 
-They are on the same PC as the board. Copy them to another disk or a USB stick
-now and then: Show the folder, under Backups, opens it.
+  Database backup    made once a day while the board runs, when enabled. It has
+                     accounts, posts, mail, board settings, installed modules,
+                     DOS doors and SSH settings. It leaves out uploaded files,
+                     videos and large game assets. The last 14 are kept.
+  Full board backup  made when you choose Back Up Now. It has the uploads too.
+
+The backups are on the same PC as the board. Choose Back Up Now, wait for
+completion, and copy that full backup to another disk. A newer automatic backup
+may omit uploads.
+
+Both backup types restore the database and can roll back installed modules, games,
+DOS doors and SSH settings. Modules installed after the backup may disappear from
+the active board. A database backup leaves your current uploads and media database
+in place. Some files may no longer match the restored records. A full backup also
+restores uploads and media to their earlier state.
+
+Before restoring, make a full backup and copy it to another disk. After restoring,
+check recent messages, attachments, videos, modules and games. Keep the
+before-restore folder until you finish these checks.
+
+A backup does not hold longline.conf or the certificate. On another PC, set the
+ports and the domain name again. One from DuckDNS needs its token too.
+
+Before updating, close the manual, make a full backup and copy it to another disk.
+Setup attempts a database-only backup. If that fails, cancel and check the backup folder.
 
 
 BRINGING A BOARD OVER FROM LINUX
 
-1. On the Linux computer:   sudo longline backup /var/backups/longline
-   It says which file it made. Copy that file to this PC.
-2. In the control panel, choose Backups, and Bring in a board from a file.
-3. Choose the file. Then say what it is for. A copy to try things out stays off
-   fsxNet, DOVE-Net and other networks, and writes to nobody, so it does not get
-   in the way of the board it came from.
+For a permanent move, schedule a maintenance window. Pause new activity before
+creating the final full backup. Keep the original board offline during the move.
+After importing, compare the latest posts and messages with the original before
+reopening the board.
+
+1. For a permanent move, stop the original board first. On the Linux computer:
+   sudo systemctl stop longline
+   For a trial copy, leave it running.
+2. On the Linux computer:   sudo longline backup /var/backups/longline
+   This works while the board is stopped too. The command displays the path to
+   the backup file. Copy that file to this PC.
+3. In the control panel, choose Backups, and Bring in a board from a file.
+4. Choose the file, and how you'll use it:
+   - Create a test copy. The copy stays disconnected from message networks and
+     does not send outgoing messages. The original can keep running.
+   - Move the board to this PC. Leave the original stopped while the replacement
+     is running.
 
 
 DOOR GAMES
@@ -104,9 +175,10 @@ Doors that came along with a board from Linux are there already.
 WHAT DOES NOT WORK YET
 
   - Doors that are Linux programs. DOS doors work.
-  - Updates by themselves. For a new version, run its setup program. Your board
-    stays, and a backup is made first.
-  - Changing videos and music into other formats, unless ffmpeg is installed.
+  - Automatic updates. For a new version, run its setup program. Your board
+    stays. Setup attempts a database backup. If it fails, cancel the update and
+    check the backup folder.
+  - Audio and video conversion requires FFmpeg.
 
 
 THE FILES

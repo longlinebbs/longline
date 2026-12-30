@@ -1,12 +1,12 @@
 # Longline BBS
 
-A bulletin board system for Linux, in the spirit of The Major BBS and Worldgroup. People call it from a web browser, over SSH or over Telnet, and they all share the same board: the same chat, mail, forums, files, polls and games, at the same moment.
+A bulletin board system for Linux, and in beta for Windows, in the spirit of The Major BBS and Worldgroup. People open it in a web browser, over SSH or over Telnet, and they all share the same board: the same chat, mail, forums, files, polls and games, at the same moment.
 
 | Kit is in a browser | Vera is in a terminal |
 | --- | --- |
 | ![The chat in a web browser](docs/images/chat-browser.png) | ![The same chat in an 80-column terminal](docs/images/chat-terminal.png) |
 
-**See one running:** [longlinebbs.tech](https://longlinebbs.tech). Press **Login as guest**, or `telnet longlinebbs.tech` and type `GUEST`. No account needed.
+**See one running:** [longlinebbs.tech](https://longlinebbs.tech). Press **Continue as guest**, or `telnet longlinebbs.tech` and type `GUEST`. No account needed.
 
 - **Talk:** live chat, forums, private mail, polls, a calendar with reminders, and news of replies by e-mail or on a phone
 - **Share:** file libraries, videos, music with albums and lyrics, a radio station, a theater for watching together, homepages, a marketplace, and an ANSI art editor
@@ -30,6 +30,10 @@ Download the newest version from [Releases](https://github.com/longlinebbs/longl
 Open http://localhost:8023 and sign in as `Sysop` with the password `demo-pass`. Use another browser to sign in as `Kit Arroyo` with the same password. The demo answers only your own machine and forgets everything when you start it again.
 
 If it says Node.js is missing or too old, `sudo ./install.sh` fetches the right one.
+
+## On a Windows PC (beta)
+
+Longline Server for Windows is a setup program for 64-bit Windows 10 and 11, with a control panel, backups, HTTPS and DOS door games. Get it from [www.longlinebbs.tech](https://www.longlinebbs.tech/server.html), which also says how to check the download. It is not signed, so Windows warns about an unknown publisher.
 
 ## Open a public board
 

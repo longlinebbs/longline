@@ -101,7 +101,7 @@ async function modulesTab(c, box) {
   const draw = async () => {
     const l = await call('admin.modules'); if (c.gone) return; const row = m => h('li', {}, h('a', { class: 'grow', href: '#/admin/modules/' + m.id }, h('b', {}, m.name), h('small', {}, m.error || m.descr), m.note && !m.error ? h('small', { class: 'bad' }, m.note) : null), state_(m),
       m.required || m.error ? null : h('button', { class: 'btn', 'aria-label': `Turn ${m.enabled ? 'off' : 'on'} ${m.name}`, onclick: () => act(() => call('admin.module.save', { id: m.id, enabled: !m.enabled }), () => { toast(`${m.name} is ${m.enabled ? 'off' : 'on'}.`); draw(); }) }, m.enabled ? 'Turn off' : 'Turn on'), h('a', { class: 'btn', 'aria-label': `Configure ${m.name}`, href: '#/admin/modules/' + m.id }, 'Configure'));
-    box.replaceChildren(h('p', { class: 'quiet' }, 'Everything members can open is a module with its own settings. To add one, put its folder in the board\u2019s modules folder and restart.'), ...[['service', 'Parts of the board'], ['game', 'Games']].map(([k, t]) => h('section', {}, h('h2', {}, t), h('ul', { class: 'rows mods' }, l.filter(m => m.kind === k).map(row)))));
+    box.replaceChildren(h('p', { class: 'quiet' }, 'Everything members can open is a module with its own settings. The Module Catalog has more of them.'), ...[['service', 'Parts of the board'], ['game', 'Games']].map(([k, t]) => h('section', {}, h('h2', {}, t), h('ul', { class: 'rows mods' }, l.filter(m => m.kind === k).map(row)))));
   }; await draw();
 }
 // A form for settings described by the server. read() gives only what has been changed.

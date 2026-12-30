@@ -1,5 +1,96 @@
 # Changes
 
+## 2.51.1
+
+- The second beta of Longline Server for Windows, after a review of the first, which was not published.
+- The Internet tab of the control panel does not tell you to share an HTTPS address whose certificate has expired, or to try a domain name that leads somewhere else or is not known.
+- A service that could not be checked is shown as not checked, and no longer as failed. An answer without encryption on the port for HTTPS does not count as HTTPS.
+- When something else answers on port 80, the Internet tab says so, and does not call the port unreachable.
+- The control panel, the manual and the read-me file have new wording in many places. The steps for moving a board make the last backup after the original is stopped, so that nothing is missing from it.
+
+## 2.51.0
+
+- The first beta of Longline Server for Windows.
+- The Console's Log says when the board started and stopped, with which version, and when it had stopped unexpectedly.
+- On Windows, the Internet tab of the control panel asks from outside whether port 80 works too. A port that you forwarded by hand is no longer shown as a conflict when people get through. With a domain name of your own, it says so when port 80 is needed and cannot be reached.
+- On Windows, the Internet tab says to share the whole address when the board is not on port 443, and why.
+- On Windows, Setup asks you to close the manual before it changes anything.
+- On Windows, the button that takes a module off is called Remove. The manual is rewritten in many places after a review.
+
+## 2.50.5
+
+- On Windows, the buttons of the control panel that put settings into use are called Apply, and the one that takes the domain name off is called Remove.
+
+## 2.50.4
+
+- On Windows, a domain name of your own can be chosen on the Domain name page. The free one from DuckDNS stayed chosen before, and the field for your own stayed shut.
+
+## 2.50.3
+
+- On Windows, the page of the control panel that was called Name is now called Domain name, and it uses the words that DuckDNS uses: domain and token. The messages, the manual and the read-me file say the same.
+
+## 2.50.2
+
+- On Windows, the list of backups reads out of each backup what it covers, and does not go by its name or by where it lies. A backup from before 2.50 did not record that, and is shown as unknown.
+- A backup counts as one of this board only when this board made it and the file is still the same. For any other, the control panel asks whether it is a copy to try things out or a move.
+- Bringing in the board of an earlier version on Windows keeps every backup. Two different ones with the same name are both kept.
+- Before it restores, the control panel says what a backup can roll back: modules, games, DOS doors and SSH settings too, with both kinds.
+- The Internet page of the control panel lists only what failed as something to repair, says which port the router declined, also for port 80, and does not offer a name to share that leads somewhere else. It does not say any more that nobody can reach a board when only the addresses differ.
+- Much of the wording of that page, and of the manual, is new after a second review.
+- When a reply is removed, the thread names the right person as the last to write, also when two replies came in the same moment.
+
+## 2.50.1
+
+- The program for visiting boards is called the Longline Windows Client. It was Longline for Windows, which was easy to take for Longline Server for Windows.
+
+## 2.50.0
+
+- A full backup says what it covers. When you restore it, a module, a door or a file that came later goes into the before-restore folder too, instead of staying on the board. A backup of the database alone still leaves uploaded files and large game assets where they are. For older backups, which do not say what they cover, restoring names what it left.
+- On Windows, bringing in the board of an earlier version never touches what is in its new place already. It says so when the backups or the settings could not be copied, and Setup can try that again.
+- The list of backups on Windows shows Longline backups only, and tells a full one from one of the database by what it is, not by a word in its name.
+- Two ways in cannot be given the same port, HTTPS and the page that sends people on to it included.
+- The wording of Setup, the control panel, the Longline Windows Client and the manual is plainer in many places, after a review.
+
+## 2.49.1
+
+- On Windows, the page Settings of the control panel says that the board has to be restarted after longline.conf was changed by hand.
+- The shortcuts of the server for Windows show its yellow icon, also on a PC that had an earlier version. Windows went on showing the old one there.
+
+## 2.49.0
+
+- The server for Windows comes with Far Ports, Cobalt Lance, The Lantern Deep and the Longline Windows Client, the program for visiting boards. Setup asks which of them to put on. A game that you take off later stays off when you update.
+- Setup can get DOSBox-X from its makers, so that The Lantern Deep is open right away. Without it, the game opens as soon as the control panel has got DOSBox-X.
+- The server for Windows has a manual, a PDF. It is in the Start menu, and a button in the control panel opens it.
+
+## 2.48.0
+
+- Whoever leaves out https:// in front of an address with a port, such as bbs.example.com:8024, is sent on to the encrypted page. Until now the browser only said that the page isn't working. This works wherever Longline has the certificate itself.
+- On Windows, when the router does not open port 443 for a program, the page Internet of the control panel offers a higher port, and one button changes to it.
+- "People can get in" is said about HTTPS only when the board itself answered from outside. Before, anything that took the connection was enough.
+- The page Internet says when only some ways in work, shows all its lines without scrolling, and says that the address outside often does not open from inside your own home.
+- On the page Board, the address for other computers at home is no longer cut off.
+
+## 2.47.0
+
+- On Windows, the control panel has a page for modules. It lists the ones that were added, with their versions, and adds a module from a file, a newer version of it too. Before that it says what the module is and what it can reach. It also takes modules off, and keeps what they saved unless you say otherwise.
+- The Module Catalog in the browser can put modules on by itself on Windows, once that is allowed on the page Modules of the control panel. What it says about commands and servers is said for Windows there.
+- The control panel shows the version of Longline.
+
+## 2.46.2
+
+- On Windows, the key from DuckDNS can be pasted however it was copied. With a line break in front, as it often comes from a web page, the box took nothing.
+
+## 2.46.1
+
+- The server for Windows has an icon of its own, yellow with two units of a server. It had the same one as the Windows client.
+
+## 2.46.0
+
+- On Windows, a board can have a name and HTTPS. The control panel has a page for it: a free name from DuckDNS, which follows the PC when its address changes, or a name of your own, and a free certificate from Let's Encrypt, which renews itself while the board runs.
+- A board with a certificate answers strangers over HTTPS only. Whoever comes without encryption from outside is sent on to it, and cannot sign in without it. At home the plain page stays.
+- A board on Windows is not opened to the Internet while the Checkup says that something must be fixed.
+- The check from outside knows HTTPS.
+
 ## 2.45.0
 
 - On Windows, the control panel can open a board to the Internet, for a short test. It changes the firewall, asks the router to let people in, takes that back when the board stops, and has a page that says how far the Internet gets and what to do about it. Encryption comes in a later version.

@@ -26,7 +26,7 @@ export function pack(id, files) {
 
 // What a program says it uses, as far as reading its text can show. It is there to help somebody decide, and proves nothing.
 const USES = [['starts other programs on the server', /child_process|\bexecFile|\bspawn\(/], ['reads or writes files on the server', /['"](node:)?fs(\/promises)?['"]/], ['connects to other computers', /['"](node:)?(net|tls|https?|dgram|http2)['"]|\bfetch\(|new WebSocket/], ['reads the database directly', /node:sqlite|\bdb\.js/], ['uses parts of Longline that may change', /['"`/]lib['"`/]|\/lib\//], ['runs text as a program', /\beval\(|new Function\(|['"](node:)?vm['"]/]];
-const inside = files => { const o = []; for (const [what, re] of USES) { const l = [...files].filter(([p, b]) => /\.m?js$/.test(p) && !/^(web|test)\//.test(p) && re.test(b.toString('utf8'))).map(([p]) => p); if (l.length) o.push({ what, files: l.slice(0, 6) }); } return o; };
+export const inside = files => { const o = []; for (const [what, re] of USES) { const l = [...files].filter(([p, b]) => /\.m?js$/.test(p) && !/^(web|test)\//.test(p) && re.test(b.toString('utf8'))).map(([p]) => p); if (l.length) o.push({ what, files: l.slice(0, 6) }); } return o; };
 
 export function shelf({ dir, data, store, host, cat, lib, url, now = Date.now, changed = () => {}, log = () => {} }) {
   const ready = path.join(dir, 'ready'), old = path.join(dir, 'before'), allow = path.join(dir, 'install-from.txt'), mk = d => mkdirSync(d, { recursive: true, mode: 0o750 }); mk(ready); mk(old); let busy = '';
