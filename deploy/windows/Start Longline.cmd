@@ -6,7 +6,7 @@ if not exist "node\node.exe" goto unpack
 goto :eof
 :unpack
 echo.
-echo   Longline is not unpacked yet.
-echo   Close this window, right-click the zip file, choose Extract All, and start it from the new folder.
+echo   Longline couldn't find its bundled Node.js runtime. If you used Setup, run it again to repair the installation.
+echo   If you have the zip file, right-click it, choose Extract All, and start Longline from the new folder.
 echo.
 pause

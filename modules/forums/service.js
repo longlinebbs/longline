@@ -63,7 +63,7 @@ export function thread(l, { id, page = null, post = 0 }) {
 const NEXT = w => `(SELECT MAX(COALESCE((SELECT MAX(id) FROM ${w}),0), id)+1 FROM tops WHERE name='${w}')`;
 // What a thread says about itself comes from the post in it that was written last, which on a network need not be the one that came last. One with none left goes.
 function settle(id) {
-  const p = get('SELECT at,who,(SELECT MAX(id) FROM posts WHERE thread=?1 AND deleted=0) id FROM posts WHERE thread=?1 AND deleted=0 ORDER BY at DESC, id DESC LIMIT 1', id); if (!p) { run('DELETE FROM read_ahead WHERE thread=?', id); return run('DELETE FROM threads WHERE id=?', id); }
+  const p = get('SELECT at,who,(SELECT MAX(id) FROM posts WHERE thread=?1 AND deleted=0) id FROM posts WHERE thread=?1 AND deleted=0 ORDER BY at DESC, posts.id DESC LIMIT 1', id); if (!p) { run('DELETE FROM read_ahead WHERE thread=?', id); return run('DELETE FROM threads WHERE id=?', id); }
   run('UPDATE threads SET last_at=?, last_who=?, last_post=?, posts=(SELECT COUNT(*) FROM posts WHERE thread=?4 AND deleted=0) WHERE id=?4', p.at, p.who, p.id, id);
 }
 function addPost(l, t, body, files) {

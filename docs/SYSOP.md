@@ -710,7 +710,7 @@ Every game has a **Sound effects** box, and so does the browser's terminal. One 
 
 Under the form the sign-in page says **Runs on Longline BBS**, with a link to www.longlinebbs.tech, where people can get the software for a board of their own. To leave it out, change **Say on the sign-in page that the board runs on Longline BBS** in the Console, under Settings.
 
-The form also offers **Longline for Windows**, a small program that opens boards in windows of their own. The link leads to its page at www.longlinebbs.tech, which tells people the address of your board to add. To leave it out, change **Offer the Windows client on the sign-in page**. Whoever comes with the client does not see the link.
+The form also offers the **Longline Windows Client**, a small program that opens boards in windows of their own. The link leads to its page at www.longlinebbs.tech, which tells people the address of your board to add. To leave it out, change **Offer the Windows client on the sign-in page**. Whoever comes with the client does not see the link.
 
 ## Guests
 
@@ -757,4 +757,4 @@ A sysop who opens The Wall in a terminal can take a note down by its number.
 - **Block**, on the Online tab, shuts out an address. The list is under Settings.
 - Deleting a member keeps their forum posts and library files without a name, or deletes those too. Members can close their own account under Your account.
 
-The Log tab keeps sign-ins, failed sign-ins, sign-outs, every change made in the Console, and what members add, edit, remove and report: files, videos, comments and forum posts. Chat, mail and votes are never in it. The newest entry is at the top, and new ones appear while the page is open. The log is kept for 90 days unless you change that under Settings.
+The Log tab keeps when the board started and stopped, sign-ins, failed sign-ins, sign-outs, every change made in the Console, and what members add, edit, remove and report: files, videos, comments and forum posts. Chat, mail and votes are never in it. The newest entry is at the top, and new ones appear while the page is open. The log is kept for 90 days unless you change that under Settings.
