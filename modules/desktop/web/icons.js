@@ -54,7 +54,7 @@ function drawn(c, theme) {
   c.width = c.height = 24; const g = c.getContext('2d'); for (const [col, x, y, a, b, line] of ART[key]) { g.fillStyle = C[col]; if (!line) { g.fillRect(x, y, a, b); continue; } const n = Math.max(Math.abs(a - x), Math.abs(b - y)); for (let i = 0; i <= n; i++) g.fillRect(Math.round(x + (a - x) * i / n), Math.round(y + (b - y) * i / n), 1, 1); }
   if (st.ramp) { const d = g.getImageData(0, 0, 24, 24), p = d.data, [lo, hi] = st.ramp; for (let i = 0; i < p.length; i += 4) { const k = (p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11) / 255; for (let n = 0; n < 3; n++) p[i + n] = lo[n] + (hi[n] - lo[n]) * k; } g.putImageData(d, 0, 0); }
 }
-export function icon(name, scale = 1) { const c = document.createElement('canvas'); c.className = 'ld-ico'; c.style.width = c.style.height = 24 * scale + 'px'; c.setAttribute('aria-hidden', 'true'); made.set(c, { name, scale }); drawn(c, theme_); return c; }
+export function icon(name, scale = 1) { if (name?.image) { const i = document.createElement('img'); i.className = 'ld-ico'; i.src = name.image; i.alt = ''; i.style.cssText = `width:${24 * scale}px;height:${24 * scale}px;object-fit:contain;image-rendering:auto`; return i; } const c = document.createElement('canvas'); c.className = 'ld-ico'; c.style.width = c.style.height = 24 * scale + 'px'; c.setAttribute('aria-hidden', 'true'); made.set(c, { name, scale }); drawn(c, theme_); return c; }
 export function restyle(root, theme) { if (theme) { if (theme === theme_) return; theme_ = theme; } for (const c of root.querySelectorAll('.ld-ico')) if (made.has(c)) drawn(c, c.closest('[data-look]')?.dataset.look || theme_); }
 
 /* ---------- the telephone line: behind the windows, and on the dial-up screen ---------- */

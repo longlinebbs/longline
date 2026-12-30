@@ -2,6 +2,8 @@
 
 A game made with Godot, Phaser, plain JavaScript or anything else that ends up as a web page can be a module of the board. It needs no code for the server at all. The board shows it in a frame that is shut off from everything else, so a sysop can put on a game by somebody they do not know.
 
+To make and check a sample game:
+
 ```
 longline module new mygame --game    make a small game that works, in a folder called mygame
 longline module try mygame           play it on a practice board, and change it as you go
@@ -24,7 +26,11 @@ A game that people play against each other, or whose score has to be beyond doub
   "version": "1.0",
   "descr": "A cat, a basement, and far too many rats.",
   "author": "Somebody",
+  "author-url": "https://example.org/",
   "page": "index.html",
+  "css": "game.css",
+  "poster": "poster.png",
+  "icon": "icon.png",
   "size": [1280, 720],
   "stats": [
     { "key": "rats", "label": "Most rats", "type": "points" },
@@ -35,15 +41,79 @@ A game that people play against each other, or whose score has to be beyond doub
 }
 ```
 
-Only `name` has to be there.
+Only `name` is required. The other properties are optional:
 
-| | |
+| Property | Description |
 | --- | --- |
-| `page` | The page that opens, in the `assets` folder. `index.html` if you leave it out |
-| `size` | The width and height the game is drawn for. The board keeps that shape, and makes it as large as fits |
-| `stats` | What the game keeps score of, 60 at most. `type` is `points`, `time` (in thousandths of a second, zero or more) or `done`, for an achievement. The highest number is the best, and the shortest time. `"best": "low"` or `"high"` turns that round |
-| `net` | Addresses the game may fetch from besides its own files, such as `"https://files.example.org/mygame/"`. The sysop sees them before the game is put on. That website has to allow it, with `Access-Control-Allow-Origin: *` |
-| `key` | The key you would like on the menu |
+| `api` | Longline module API level the game was written for. The board warns if that level is newer or older than it supports. |
+| `name` | Game name (up to 60 characters). |
+| `version` | Version label (up to 30 characters). |
+| `descr` | Short description (up to 200 characters), shown in the menu and on the game page. |
+| `author` | Author name (up to 80 characters). |
+| `author-url` | Optional HTTPS URL for the author. If set, the author name links to it and opens in a new tab. |
+| `license` | Accepted for compatibility, but not currently displayed or used by the board. |
+| `page` | Relative path to the HTML page in `assets`; defaults to `index.html`. |
+| `css` | Relative path to a CSS file in `assets`, applied to the board's game page outside the game frame. |
+| `poster` | Relative path to a PNG, JPEG, WebP, GIF or AVIF image in `assets`, shown behind Play before the game starts. |
+| `icon` | Relative path to a PNG, JPEG, WebP, GIF or AVIF image in `assets`, used in the desktop Games menu, game window title bar and window strip. |
+| `size` | Two whole-number dimensions from 100 to 10,000, such as `[1280, 720]`. The board keeps this aspect ratio and fits the stage to the available space. Defaults to `[1280, 720]`. |
+| `stats` | Up to 60 score or achievement entries. Each needs a unique `key` (1–60 letters, numbers, dots, dashes or underscores); `label` is optional. `type` is `points`, `time` (thousandths of a second, zero or more) or `done`. `"best": "low"` makes lower scores better; it defaults to `low` for times and `high` otherwise. |
+| `net` | Up to 10 HTTPS addresses the game may fetch from besides its own files. The sysop sees them before installation, and each host must allow the board's origin with `Access-Control-Allow-Origin: *`. |
+| `key` | Preferred one-character letter or number for the game's menu shortcut. |
+
+## Styling the game page
+
+To add custom styles, put a CSS file in `assets` and name it in `game.json`:
+
+```json
+{
+  "name": "My Game",
+  "css": "game.css"
+}
+```
+
+For example, put these rules in `assets/game.css`:
+
+```css
+[data-game="mygame"] {
+  --bg: #000;
+  --paper: #000;
+  --ink: #fff;
+  --soft: #fff;
+  --line: #333;
+  background: #000 url("background.png") center / cover no-repeat !important;
+  color: #fff !important;
+}
+
+[data-game="mygame"] .head h1,
+[data-game="mygame"] .head,
+[data-game="mygame"] .quiet {
+  color: #fff !important;
+}
+
+[data-game="mygame"] .game-author {
+  color: #fff !important;
+  text-decoration-color: #fff;
+}
+
+[data-game="mygame"] .game-button {
+  color: #fff !important;
+  background: #111 !important;
+  border-color: #fff !important;
+}
+
+[data-game="mygame"] .game-button:hover {
+  background: #333 !important;
+}
+
+[data-game="mygame"] .playbox {
+  margin-inline: auto;
+}
+```
+
+Replace `mygame` with the game's module ID (usually its folder name). Put `background.png` in the same `assets` folder as the CSS file; relative URLs resolve from that file. 
+Longline leaves `@import` and `@font-face` rules out of the scoped stylesheet. It scopes the remaining rules to the game page, so they cannot style other parts of the board. 
+This stylesheet can style the board's game page, including its Play, Stop, Start again and Full screen buttons; it cannot style the game running inside its isolated frame. The container's background may need `!important` to override the board's default `#main` background. To disable the stylesheet, remove the `css` property from `game.json` rather than commenting it out, since JSON does not support comments.
 
 A board takes 250 MB from one game, unless its sysop changes that. The files go straight from the disk to the player and can be fetched in parts, with a `Range` header. Programs, scripts and text are sent compressed.
 
@@ -66,6 +136,7 @@ const t = await board.top('rats', 5);          // { rows: [{ place, name, value,
 board.settings.set('loud', false);             // kept on this computer
 board.settings.get('loud', true);              // here at once, with what to use if there is none
 board.on('scores', key => {});                 // somebody has reached something. An empty key means that the tables were cleared
+await board.stop();                            // return to the board's Play screen; false when opened by itself
 ```
 
 `keys()` lists what is saved, and `remove(key)` takes one away. A call that goes wrong throws, and says why.
@@ -88,7 +159,7 @@ Write the names of files without a slash in front: `img/cat.png`, not `/img/cat.
 
 ## Godot
 
-Tried with Godot 4.4, with the Compatibility renderer.
+Tried with Godot 4.4+, with the Compatibility renderer.
 
 1. In **Project, Export**, add **Web**. Turn **Thread Support** off. In **Head Include**, put `<script src="longline.js"></script>`.
 2. Export to `assets/index.html` in the folder of your game, and write a `game.json` beside `assets`.
@@ -96,7 +167,8 @@ Tried with Godot 4.4, with the Compatibility renderer.
 4. Save the script below as `longline.gd`, and add it under **Project Settings, Globals, Autoload**, with the name `Board`.
 
 ```gdscript
-# Talks to the Longline board that the game runs on. Add it to your project under Project Settings, Globals, Autoload, with the name Board.
+# Bridge to Longline BBS game hosting Javascript
+# Usage:
 #   var who = await Board.ready_to_play()        # { player = { id, name, guest }, board, settings }
 #   await Board.ask("save", ["level", 3])
 #   var level = await Board.ask("load", ["level"])
@@ -132,10 +204,16 @@ func _done(id: int, ok: bool, json: String) -> void:
 
 func ready_to_play() -> Variant:
 	return await ask("who")
+
+func stop() -> bool:
+	if not is_there(): return false
+	return bool(await ask("stop"))
+
 ```
 
 - Besides the calls above, Godot has `who`, `set` and `get` for the settings, such as `await Board.ask("set", ["vsync", false])`.
 - Numbers come back as floats, as always from JSON in Godot.
 - `user://` works, and is empty again the next time. Use `save` for what should last.
 - To load a resource pack as the game goes, fetch it with `HTTPRequest` from beside the page: `JavaScriptBridge.eval("new URL('level2.pck', location.href).href")`. Save it to `user://`, and open it with `ProjectSettings.load_resource_pack`.
+- To make a Godot exit button return to the board's Play screen, call `JavaScriptBridge.eval("window.Longline.stop();")` when running on the board. This has the same effect as the Stop button.
 - Godot writes in the browser's console that IndexedDB and service workers are not there. That does no harm.
