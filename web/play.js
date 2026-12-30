@@ -8,12 +8,13 @@ const KINDS = ['CSSStyleRule', 'CSSMediaRule', 'CSSSupportsRule', 'CSSContainerR
 async function sealed(url, id) {
   try {
     const r = await fetch(url); if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const raw = new CSSStyleSheet(), out = new CSSStyleSheet(), key = `[data-game="${id}"]`, base = new URL(url, document.baseURI);
+    const raw = new CSSStyleSheet(), out = new CSSStyleSheet(), key = `[data-game="${id}"]`;
     const css = (await r.text()).replace(/url\(\s*(['"]?)(?![a-z]+:|\/|#)([^'")]+)\1\s*\)/gi, (_, q, u) => `url("${new URL(u, r.url).href}")`);
     await raw.replace(css);
-    const rules = [...raw.cssRules].filter(x => KINDS.includes(x.constructor.name)).map(x => x.cssText.replace(/url\((['"]?)(.*?)\1\)/gi, (_, quote, value) => {
-      const href = new URL(value, base).href.replace(/["\\\n\r]/g, '\\$&'); return `url("${href}")`;
-    })).join('\n');
+    // The names of animations hold for the whole page, so those of a game get its own in front.
+    const own = new Set([...raw.cssRules].filter(x => x.constructor.name === 'CSSKeyframesRule').map(x => x.name)), named = n => `game-${id}-${n}`;
+    const rename = list => { for (const x of list) { if (x.constructor.name === 'CSSKeyframesRule') { x.name = named(x.name); continue; } const n = x.style?.animationName; if (n) x.style.setProperty('animation-name', n.split(', ').map(k => own.has(k) ? named(k) : k).join(', '), x.style.getPropertyPriority('animation-name')); if (x.cssRules) rename(x.cssRules); } }; rename(raw.cssRules);
+    const rules = [...raw.cssRules].filter(x => KINDS.includes(x.constructor.name)).map(x => x.cssText).join('\n');
     await out.replace(`@scope (${key}) {\n${rules.replaceAll(key, ':scope')}\n}`);
     return out;
   } catch (e) { console.error('Could not load the game stylesheet:', e); return null; }
@@ -46,7 +47,7 @@ export async function play(c, i) {
 
   const stage = h('div', { class: 'playbox', style: `--w:${g.size[0]};--h:${g.size[1]}` }), poster = g.poster && h('img', { class: 'playposter', src: assetOf(i, g.poster), alt: '' }), full = h('button', { class: 'btn game-button', hidden: true, onclick: () => { stage.requestFullscreen?.().then(() => frame?.focus(), () => {}); } }, 'Full screen'), again = h('button', { class: 'btn game-button', hidden: true, onclick: () => start() }, 'Start again'), end = h('button', { class: 'btn game-button', hidden: true, onclick: () => stop() }, 'Stop');
   const start = () => { frame = h('iframe', { title: i.name, sandbox: SANDBOX, allow: 'fullscreen *; autoplay *; gamepad *', referrerpolicy: 'no-referrer', src: assetOf(i, g.page) }); frame.addEventListener('load', () => frame?.focus()); stage.replaceChildren(frame); for (const b of [full, again, end]) b.hidden = false; };
-  const stop = () => { frame = null; for (const b of [full, again, end]) b.hidden = true; stage.replaceChildren(...[poster, h('div', { class: 'playstart' }, h('button', { class: 'btn primary game-button', onclick: start }, 'Play'), h('p', {}, [g.bytes ? 'First download — up to ' + size(g.bytes) : '', g.net.length ? 'Also fetches from ' + g.net.map(u => new URL(u).host).join(' and ') : ''].filter(Boolean).join('. ')))].filter(Boolean)); };
+  const stop = () => { if (document.fullscreenElement === stage) document.exitFullscreen().catch(() => {}); frame = null; for (const b of [full, again, end]) b.hidden = true; stage.replaceChildren(...[poster, h('div', { class: 'playstart' }, h('button', { class: 'btn primary game-button', onclick: start }, 'Play'), h('p', {}, [g.bytes ? 'First download — up to ' + size(g.bytes) : '', g.net.length ? 'Also fetches from ' + g.net.map(u => new URL(u).host).join(' and ') : ''].filter(Boolean).join('. ')))].filter(Boolean)); };
   const scores = h('div', { class: 'playstats' }), draw = () => {
     const l = g.stats.filter(s => s.type !== 'done'), done = g.stats.filter(s => s.type === 'done'), mine = done.filter(s => tables[s.key]?.mine).length;
     scores.replaceChildren(...l.map(s => { const t = tables[s.key]; return h('section', {}, h('h2', {}, s.label), t?.rows.length ? h('table', { class: 'grid' }, h('tbody', {}, [...t.rows, ...(t.mine && t.mine.place > t.rows.length ? [t.mine] : [])].map(r => h('tr', { class: r.me ? 'mine' : '' }, h('td', { class: 'num' }, r.place), h('td', {}, r.name), h('td', { class: 'num' }, shown(s, r.value)), h('td', { class: 'quiet' }, stamp(r.at)))))) : h('p', { class: 'quiet' }, 'No scores yet.')); }),

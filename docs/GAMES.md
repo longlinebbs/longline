@@ -111,7 +111,9 @@ For example, put these rules in `assets/game.css`:
 }
 ```
 
-Replace `mygame` with the game's module ID (usually its folder name). Put `background.png` in the same `assets` folder as the CSS file; relative URLs resolve from that file. Longline scopes the stylesheet to the game page automatically, so its rules cannot style other parts of the board. This stylesheet can style the board's game page, including its Play, Stop, Start again and Full screen buttons; it cannot style the game running inside its isolated frame. The container's background may need `!important` to override the board's default `#main` background. To disable the stylesheet, remove the `css` property from `game.json` rather than commenting it out, since JSON does not support comments.
+Replace `mygame` with the game's module ID (usually its folder name). Put `background.png` in the same `assets` folder as the CSS file; relative URLs resolve from that file. 
+Longline leaves `@import` and `@font-face` rules out of the scoped stylesheet. It scopes the remaining rules to the game page, so they cannot style other parts of the board. 
+This stylesheet can style the board's game page, including its Play, Stop, Start again and Full screen buttons; it cannot style the game running inside its isolated frame. The container's background may need `!important` to override the board's default `#main` background. To disable the stylesheet, remove the `css` property from `game.json` rather than commenting it out, since JSON does not support comments.
 
 A board takes 250 MB from one game, unless its sysop changes that. The files go straight from the disk to the player and can be fetched in parts, with a `Range` header. Programs, scripts and text are sent compressed.
 
