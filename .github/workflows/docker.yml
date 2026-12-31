@@ -1,0 +1,104 @@
+# Builds the Docker image and puts it on Docker Hub.
+#
+# It runs by itself when a release is published. To run it by hand: Actions, Docker image, Run workflow.
+#
+# It needs one secret, under Settings, Secrets and variables, Actions:
+#   DOCKERHUB_TOKEN      an access token from Docker Hub that may read and write
+# And one variable, only if the Docker Hub account is not called longlinebbs:
+#   DOCKERHUB_USERNAME   the name of the account
+name: Docker image
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release to build, such as v2.52.0
+        required: true
+
+permissions:
+  contents: read
+
+concurrency: docker-image # one at a time, so an older release never overtakes a newer one
+
+env:
+  ACCOUNT: ${{ vars.DOCKERHUB_USERNAME || 'longlinebbs' }}
+  TAG: ${{ inputs.tag || github.event.release.tag_name }}
+
+jobs:
+  image:
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check the name of the release
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::The release should be named like v2.52.0"; exit 1; }
+
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Work out the version and its tags
+        id: names
+        run: |
+          version=${TAG#v}
+          [ "$(node -p 'require("./package.json").version')" = "$version" ] || { echo "::error::package.json does not say $version"; exit 1; }
+          # A shorter tag such as 2.52, 2 or latest moves only when this is the newest release it covers.
+          newest() { git tag --list "$1" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1; }
+          image=docker.io/$ACCOUNT/longline
+          {
+            echo "version=$version"
+            echo "commit=$(git rev-parse HEAD)"
+            echo "tags<<END"
+            echo "$image:$version"
+            if [ "$(newest "v${version%.*}.*")" = "$TAG" ]; then echo "$image:${version%.*}"; fi
+            if [ "$(newest "v${version%%.*}.*")" = "$TAG" ]; then echo "$image:${version%%.*}"; fi
+            if [ "$(newest 'v*')" = "$TAG" ]; then echo "$image:latest"; fi
+            echo END
+          } | tee -a "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@v4 # for the ARM image
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build one to try
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: longline:try
+
+      - name: Start it and see that the board answers
+        run: |
+          docker run -d --name try -p 127.0.0.1:8023:8023 longline:try
+          for i in $(seq 60); do
+            if curl -fsS http://127.0.0.1:8023/api/health; then echo; docker logs try; exit 0; fi
+            sleep 1
+          done
+          docker logs try
+          echo "::error::The board did not answer within a minute"
+          exit 1
+
+      - uses: docker/login-action@v4
+        with:
+          username: ${{ env.ACCOUNT }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build for ordinary PCs and for ARM, and put it on Docker Hub
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.names.outputs.tags }}
+          labels: |
+            org.opencontainers.image.title=Longline BBS
+            org.opencontainers.image.description=A bulletin board for the browser, Telnet and SSH
+            org.opencontainers.image.url=https://www.longlinebbs.tech
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.version=${{ steps.names.outputs.version }}
+            org.opencontainers.image.revision=${{ steps.names.outputs.commit }}
+            org.opencontainers.image.licenses=MIT-0
