@@ -11,7 +11,7 @@ longline module check mygame         look it over for mistakes
 longline module add mygame           put it on your board
 ```
 
-Longline 2.40.0 or newer is needed. To share a game, pack its folder: `tar czf mygame-1.0.tar.gz mygame`.
+Longline 2.40.0 or newer is needed, and 2.52.0 for `author-url`, `css`, `poster`, `icon` and `stop()`. An older board leaves those out and still runs the game, as long as the game does without `stop()` there. To share a game, pack its folder: `tar czf mygame-1.0.tar.gz mygame`.
 
 A game that people play against each other, or whose score has to be beyond doubt, needs a side on the server. That is an ordinary module: see MODULES.md.
 

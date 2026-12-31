@@ -17,7 +17,7 @@ A bulletin board system for Linux, and in beta for Windows, in the spirit of The
 - **Run it:** HTTPS, nightly backups, restore and updates, each with one command
 - **Free:** [MIT-0](LICENSE). No ads, no tracking, and no packages to install besides Node.js 22.13 or newer
 
-It is new, and the code was written with AI: one person directed and tested it, and Claude wrote it. Nobody outside the project has checked its security. [CREDITS.md](CREDITS.md) and [SECURITY.md](SECURITY.md) say more.
+It is new, and the code was written with AI: one person directed and tested it, and Claude wrote it, with contributions from others. Nobody outside the project has checked its security. [CREDITS.md](CREDITS.md) and [SECURITY.md](SECURITY.md) say more.
 
 ## Try it
 

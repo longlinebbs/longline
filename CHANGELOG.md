@@ -1,5 +1,14 @@
 # Changes
 
+## 2.52.0
+
+- A game can have a page of its own look. In `game.json` it can name a poster that is shown before it starts, an icon for the desktop, a link to its author, and a stylesheet for the page around it. The stylesheet cannot change any other part of the board. See docs/GAMES.md.
+- A game can go back to its Play screen by itself, with `Longline.stop()`, so an Exit button in a game works.
+- The author of a game stands on a line of its own, above the description.
+- `longline check` and `longline module check` show OK in green, WARN in yellow and FIX in red. In a file, or with `NO_COLOR` set, the results have no color.
+- For authors: module api 7.
+- The game pages and the colors are by Wes C, the first code in Longline from somebody new. Thank you, Wes!
+
 ## 2.51.3
 
 - Reply on the desktop quotes the newest words of a letter, as Mail in a browser and in a terminal do. It still quoted the first twelve lines.

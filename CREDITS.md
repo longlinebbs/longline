@@ -4,7 +4,9 @@
 
 One person made Longline BBS in 2026 with Claude Opus 5.5, an AI model from Anthropic.
 
-The person decided what the board should be, asked for each part, ran it on their own computer and on a public server, and sent back what was wrong, confusing or missing. Claude wrote the code, the drawings, the sounds, the trivia questions, the tests and these documents.
+The person decided what the board should be, asked for each part, ran it on their own computer and on a public server, and sent back what was wrong, confusing or missing. Claude wrote the code, the drawings, the sounds, the trivia questions, the tests and these documents, except for what the people below added.
+
+**Wes C** wrote the game pages that games can style themselves, with their own poster, icon, author link and Stop, and the colored results of `longline check`. Both came with 2.52.0. His was the first code from anybody else.
 
 The program was written from scratch and needs no packages from anyone else. Automatic tests cover the board and its games, and you can run them with `npm test`. Nobody outside the project has checked its security. [SECURITY.md](SECURITY.md) says how to report a problem.
 
