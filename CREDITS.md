@@ -30,7 +30,7 @@ Only the ideas were borrowed. Longline contains no code, artwork or text from Wo
 
 **The authors of the games people came back for**, among them Tele-Arena by Sean Ferrell and MajorMUD by West Coast Creations. Candlemark and Undertow are new games, but they belong to the kind of shared text adventure those made popular on these boards. Roy Trubshaw and Richard Bartle wrote the first one, MUD, in 1978.
 
-**The makers of the two fonts inside.** Archivo, by the Archivo Project Authors, and Spleen, by Frederic Cambus. Their licences are in [THIRD-PARTY.md](THIRD-PARTY.md).
+**The makers of the three fonts inside.** Archivo, by the Archivo Project Authors, Spleen, by Frederic Cambus, and BlockZone, by Stefan Vogt, Andy Herbert, Frederic Cambus and Brian Cassidy. Their licences are in [THIRD-PARTY.md](THIRD-PARTY.md).
 
 **The free software it stands on.** Node.js and SQLite run the board. Caddy gives it HTTPS, and ffmpeg converts videos. They are separate programs with licences of their own.
 

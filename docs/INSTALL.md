@@ -153,11 +153,11 @@ To try something out on a copy of your board, restore its backup on another comp
 
 A backup is named for the board, the kind and the day: a board called Longline BBS makes `longline-bbs-board-2026-12-21.tar.gz` and `longline-bbs-database-2026-12-21.tar.gz`. `sudo longline backup` with no folder after it uses `/var/backups/longline`. Backing up is safe while the board runs. The board's account writes the files, so choose a folder that account can write to.
 
-Only the board's account can read a backup. Each one is opened again after it is written, and takes its place only when it is whole, so one that fails leaves the older copy under the same name as it was. When a backup fails the command says so, the Checkup shows why, and the board e-mails you.
+Only the board's account can read a backup. Each one is opened again after it is written, and takes its place only when it is whole, so one that fails leaves the older copy under the same name as it was. When a backup fails, the command says so. Check **Console → Checkup** for backup errors. To receive email alerts, configure **E-mail and notices** and confirm the sysop account’s email address.
 
 `--keep 14` removes older backups of the same kind, and needs a folder that is there already. A board removes only its own: if two boards use one folder, each keeps its own count, and backups it does not know are left alone. The Checkup also says when the last backup with files and videos was made, since the nightly one leaves them out.
 
-`restore` stops the board, puts the backup in place, and starts the board again. Members who are on are disconnected. The board as it was a moment before goes into a folder in `/var/lib/longline` called `before-restore-` and the date; delete it once you are happy. A backup made without files and videos leaves the ones on the board as they are. A backup from a newer version of Longline is refused until you install that version.
+`restore` stops the board, puts the backup in place, and starts the board again. Members who are on are disconnected. The board as it was a moment before goes into a folder in `/var/lib/longline` called `before-restore-` and the date; delete it once you are happy. A database backup leaves uploads and the media database in place. Restoring it can still roll back modules, DOS doors and SSH settings. Make a full backup before restoring. A backup from a newer version of Longline is refused until you install that version.
 
 ### Backups somewhere else
 
@@ -191,7 +191,7 @@ sudo longline restore ~/restore/longline-bbs-board-2026-12-21.tar.gz
 
 From another server, `scp you@other.example.org:/home/you/bbs-backups/longline-bbs-board-2026-12-21.tar.gz ~/restore/` does the same. Delete `~/restore` afterwards.
 
-The Checkup says when the last backup arrived, or why it did not, and the board e-mails you if one fails. Old copies are not removed from the other place, so clear them out now and then. The nightly ones are small. `sudo longline offsite off` keeps backups on this server only.
+The Checkup says when the last backup arrived, or why it did not. Check **Console → Checkup** for backup errors. To receive email alerts, configure **E-mail and notices** and confirm the sysop account’s email address. Old copies are not removed from the other place, so clear them out now and then. The nightly ones are small. `sudo longline offsite off` keeps backups on this server only.
 
 ## Updating
 

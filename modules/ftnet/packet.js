@@ -3,7 +3,8 @@ import { need } from '../../lib/core.js';
 import { addr, show } from '../../lib/binkp.js';
 import { fromCp437, toCp437 } from '../../lib/term/term.js';
 import { said } from '../qwk/packet.js';
-import { pale } from '../qwknet/packet.js';
+import { pale, tint } from '../qwknet/packet.js';
+import { artOf } from '../../web/ansi.js';
 import { PAGES } from './pages.js';
 
 const MON = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '), p2 = n => String(n).padStart(2, '0'), one = s => String(s ?? '').replace(/[\x00-\x1f\x7f]+/g, ' ').trim(), ascii = s => /^[\n\x20-\x7e]*$/.test(s), Z0 = Buffer.from([0]);
@@ -47,6 +48,6 @@ export function* read(b) {
     const set = k.CHRS || k.CHARSET, w = x => words(Buffer.from(x, 'latin1'), set), n = x => h.readUInt16LE(x), intl = (k.INTL || '').match(/^(\S+)\s+(\S+)/);
     yield { area, to: one(w(TO.toString('latin1'))), from: one(w(FR.toString('latin1'))), subject: one(w(SU.toString('latin1'))), at: when(date, k.TZUTC || k.TZUTCINFO), mid: one(k.MSGID).slice(0, 200), ref: one(k.REPLY).slice(0, 200), again: 'RESCANNED' in k,
       orig: area ? org || full((k.MSGID || '').split(' ')[0]) || `${from}:${n(6)}/${n(2)}` : full(intl?.[2], k.FMPT) || full((k.MSGID || '').split(' ')[0]) || `${from}:${n(6)}/${n(2)}`, dest: area ? '' : full(intl?.[1], k.TOPT) || `${to}:${n(8)}/${n(4)}`,
-      body: pale(w(raw).replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').replace(/[\x00-\x08\x0b-\x1f\x7f]/g, '')).trimEnd() };
+      drawn: area ? artOf(tint(w(raw))) : null, body: pale(w(raw).replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').replace(/[\x00-\x08\x0b-\x1f\x7f]/g, '')).trimEnd() };
   }
 }

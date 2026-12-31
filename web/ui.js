@@ -1,3 +1,5 @@
+import { drawnTo, endOf, isArt } from './ansi.js';
+import { LONGEST, signed } from './quote.js';
 // Small DOM helpers. Text always goes in as text nodes, so nothing a member writes can become markup.
 export function h(tag, props, ...kids) {
   const el = document.createElement(tag);
@@ -76,24 +78,33 @@ export function inline(s) {
   for (const m of s.matchAll(markRe())) { if (m.index > at) out.push(s.slice(at, m.index)); const t = m[0]; out.push(m[1] ? h('code', {}, t.slice(1, -1)) : m[2] ? h('strong', {}, t.slice(2, -2)) : m[3] ? h('em', {}, t.slice(1, -1)) : m[5] ? h('span', { class: marked && t.toLowerCase() === '@' + marked.toLowerCase() ? 'mention me' : 'mention' }, t) : h('a', { href: t, target: '_blank', rel: 'noopener noreferrer nofollow' }, t)); at = m.index + t.length; }
   if (at < s.length) out.push(s.slice(at)); return out;
 }
-// Words that only make sense in letters of one width: drawings in the blocks and lines of DOS, and columns. Other boards send many of those, and so do their area managers.
-const LINED = /[\u2500-\u259f\u25a0].*[\u2500-\u259f\u25a0]/, COLUMNS = /\S {3,}\S|^ {4,}\S|([-=_~*#.+|/\\])(?: ?\1){9,}/;
-function drawing(lines, i) {
-  const signs = x => { const a = x.replace(/\s/g, ''); return a.length > 3 && a.replace(/[^\\/|_()<>=~^`'.,:;#*+-]/g, '').length > a.length * .6; }, odd = x => LINED.test(x) || COLUMNS.test(x) || signs(x); if (!odd(lines[i])) return i; let j = i, n = 0, dos = false;
-  for (; j < lines.length; j++) { const x = lines[j]; if (/^(```|>)/.test(x)) break; if (odd(x)) { n++; dos ||= LINED.test(x); } else if (!(j + 1 < lines.length && odd(lines[j + 1]) && !/^(```|>)/.test(lines[j + 1]) && (!x.trim() || dos))) break; }
-  return n >= 3 || dos && n >= 2 ? j : i;
-}
 const linked = s => { const out = []; let at = 0; for (const m of s.matchAll(/https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]]/g)) { out.push(s.slice(at, m.index), h('a', { href: m[0], target: '_blank', rel: 'noopener noreferrer nofollow' }, m[0])); at = m.index + m[0].length; } return [...out, s.slice(at)]; };
-export function prose(text) {
-  const el = h('div', { class: 'prose' }), lines = String(text || '').split('\n'); let i = 0;
+// A drawing in the letters of a DOS screen. `rows` are its lines as lists of [words, ink, paper]. It takes the room there is, and a narrow window makes the letters smaller.
+const DOS = ['#000000', '#0000aa', '#00aa00', '#00aaaa', '#aa0000', '#aa00aa', '#aa5500', '#aaaaaa', '#555555', '#5555ff', '#55ff55', '#55ffff', '#ff5555', '#ff55ff', '#ffff55', '#ffffff'];
+function dos(rows) {
+  const pre = h('pre', { class: 'dos' }), wide = Math.max(1, ...rows.map(r => r.reduce((n, [t]) => n + [...t].length, 0)));
+  rows.forEach((r, i) => { if (i) pre.append('\n'); for (const [t, f, b] of r) { if (f === 7 && !b) { add(pre, linked(t)); continue; } const e = h('span', {}, linked(t)); if (f !== 7) e.style.color = DOS[f]; if (b) e.style.backgroundColor = DOS[b]; pre.append(e); } });
+  const box = h('div', { class: 'dosbox' }, pre); box.style.setProperty('--cols', wide); return box;
+}
+// The lines of a drawing with | codes. A color holds until the next one, also over the end of a line.
+function inked(art) {
+  let f = 7, b = 0; return String(art).split('\n').map(ln => { const out = []; for (const m of ln.matchAll(/\|([01]\d|2[0-3])|(?:(?!\|(?:[01]\d|2[0-3]))[^])+/g)) if (m[1]) { const n = +m[1]; if (n > 15) b = n - 16; else { f = n; if (n < 8) b = 0; } } else out.push([m[0], f, b]); return out; });
+}
+// `art` is given with a post from another board that has a drawing in it: the same lines as in the text, with their colors.
+export function prose(text, art) {
+  const el = h('div', { class: 'prose' }), lines = String(text || '').split('\n'), ink = art ? inked(art) : null; let i = 0;
+  if (ink) { // mostly a drawing: all of it is shown as one, and only what programs add at the end is not
+    const end = endOf(lines), up = lines.slice(0, end); let n = 0, all = 0; for (let k = 0; k < end;) { const j = Math.max(k + 1, drawnTo(lines, k)), some = lines.slice(k, j).filter(x => x.trim()).length; all += some; if (drawnTo(lines, k) > k) n += some; k = j; }
+    if (n >= all * .4 && !up.some(x => x.length > 132 || /^>/.test(x))) { while (i < end && !lines[i].trim() && !ink[i]?.length) i++; let z = Math.min(end, ink.length); while (z > i && !ink[z - 1].length) z--; if (z > i) { el.append(dos(ink.slice(i, z))); i = end; } }
+  }
   while (i < lines.length) {
     const ln = lines[i];
     if (/^```/.test(ln)) { const b = []; i++; while (i < lines.length && !/^```/.test(lines[i])) b.push(lines[i++]); i++; el.append(h('pre', {}, b.join('\n'))); continue; }
     if (/^>/.test(ln)) { const b = []; while (i < lines.length && /^>/.test(lines[i])) b.push(lines[i++].replace(/^>\s?/, '')); const q = h('blockquote'); q.append(...prose(b.join('\n')).childNodes); el.append(q); continue; }
-    { const j = drawing(lines, i); if (j > i) { el.append(h('pre', { class: 'drawn' }, linked(lines.slice(i, j).join('\n').trimEnd()))); i = j; continue; } }
+    { const j = drawnTo(lines, i); if (j > i) { const part = lines.slice(i, j); el.append(ink?.[i] && isArt(part) ? dos(ink.slice(i, j)) : isArt(part) ? dos(part.map(x => [[x.trimEnd(), 7, 0]])) : h('pre', { class: 'drawn' }, linked(part.join('\n').trimEnd()))); i = j; continue; } }
     if (/^[-*]\s+/.test(ln)) { const b = []; while (i < lines.length && /^[-*]\s+/.test(lines[i])) b.push(h('li', {}, inline(lines[i++].replace(/^[-*]\s+/, '')))); el.append(h('ul', {}, b)); continue; }
     if (!ln.trim()) { i++; continue; }
-    const p = h('p'); let first = true; while (i < lines.length && lines[i].trim() && !/^(```|>|[-*]\s)/.test(lines[i]) && (first || drawing(lines, i) === i)) { if (!first) p.append(h('br')); add(p, inline(lines[i++])); first = false; } el.append(p);
+    const p = h('p'); let first = true; while (i < lines.length && lines[i].trim() && !/^(```|>|[-*]\s)/.test(lines[i]) && (first || drawnTo(lines, i) === i)) { if (!first) p.append(h('br')); add(p, inline(lines[i++])); first = false; } el.append(p);
   } return el;
 }
 
@@ -130,9 +141,10 @@ export function keeper({ store, read, say = () => {}, spare = () => {}, id = 0, 
     // While it is being sent nothing is saved. `go(true)` ends it for good, and `go(false)` goes on as before.
     async hold() { clearTimeout(timer); off = true; while (running) await running; }, go(sent) { off = sent; if (sent) spare(null); else { dirty = true; this.touch(); } }, async drop() { await this.hold(); spare(null); if (!id) return; const r = await store.drop({ ids: id, at }); if (r.kept) toast(store.kept || 'A newer version of it, from another window, is still there.'); return r; } };
 }
-export function composer({ onsend, label = 'Post', placeholder = '', init = '', cancel, signature = '', ready, onfiles }) {
+export function composer({ onsend, label = 'Post', placeholder = '', init = '', cancel, signature = '', letter = false, extra, ready, onfiles }) { // `letter` puts the signature where mail programs look for it
   const ta = h('textarea', { rows: 6, placeholder, 'aria-label': placeholder || 'Message' }), tray = fileTray({ ready, onchange: onfiles }), btn = h('button', { class: 'btn primary', type: 'submit' }, label); ta.value = init;
-  const f = h('form', { class: 'composer', onsubmit: async e => { e.preventDefault(); if (tray.busy) return toast('Wait for the files to finish uploading.'); btn.disabled = true; try { await onsend(ta.value + (signature && ta.value.trim() ? `\n\n${signature}` : ''), tray.ids); } catch (x) { toast(x.message, 'bad'); } finally { btn.disabled = false; } } }, ta, tray.el, h('div', { class: 'row' }, btn, tray.button, cancel && h('button', { class: 'btn', type: 'button', onclick: cancel }, 'Cancel'), h('span', { class: 'quiet hint' }, '**bold**, *italic*, `code`, > quote. Ctrl+Enter sends.')));
+  const whole = () => letter ? signed(ta.value, signature) : ta.value + (signature && ta.value.trim() ? `\n\n${signature}` : ''), room = h('span', { class: 'quiet', role: 'status' }), count = () => { const n = LONGEST - whole().length; room.textContent = n < 0 ? `${plural(-n, 'character')} too many` : n <= 5000 ? `${plural(n, 'character')} left` : ''; }; for (const e of ['input', 'focus']) ta.addEventListener(e, count); count();
+  const f = h('form', { class: 'composer', onsubmit: async e => { e.preventDefault(); if (tray.busy) return toast('Wait for the files to finish uploading.'); btn.disabled = true; try { await onsend(whole(), tray.ids); } catch (x) { toast(x.message, 'bad'); } finally { btn.disabled = false; } } }, ta, tray.el, h('div', { class: 'row' }, btn, tray.button, cancel && h('button', { class: 'btn', type: 'button', onclick: cancel }, 'Cancel'), extra?.(ta), room, h('span', { class: 'quiet hint' }, '**bold**, *italic*, `code`, > quote. Ctrl+Enter sends.')));
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); f.requestSubmit(); } }); ta.addEventListener('paste', e => { if (e.clipboardData?.files.length) { e.preventDefault(); tray.take(e.clipboardData.files); } }); f.addEventListener('dragover', e => e.preventDefault()); f.addEventListener('drop', e => { e.preventDefault(); tray.take(e.dataTransfer.files); });
   f.box = ta; f.changed = () => ta.value !== init || tray.busy || tray.ids.length > 0; f.files = () => tray.ids.length + (tray.busy ? 1 : 0); f.ids = () => tray.ids; f.busy = () => tray.busy; f.put = r => tray.put(r); return f;
 }
