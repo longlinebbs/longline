@@ -1,0 +1,66 @@
+// What a review of 2.53.0 found: the columns of a run that change, the clocks in spring, and smaller things.
+import test, { after } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import vm from 'node:vm';
+import * as db from '../lib/db.js';
+import { game } from '../lib/games.js';
+import * as ui from '../lib/term/term.js';
+import { internet } from '../lib/panel.js';
+import { moment } from '../modules/calendar/service.js';
+
+const temp = mkdtempSync(path.join(os.tmpdir(), 'll-review-')), web = f => readFileSync(path.join(import.meta.dirname, '..', f), 'utf8'), plain = x => JSON.parse(JSON.stringify(x)); db.open(temp); after(() => { db.close(); rmSync(temp, { recursive: true, force: true }); });
+for (const [id, name] of [[801, 'Ann'], [802, 'Bob'], [803, 'A name of 24 characters.']]) db.run("INSERT INTO users(id,name,pass,class) VALUES(?,?,'unused','USER')", id, name);
+const P = { key: 'points' }, T = { key: 'time', type: 'time' }, a = { points: 100, time: 90000 }, b = { points: 5, time: 12000 }; let clock = 1000;
+function start(columns = [P, T], mem = new Map(), stats) {
+  const g = game('maze', JSON.stringify({ name: 'Maze', stats: stats || [{ key: 'race', type: 'run', columns }] })), line = id => ({ user: { id, name: 'x' } });
+  g.init({ personal() {}, onRemoved() {}, menuItem() {}, broadcast() {}, now: () => ++clock, store: { set: (k, v) => mem.set(k, structuredClone(v)), list: () => [...mem].map(x => structuredClone(x)), del: k => mem.delete(k) } });
+  return { g, mem, score: (v, id = 801) => g.rpc.score(line(id), { key: 'race', value: v }), by: (id = 801) => g.rpc.tables(line(id)).race.by, lines: async () => { let out = []; await g.terminal(line(801), { say() {}, page: l => { out = l; }, pause() {} }, ui); return out.map(x => x.replace(/\|\d\d/g, '')); } };
+}
+async function page(x, guest = false) {
+  const code = web('web/play.js').replace(/^import .*$/gm, '').replace('export async function play', 'async function play'); let panel, listener, go, frame, answer, hear;
+  const h = (tag, attrs, ...children) => { const e = { tag, attrs, children, style: { setProperty() {} }, getBoundingClientRect: () => ({ top: 0 }), addEventListener() {}, replaceChildren(...c) { this.children = c; }, contentWindow: { postMessage: m => { answer = m; } } }; if (children[0] === 'Play') go = attrs.onclick; if (tag === 'iframe') frame = e; return e; }, flat = e => Array.isArray(e) ? e.flatMap(flat) : e?.tag ? [e, ...flat(e.children)] : typeof e === 'string' ? [e] : [], timers = [];
+  const w = { h, document: {}, head() {}, stamp: String, innerHeight: 800, scrollY: 0, state: { name: 'Test' }, assetOf: () => '', onModule: (_, f) => { hear = f; }, clearTimeout() {}, setTimeout: f => timers.push(f), addEventListener: (k, f) => { if (k === 'message') listener = f; }, call: async (_, q) => q.fn === 'hello' ? { id: 801, guest } : x.g.rpc.tables({ user: { id: 801 } }) }; vm.runInNewContext(code, w);
+  await w.play({ el: { style: {}, dataset: {} }, cleanup() {}, show: (...n) => { panel = n.at(-1); } }, { id: 'maze', name: 'Maze', play: x.g.play });
+  return { names: () => flat(panel).filter(e => e.tag === 'button').map(e => e.children.join('')), press: n => flat(panel).find(e => e.tag === 'button' && e.children[0] === n).attrs.onclick(), text: () => flat(panel).filter(e => typeof e === 'string').join(' '), news: async () => { hear({ stat: 'race' }); timers.shift()(); await new Promise(ok => setImmediate(ok)); }, submit: async (k, v) => { go(); await listener({ source: frame.contentWindow, data: { longline: 1, id: 1, what: 'score', args: [k, v] } }); return plain(answer.value); } };
+}
+test('a column that nobody has anything in keeps the names of the others', async () => {
+  const old = start(); old.score(a); let x = start([P, T, { key: 'laps' }], old.mem), p = await page(x); assert.deepEqual(p.names(), ['points ▼', 'time', 'laps']); p.press('laps'); assert.deepEqual(p.names(), ['points', 'time', 'laps ▼']); assert.match(p.text(), /No scores for laps yet\./); x.score({ ...b, laps: 3 }); await p.news(); assert.doesNotMatch(p.text(), /No scores/); assert.deepEqual(p.names(), ['points', 'time', 'laps ▼']); p.press('time'); assert.deepEqual(p.names(), ['points', 'time ▲', 'laps']);
+  x = start([{ key: 'laps' }, P, T], new Map([['stat:801', { race: { points: [a, 1], time: [a, 1] } }]])); p = await page(x); assert.equal(p.names().length, 3); p.press('points'); assert.doesNotMatch(p.text(), /No scores/); p = await page(start()); assert.equal(p.names().length, 0); assert.match(p.text(), /No scores yet\./);
+});
+test('under other rules the best is chosen again, from what is kept', () => {
+  let old = start(); old.score(a); old.score(b); let t = start([{ ...P, best: 'low' }, T], old.mem).by(); assert.deepEqual([t.points.mine.value, t.time.mine.value], [b, b]);
+  const S = { key: 'stars' }, A = { points: 10, stars: 3, time: 90000 }, B = { points: 10, stars: 1, time: 12000 }; old = start([P, S, T]); old.score(A); old.score(B); assert.equal(old.by().points.mine.value.time, 90000); const at = old.mem.get('stat:801').race.time[1]; let now = start([P, T], old.mem); assert.deepEqual([now.by().points.mine.value, now.by().points.mine.at], [{ points: 10, time: 12000 }, at]); now = start([{ key: 'laps' }, P, T], old.mem); assert.equal(now.by().laps.count, 0); assert.equal(now.by().points.mine.value.time, 12000); assert.equal('laps' in now.by().points.mine.value, false);
+  now = start([P, T], old.mem); assert.deepEqual(now.score({ points: 10, time: 20000 }).records, []); assert.deepEqual(now.score({ points: 11, time: 20000 }).records, ['points']); assert.equal(start([P, S, T], now.mem).by().stars.mine.value.stars, 3, 'the column that was gone is back with its own best');
+  old = start(); old.score({ points: 5, time: 50 }, 801); old.score({ points: 5, time: 50 }, 802); assert.deepEqual(start([T, P], old.mem).by().time.rows.map(r => r.name), ['Ann', 'Bob'], 'level, so the earlier one'); const odd = start([P, T], new Map([['stat:801', { race: { points: ['x', 1], time: [{ points: 1, time: -5 }, 1], a: 7 } }]])); assert.equal(odd.by().points.count, 0);
+});
+test('a guest gets the fields of a run, empty', async () => {
+  const p = await page(start(), true), r = await p.submit('race', a); assert.deepEqual(r, { best: a, record: false, records: [], places: { points: null, time: null }, place: null, count: 0, saved: false }); const q = await page(start(null, new Map(), [{ key: 'race' }]), true); assert.deepEqual(await q.submit('race', 4), { best: 4, record: false, place: null, count: 0, saved: false });
+});
+test('a game by itself sorts by its game.json, or says that it cannot', async () => {
+  const world = stats => { const w = { addEventListener() {}, URL, Date, Error, document: { currentScript: { src: 'http://localhost/maze/assets/longline.js' } }, fetch: async u => { assert.equal(String(u), 'http://localhost/maze/game.json'); return stats ? { ok: true, json: async () => ({ stats }) } : { ok: false }; } }; w.window = w; w.parent = w; vm.runInNewContext(web('web/longline-game.js'), w); return w.Longline.ready; }, no = (p, re) => p.then(() => assert.fail('it was taken'), e => assert.match(e.message, re));
+  let L = await world([{ key: 'race', type: 'run', columns: [P, T] }, { key: 'lap', type: 'time' }, { key: 'nine', type: 'done' }]); assert.deepEqual(plain((await L.score('race', a)).records), ['points', 'time']); assert.deepEqual(plain((await L.score('race', b)).records), ['time']); let t = plain(await L.top('race', 10, 'time')); assert.deepEqual([t.by, t.rows[0].value, t.count, t.mine.place], ['time', b, 1, 1]); assert.deepEqual(plain((await L.top('race')).rows[0].value), a); await no(L.top('race', 10, 'gold'), /no column called gold/); await no(L.score('race', { points: 1 }), /each of its columns: points, time/); await no(L.score('race', 5), /each of its columns/); await no(L.score('gold', 5), /no stat called gold/);
+  await L.score('lap', 900); assert.equal((await L.score('lap', 700)).best, 700); assert.equal((await L.score('lap', 800)).record, false); assert.equal((await L.score('nine')).record, true);
+  L = await world(null); assert.equal((await L.score('race', a)).record, false); await no(L.top('race', 10, 'time'), /cannot be sorted/); assert.equal((await L.score('p', 3)).record, true); assert.equal((await L.score('p', 2)).best, 3); assert.equal((await L.top('p')).rows[0].value, 3); assert.equal((await L.top('none')).count, 0);
+});
+test('in a terminal the numbers of a run stay apart, and whole', async () => {
+  const four = ['a', 'b', 'c', 'd'].map(key => ({ key })), v = n => Object.fromEntries(four.map(c => [c.key, n])); for (const [n, id, s] of [[1234567890, 801, '1,234,567,890'], [123456789012, 801, '123,456,789,012'], [-999999999999999.5, 803, '-999,999,999,999,999.5'], [7, 803, '7'], [12345678, 803, '12,345,678']]) {
+    const x = start(four); x.score(v(n), id); const l = await x.lines(); assert.ok(l.every(r => r.length < 80), String(n)); assert.equal(l.join('\n').split(s).length - 1, 16, `${n} four times in each of the four tables`); assert.ok(!l.some(r => r.includes(s + s.at(0)) || /\d-/.test(r.slice(5))), 'with room between');
+  }
+  const x = start([P, T]); x.score({ points: 5, time: 1e15 }); assert.ok((await x.lines()).every(r => r.length < 80));
+});
+test('a time that the clocks skip is not taken for an appointment', async () => {
+  const tz = process.env.TZ; process.env.TZ = 'America/Chicago'; try {
+    const open = async (old = null) => { const f = {}; let form, sent = null, wrong; const w = { Date, Intl, state: { menu: [] }, guest: () => false, head() {}, toast() {}, go() {}, prose() {}, confirmBox: async () => true, act: fn => fn(), field: (k, n) => { f[k] = n; return {}; }, call: async (n, q) => { if (n === 'calendar.save') sent = q; return { add: false }; }, h: (tag, props) => { const el = { value: '', focus() { f.at = el; }, addEventListener() {}, ...props }; if (tag === 'form') form = el; if (props?.role === 'alert') wrong = el; return el; } }; vm.runInNewContext(web('modules/calendar/web/client.js').replace(/^import .*$/gm, '').replace(/^export /gm, ''), w); await w.edit({ show() {} }, { old }); f.What.value = 'Meetup'; return { f, set(k, v) { f[k].value = v; f[k].onchange(); }, save: async () => { sent = null; form.onsubmit({ preventDefault() {} }); await new Promise(ok => setImmediate(ok)); return sent; }, wrong: () => wrong.hidden ? '' : wrong.textContent }; };
+    const e = await open(); e.set('Starts', '2027-03-14T02:30'); assert.match(e.wrong(), /There is no 2:30\sAM on that day, because the clocks go forward/); assert.equal(await e.save(), null); assert.equal(e.f.at, e.f.Starts); assert.throws(() => moment('2027-03-14T02:30', 'America/Chicago'), /clocks go forward/);
+    for (const [v, utc] of [['2027-03-14T01:59', '2027-03-14T07:59'], ['2027-03-14T03:00', '2027-03-14T08:00'], ['2027-11-07T01:30', '2027-11-07T06:30'], ['2027-06-01T12:00', '2027-06-01T17:00']]) { e.set('Starts', v); assert.equal(e.wrong(), '', v); const s = await e.save(); assert.equal(new Date(s.at).toISOString().slice(0, 16), utc); assert.equal(s.ends - s.at, 3600000, 'an hour long, also over the change'); }
+    e.set('Starts', '2027-03-14T01:00'); e.set('Ends', '2027-03-14T02:15'); assert.match(e.wrong(), /no 2:15/); assert.equal(await e.save(), null); assert.equal(e.f.at, e.f.Ends); e.set('Ends', '2027-03-14T03:15'); assert.equal((await e.save()).ends - Date.parse('2027-03-14T07:00Z'), 75 * 60000);
+    const second = Date.parse('2027-11-07T07:30Z'), o = await open({ id: 4, title: 'x', start: second, at: second, ends: second + 3600000, tz: 'America/Chicago', repeat: '' }); const s = await o.save(); assert.equal(s.at, second, 'the second 1:30 of that night stays the second');
+  } finally { if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz; }
+});
+test('the Internet tab goes on when the system names no networks', async t => {
+  const env = { LONGLINE_HTTP: '0.0.0.0:8023', LONGLINE_SSH: 'off', LONGLINE_TELNET: 'off', LONGLINE_OPEN: 'on' }, froms = [], o = { env, open: async (p, from) => { froms.push(from); return { way: '', wan: '', gw: '', ports: { 8023: 'closed' } }; }, ask: async () => ({ ip: '8.8.4.4', ports: { http: 'open' } }) }, real = os.networkInterfaces;
+  const m = t.mock.method(os, 'networkInterfaces', () => { throw new Error('Interface list unavailable'); }); assert.match(await internet({ env: {} }), /not open to the Internet/); assert.equal(m.mock.callCount(), 0, 'nobody asks when nothing is open'); const all = await internet(o); assert.match(all, /Router\tThe address of this PC on the home network is not available/); assert.match(all, /Browser, port 8023\tReachable from the Internet/); assert.deepEqual(froms, ['']); const bad = await internet({ ...o, ask: async () => ({ ip: '8.8.4.4', ports: { http: 'closed' } }) }); assert.match(bad, /did not say which networks/); assert.doesNotMatch(bad, /found no home network/); await internet({ ...o, lan: '192.168.1.9' }); assert.equal(froms.at(-1), '192.168.1.9'); m.mock.restore(); assert.equal(os.networkInterfaces, real);
+});

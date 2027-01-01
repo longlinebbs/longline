@@ -1,5 +1,23 @@
 # Changes
 
+## 2.53.1
+
+After a review of 2.53.0, which was not published.
+
+- A table of scores keeps the names of its columns when nobody has a score in the one it is sorted by. After a game had got a new column, they were gone, and so was the way back.
+- When a new version of a game ranks its runs by other rules, each player's best is chosen again from the runs that are kept. It was still the best by the old rules. docs/GAMES.md says what to watch for.
+- A time that the clocks skip in spring, such as 2:30 AM on March 14, 2027, is not taken for an appointment, a showing in the theater or the end of a poll, and the page says why. It was moved on by an hour without a word. An appointment in the hour that comes twice in the fall keeps its length.
+- A game played by a guest gets the same fields in the answer to a run as for a member.
+- A game opened without a board sorts its runs as the board does, by its `game.json`, or says that it cannot.
+- In a terminal, the numbers of a run always have room between them. Where they do not fit in one line, each has its own, and none is cut short.
+- The Internet tab on Windows does not fail when the system does not say which networks there are.
+
+## 2.53.0
+
+- A game in the browser can keep several numbers of one round together, such as biscuits and time. Its page shows them in one table, and players press the name of a column to sort by it. Each player has one row, with their best round by that column. In a terminal, the table is shown once for each column. See docs/GAMES.md.
+- For authors: module api 8, with the type `run` for a stat.
+- The idea of the sortable table is by Wes C.
+
 ## 2.52.0
 
 - A game can have a page of its own look. In `game.json` it can name a poster that is shown before it starts, an icon for the desktop, a link to its author, and a stylesheet for the page around it. The stylesheet cannot change any other part of the board. See docs/GAMES.md.

@@ -11,7 +11,7 @@ longline module check mygame         look it over for mistakes
 longline module add mygame           put it on your board
 ```
 
-Longline 2.40.0 or newer is needed, and 2.52.0 for `author-url`, `css`, `poster`, `icon` and `stop()`. An older board leaves those out and still runs the game, as long as the game does without `stop()` there. To share a game, pack its folder: `tar czf mygame-1.0.tar.gz mygame`.
+Longline 2.40.0 or newer is needed, 2.52.0 for `author-url`, `css`, `poster`, `icon` and `stop()`, and 2.53.1 for a `run` in `stats`. An older board leaves out what came with 2.52.0 and still runs the game, as long as the game does without `stop()` there. It does not take a game with a `run`. To share a game, pack its folder: `tar czf mygame-1.0.tar.gz mygame`.
 
 A game that people play against each other, or whose score has to be beyond doubt, needs a side on the server. That is an ordinary module: see MODULES.md.
 
@@ -57,9 +57,44 @@ Only `name` is required. The other properties are optional:
 | `poster` | Relative path to a PNG, JPEG, WebP, GIF or AVIF image in `assets`, shown behind Play before the game starts. |
 | `icon` | Relative path to a PNG, JPEG, WebP, GIF or AVIF image in `assets`, used in the desktop Games menu, game window title bar and window strip. |
 | `size` | Two whole-number dimensions from 100 to 10,000, such as `[1280, 720]`. The board keeps this aspect ratio and fits the stage to the available space. Defaults to `[1280, 720]`. |
-| `stats` | Up to 60 score or achievement entries. Each needs a unique `key` (1–60 letters, numbers, dots, dashes or underscores); `label` is optional. `type` is `points`, `time` (thousandths of a second, zero or more) or `done`. `"best": "low"` makes lower scores better; it defaults to `low` for times and `high` otherwise. |
+| `stats` | Up to 60 score or achievement entries. Each needs a unique `key` (1–60 letters, numbers, dots, dashes or underscores); `label` is optional. `type` is `points`, `time` (thousandths of a second, zero or more), `done`, or `run` for several numbers that belong together (see below). `"best": "low"` makes lower scores better; it defaults to `low` for times and `high` otherwise. |
 | `net` | Up to 10 HTTPS addresses the game may fetch from besides its own files. The sysop sees them before installation, and each host must allow the board's origin with `Access-Control-Allow-Origin: *`. |
 | `key` | Preferred one-character letter or number for the game's menu shortcut. |
+
+## Scores with more than one number
+
+A stat of its own keeps the best of each player, whichever round it came from. So the best time and the most biscuits of a player can come from two different rounds. To keep what was reached in one round together, use a `run`:
+
+```json
+"stats": [
+  { "key": "escape", "label": "Escapes", "type": "run", "columns": [
+    { "key": "biscuits", "label": "Biscuits" },
+    { "key": "time", "label": "Time", "type": "time" }
+  ] }
+]
+```
+
+```js
+await board.score('escape', { biscuits: 18, time: 92310 });
+```
+
+The game's page shows one table, and players press the name of a column to sort by it. Each player has one row: their best run by that column, with the other numbers of the same run. Sorted by time, a player who ran straight to the exit shows that time with the few biscuits they had.
+
+- A run has two to four `columns`. Each has a `key`, a `label`, a `type` of `points` or `time`, and `best`, which work as they do for `stats`.
+- The table is sorted by the first column until somebody chooses another. Where two runs are level, the other columns decide, and then the earlier one.
+- A score needs a number for every column. One without is refused, and says why.
+- `score` gives `{ best, record, records, place, places, count, saved }`. `best` is the player's best run by the first column, `place` the place by that column, and `places` has the place by each of them. `records` lists the columns by which this run is now the player's best.
+- `await board.top('escape', 10, 'time')` gives the table by a column, or by the first one if you leave it out. The `value` of each row is an object such as `{ biscuits: 18, time: 92310 }`.
+- In Godot: `await Board.ask("score", ["escape", { "biscuits": 18, "time": 92310 }])`.
+- In a terminal, the table is shown once for each column.
+- For a guest, `records` is empty, and `places` has `null` for each column.
+- Changing a stat from `points` or `time` into a `run` starts its table anew. Give the run a key of its own, and leave the old stat out when you no longer want it.
+
+### When you change the columns
+
+Only the best run by each column is kept, and not every run there ever was. When a new version of the game has other columns, another order or another `best`, the board chooses each player's best again, from the runs it still has. A run that was dropped before cannot come back, so the new table may miss one that would have been best under the new rules. An added column is empty until somebody gets a score with it.
+
+If the table has to be right from the start, or a column has come to mean something else, such as points that are now seconds, give the run a new `key`. The table begins anew, and you can leave the old one in `stats` so that people still see it.
 
 ## Styling the game page
 
@@ -149,7 +184,7 @@ await board.stop();                            // return to the board's Play scr
 - Only the best score of each player is kept. The board shows the tables on the game's page, also when nobody plays, and people in a terminal can read them.
 - **Whoever plays can cheat**, because the game runs on their own computer. So these scores count for the game's own tables and for nothing else. The sysop can remove a player from them, or clear them, on the game's page in the Console.
 - For a guest, `save` gives `false`, `load` gives `null`, and `score` says `saved: false`. Everything else goes on as usual.
-- Opened by itself, without a board, `Longline.alone` is `true`, and everything is kept until the page closes.
+- Opened by itself, without a board, `Longline.alone` is `true`, and everything is kept until the page closes. Scores then follow the `game.json` beside the `assets` folder, if the folder that holds both is served by a web server. Otherwise the game does not know it: the higher number counts as the better one, and `top` for a `run` gives an error. `longline module try` has none of these limits.
 
 ## What a game cannot do
 

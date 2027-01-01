@@ -154,7 +154,7 @@ Check permission in every function. The board checks only that the member may op
 
 ## The api's number
 
-What this page describes is the module api, and it has a number, now **7**. Write `api: 7` in your module to say which one it was made for. `api.version` is the board's own.
+What this page describes is the module api, and it has a number, now **8**. Write `api: 8` in your module to say which one it was made for. `api.version` is the board's own.
 
 The number goes up when something is added or changed, and the changes are listed here. If a module asks for a newer number than the board has, or one so old that something it may rely on is gone, the module still loads, and the sysop sees a warning in the Console, the checkup and the log. Only what this page lists is promised. The files in the board's `lib` folder, and names used by the board's own modules that are not listed here, can change with any version. So can the database's tables, and for that reason `lists`, which needs a table, is only for modules that come with the board.
 
@@ -167,6 +167,7 @@ The number goes up when something is added or changed, and the changes are liste
 | 5 | 2.30.0 | `hits`, the fourth argument of `terminal`, and `ui.open(module, what)`, which opens another module, at `what` if you give it. Leave a lower number if you do not need them. |
 | 6 | 2.40.0 | `host.asset`, the `assets` folder, and games with a `game.json` |
 | 7 | 2.52.0 | For games: `author-url`, `css`, `poster` and `icon` in `game.json`, and `Longline.stop()`. Other modules can leave a lower number. |
+| 8 | 2.53.1 | For games: a stat of the type `run`, with `columns`, and a third argument for `top`. Other modules can leave a lower number. |
 
 ## What `api` offers
 
